@@ -54,6 +54,8 @@ export function bodyGhosts(
         m.actic_nom_body_placeholder_1({}, { locale }),
         m.actic_nom_body_placeholder_2({}, { locale }),
       ];
+    case "requirements-profile":
+      return [m.actic_req_prof_body_placeholder({}, { locale })];
     default:
       return [];
   }

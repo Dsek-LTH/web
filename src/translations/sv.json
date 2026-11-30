@@ -2120,6 +2120,7 @@
   "actic_field_position": "Post",
   "actic_field_requirements": "Krav",
   "actic_field_merits": "Meriterande",
+  "actic_req_prof_body_placeholder": "Den här posten...",
   "actic_reqs_merits_placeholder_1": "Ex. Godkänd i B2",
   "actic_reqs_merits_placeholder_2": "Ex. Lyhörd",
   "actic_reqs_merits_placeholder_3": "Ex. Typ rätt chill ändå",

@@ -108,6 +108,7 @@ export type DocumentInput =
   | (CommonInput & {
       family: "plain-document";
       title: string;
+      authors: AuthorInput[];
       meeting: string;
       /** The header's document-type label (the template's `doc-type`). */
       docType: string;
@@ -170,7 +171,7 @@ export const FAMILIES: FamilyMeta[] = [
   {
     id: "plain-document",
     group: "other",
-    hasAuthors: false,
+    hasAuthors: true,
     hasResolutions: false,
     hasMeeting: true,
     typeIds: ["plain-document"],
@@ -540,10 +541,20 @@ function plainDocumentSource(
     `  use-cover-page: ${input.useCoverPage}`,
     ...langDateArgs(input),
   ];
+  const bodyParts = [input.body.trim()].filter(Boolean);
+  // `plain-document` has no `authors` parameter, so declare the authors in the
+  // body and render the signatures at the end as a workaround.
+  const namedAuthors = input.authors.filter((a) => a.name.trim());
+  if (namedAuthors.length > 0) {
+    bodyParts.push(
+      `#let authors = ${authorsSource(namedAuthors)}`,
+      `#author-signatures(authors)`,
+    );
+  }
   return assemble(
     getDocumentType(input.family).typstFunction,
     showArgs,
-    [input.body.trim()].filter(Boolean),
+    bodyParts,
   );
 }
 
@@ -640,7 +651,8 @@ export function hasDocumentContent(input: DocumentInput): boolean {
         input.title.trim() ||
         input.meeting.trim() ||
         input.docType.trim() ||
-        input.body.trim()
+        input.body.trim() ||
+        input.authors.some((a) => a.name.trim())
       );
   }
 }
