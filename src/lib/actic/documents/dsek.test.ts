@@ -25,6 +25,7 @@ const plainInput = (
   family: "plain-document",
   title: "",
   meeting: "",
+  authors: [],
   docType: "",
   useCoverPage: false,
   ...overrides,
@@ -80,4 +81,28 @@ test("plain document: only the title is required", () => {
     "dokument-htm-a",
   );
   expect(documentSlug(plainInput({ title: "A" }))).toBe("dokument-a");
+});
+
+test("plain document: authors are rendered as signatures at the end", () => {
+  const source = buildDocumentSource(
+    plainInput({
+      title: "A",
+      authors: [{ name: "Truls Teknolog" }],
+      body: "Här är texten",
+    }),
+  );
+  // `plain-document` has no `authors` parameter, so the workaround declares
+  // the authors in the body and renders the signature block afterwards.
+  expect(source).toContain("#let authors = (");
+  expect(source).toContain('name: "Truls Teknolog"');
+  expect(source).toContain("#author-signatures(authors)");
+  expect(source.trimEnd().endsWith("#author-signatures(authors)")).toBe(true);
+});
+
+test("plain document: no signature block without named authors", () => {
+  const source = buildDocumentSource(
+    plainInput({ title: "A", authors: [{ name: "  " }] }),
+  );
+  expect(source).not.toContain("#author-signatures");
+  expect(source).not.toContain("#let authors");
 });
