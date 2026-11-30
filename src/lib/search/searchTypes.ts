@@ -66,6 +66,9 @@ export const availableSearchIndexes = [
 ] as const;
 export type SearchableIndex = (typeof availableSearchIndexes)[number];
 
+export const isSearchableIndex = (value: string): value is SearchableIndex =>
+  (availableSearchIndexes as readonly string[]).includes(value);
+
 // --------------------------------------------------
 // MEMBER
 // --------------------------------------------------

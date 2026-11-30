@@ -6,6 +6,7 @@
 </script>
 
 <Command.LinkItem
+  value={`song-${data.slug}`}
   class="flex flex-row justify-between"
   href={`/songarchive/${data.slug}`}
 >

@@ -5,6 +5,7 @@ import {
   getSearchableAttributes,
 } from "$lib/search/searchHelpers";
 import {
+  isSearchableIndex,
   listOfAttributesUsedAsLink,
   type SearchDataWithType,
   type SearchResultsPage,
@@ -89,14 +90,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     return new Response("Missing type", { status: 400 });
   }
 
-  for (const t of indexes) {
-    if (typeof t !== "string") {
-      return new Response(
-        "Invalid indexes, please provide an array of strings",
-        {
-          status: 400,
-        },
-      );
+  for (const index of indexes) {
+    if (typeof index !== "string" || !isSearchableIndex(index)) {
+      return new Response("Invalid search index", { status: 400 });
     }
   }
 
