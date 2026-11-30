@@ -16,8 +16,14 @@ export const prepareNameForFilesystem = (
   name: string,
   fileName: string,
   extension: string | undefined = undefined,
-) =>
-  // replaces spaces with "_" and removes all special characters
-  `${name.replace(/\s/g, "_").replace(/[^a-zA-Z0-9_\-åäöÅÄÖ]/g, "")}.${
-    extension ?? getExtensionOfFile(fileName)
-  }`;
+) => {
+  // MinIO handles unicode file names, so only strip characters that would
+  // change the object path or make the name unsafe to display.
+  const cleaned = name
+    .replace(/[/\\\p{Cc}]/gu, "")
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+    .trim();
+  const safeName = cleaned === "." || cleaned === ".." ? "_" : cleaned;
+
+  return `${safeName}.${extension ?? getExtensionOfFile(fileName)}`;
+};
