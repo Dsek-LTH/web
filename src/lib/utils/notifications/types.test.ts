@@ -16,9 +16,9 @@ describe("announcement notifications", () => {
   });
 
   it("are not merged", () => {
-    expect(
-      SHOULD_MERGE_NOTIFICATIONS[NotificationType.ANNOUNCEMENT],
-    ).toBe(false);
+    expect(SHOULD_MERGE_NOTIFICATIONS[NotificationType.ANNOUNCEMENT]).toBe(
+      false,
+    );
   });
 
   it("are enabled with push for new members", () => {

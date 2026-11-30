@@ -23,9 +23,9 @@ describe("announcementSchema", () => {
   });
 
   it("rejects empty and overlong fields", () => {
-    expect(
-      announcementSchema.safeParse({ ...valid, title: "" }).success,
-    ).toBe(false);
+    expect(announcementSchema.safeParse({ ...valid, title: "" }).success).toBe(
+      false,
+    );
     expect(
       announcementSchema.safeParse({ ...valid, message: "x".repeat(256) })
         .success,
