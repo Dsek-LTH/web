@@ -246,6 +246,18 @@
       return;
     }
 
+    if (!bulkForm) {
+      bulkError = m.documents_bulk_errors_uploadFailed();
+      return;
+    }
+
+    // Capture the files before bulkBusy disables the file input. Disabled
+    // form controls are omitted from FormData.
+    const formData = new FormData(bulkForm);
+    formData.set("type", bulkType);
+    formData.set("year", String(bulkYear));
+    formData.set("paths", JSON.stringify(bulkPaths));
+
     bulkBusy = true;
     bulkError = null;
     bulkResult = null;
@@ -292,17 +304,6 @@
       return;
     }
 
-    if (!bulkForm) {
-      bulkBusy = false;
-      resetBulkProgress();
-      bulkError = m.documents_bulk_errors_uploadFailed();
-      return;
-    }
-
-    const formData = new FormData(bulkForm);
-    formData.set("type", bulkType);
-    formData.set("year", String(bulkYear));
-    formData.set("paths", JSON.stringify(bulkPaths));
     formData.set("overwrite", JSON.stringify(decision?.overwrite ?? []));
     formData.set("skip", JSON.stringify(decision?.skip ?? []));
     sendBulk(formData);
