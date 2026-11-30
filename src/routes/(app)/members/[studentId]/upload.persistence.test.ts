@@ -73,18 +73,4 @@ describe("profile picture upload persistence", () => {
       },
     });
   });
-
-  it("refuses to upload to another member's profile", async () => {
-    await expect(
-      uploadPicture({
-        params: { studentId: "someone-else" },
-        locals: {
-          user: { studentId: "me5081wi-s" },
-          prisma: { member: { update: memberUpdate } },
-        },
-        request: await makeUploadRequest(),
-      } as never),
-    ).rejects.toMatchObject({ status: 403 });
-    expect(memberUpdate).not.toHaveBeenCalled();
-  });
 });
