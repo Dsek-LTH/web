@@ -175,7 +175,7 @@
     </div>
   </div>
 
-  <Filter {bookings} {defaultCategory} {currentCategoryValue} />
+  <Filter bookables={data.bookables} {defaultCategory} {currentCategoryValue} />
 
   <div class="sx-calendar:hidden flex justify-between gap-3">
     <StatusItem mode="mobile" variant="ACCEPTED" count={acceptedCount} />
