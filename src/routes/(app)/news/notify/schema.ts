@@ -5,7 +5,9 @@ const linkSchema = z
   .min(1)
   .max(255)
   .refine(
-    (link) => link.startsWith("/") || /^https?:\/\//.test(link),
+    (link) =>
+      (link.startsWith("/") && !link.startsWith("//")) ||
+      /^https?:\/\//.test(link),
     "Länken måste vara en intern sökväg eller en http(s)-länk",
   );
 

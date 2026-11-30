@@ -15,10 +15,13 @@ describe("announcementSchema", () => {
     ).toBe(true);
   });
 
-  it("rejects javascript links", () => {
+  it("rejects javascript and protocol-relative links", () => {
     expect(
       announcementSchema.safeParse({ ...valid, link: "javascript:alert(1)" })
         .success,
+    ).toBe(false);
+    expect(
+      announcementSchema.safeParse({ ...valid, link: "//example.com" }).success,
     ).toBe(false);
   });
 

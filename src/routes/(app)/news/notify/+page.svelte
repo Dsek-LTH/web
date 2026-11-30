@@ -145,7 +145,7 @@
           </AlertDialog.Header>
           <AlertDialog.Footer>
             <AlertDialog.Cancel type="button">{m.cancel()}</AlertDialog.Cancel>
-            <AlertDialog.Action type="submit" form={formId}>
+            <AlertDialog.Action type="submit" form={formId} disabled={$delayed}>
               {m.news_notify_send()}
               {#if $delayed}<Spinner />{/if}
             </AlertDialog.Action>
