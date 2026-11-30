@@ -35,11 +35,15 @@
         <Editor bind:value={() => value ?? "", (v) => (value = v)} />
       </div>
       {#if mode === "preview"}
-        <div class="outline-rosa-background/50 block w-full rounded text-left outline outline-dashed">
+        <div
+          class="outline-rosa-background/50 block w-full rounded text-left outline outline-dashed"
+        >
           {#if value && hasContent}
             <MarkdownBody body={value} preview />
           {:else}
-              <span class="text-muted-foreground block italic">{m.info_edit_add_text()}</span>
+            <span class="text-muted-foreground block italic"
+              >{m.info_edit_add_text()}</span
+            >
           {/if}
         </div>
       {/if}
