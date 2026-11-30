@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { BulkUploadError, planBulkUpload } from "./bulkUpload";
+
+const plan = (
+  paths: string[],
+  type: "meeting" | "srd" = "meeting",
+  year = 2026,
+) => planBulkUpload({ type, year, paths });
+
+const errorCode = (paths: string[], type: "meeting" | "srd" = "meeting") => {
+  try {
+    plan(paths, type);
+  } catch (error) {
+    expect(error).toBeInstanceOf(BulkUploadError);
+    return (error as BulkUploadError).code;
+  }
+  throw new Error("Expected planning to fail");
+};
+
+describe("planBulkUpload", () => {
+  it("uses the top folder as meeting and direct subfolders as handlings", () => {
+    const result = plan([
+      "S27/Kallelse_S27.pdf",
+      "S27/Val av Caféfunkisar/Val_av_Caffunkisar.pdf",
+      "S27/Stadfästande av Aktuvalberedningen 2027/Stadfastande_av_Aktuvalberedningen_2027.pdf",
+    ]);
+
+    expect(result.meeting).toBe("S27");
+    expect(result.folder).toBe("public/2026/S27");
+    expect(result.bucket).toBe("documents");
+    expect(
+      result.targets.map(({ relativePath, group, key }) => ({
+        relativePath,
+        group,
+        key,
+      })),
+    ).toEqual([
+      {
+        relativePath: "S27/Kallelse_S27.pdf",
+        group: "",
+        key: "public/2026/S27/Kallelse_S27.pdf",
+      },
+      {
+        relativePath: "S27/Val av Caféfunkisar/Val_av_Caffunkisar.pdf",
+        group: "Val av Caféfunkisar",
+        key: "public/2026/S27/Val av Caféfunkisar/Val_av_Caffunkisar.pdf",
+      },
+      {
+        relativePath:
+          "S27/Stadfästande av Aktuvalberedningen 2027/Stadfastande_av_Aktuvalberedningen_2027.pdf",
+        group: "Stadfästande av Aktuvalberedningen 2027",
+        key: "public/2026/S27/Stadfästande av Aktuvalberedningen 2027/Stadfastande_av_Aktuvalberedningen_2027.pdf",
+      },
+    ]);
+  });
+
+  it("uses the SRD folder layout and bucket", () => {
+    const result = plan(["SRD25/2026-12-02-srd25-notice.pdf"], "srd");
+
+    expect(result.folder).toBe("public/srd/2026/SRD25");
+    expect(result.bucket).toBe("files");
+    expect(result.targets[0]?.key).toBe(
+      "public/srd/2026/SRD25/2026-12-02-srd25-notice.pdf",
+    );
+  });
+
+  it("formats file names the same way as single uploads", () => {
+    const result = plan(["S27/Val av Caféfunkisar/Val av Caféfunkisar.pdf"]);
+
+    expect(result.targets[0]?.name).toBe("Val av Caféfunkisar");
+    expect(result.targets[0]?.key.endsWith("/Val_av_Caffunkisar.pdf")).toBe(
+      true,
+    );
+  });
+
+  it("rejects mixed top folders", () => {
+    expect(errorCode(["S27/a.pdf", "VTM/b.pdf"])).toBe("mixedMeetings");
+  });
+
+  it("rejects files nested more than one handling folder deep", () => {
+    expect(errorCode(["S27/handling/attachment/a.pdf"])).toBe("tooDeep");
+  });
+
+  it.each(["../S27/a.pdf", "S27\\\\a.pdf", "S27//a.pdf", "/S27/a.pdf"])(
+    "rejects unsafe path %j",
+    (path) => {
+      expect(errorCode([path])).toBe("invalidPath");
+    },
+  );
+
+  it("rejects invalid handling names", () => {
+    expect(errorCode(["S27/_groups.json/file.pdf"])).toBe("invalidGroup");
+    expect(errorCode([`S27/${"a".repeat(81)}/file.pdf`])).toBe("invalidGroup");
+  });
+
+  it("rejects files that would overwrite the group sidecar", () => {
+    expect(errorCode(["S27/_groups.json"])).toBe("reservedFile");
+  });
+
+  it("rejects two files that resolve to the same stored path", () => {
+    expect(errorCode(["S27/a b.pdf", "S27/a_b.pdf"])).toBe("duplicateFile");
+  });
+
+  it("rejects invalid years and types", () => {
+    expect(() =>
+      planBulkUpload({ type: "meeting", year: 1900, paths: ["S27/a.pdf"] }),
+    ).toThrowError(BulkUploadError);
+    expect(() =>
+      planBulkUpload({
+        type: "requirement" as never,
+        year: 2026,
+        paths: ["S27/a.pdf"],
+      }),
+    ).toThrowError(BulkUploadError);
+  });
+});

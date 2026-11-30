@@ -1,8 +1,11 @@
 import { updateGroupMap } from "$lib/files/documentGroups";
 import { uploadFileWithKey } from "$lib/files/uploadFiles";
 import apiNames from "$lib/utils/apiNames";
+import { isHttpError } from "@sveltejs/kit";
 import type { AuthUser } from "@zenstackhq/runtime";
+import * as m from "$paraglide/messages";
 import { getMeetingFileKey } from "../grouping";
+import type { BulkPlan, BulkUploadResult } from "./bulkUpload";
 import { typeToPath } from "./helpers";
 import type { UploadSchema } from "./types";
 
@@ -43,4 +46,89 @@ export const uploadDocumentsFile = async (
   }
 
   return url;
+};
+
+const isConflict = (error: unknown) =>
+  isHttpError(error, 409) ||
+  (typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === 409);
+
+export type BulkDecisions = {
+  overwrite: Set<string>;
+  skip: Set<string>;
+};
+
+export const uploadDocumentsBulk = async (
+  user: AuthUser,
+  plan: BulkPlan,
+  files: File[],
+  { overwrite, skip }: BulkDecisions,
+): Promise<BulkUploadResult> => {
+  const result: BulkUploadResult = { uploaded: 0, skipped: [], failed: [] };
+  const groups: Array<{ fileKey: string; group: string }> = [];
+
+  for (const [index, target] of plan.targets.entries()) {
+    const file = files[index];
+    if (!file) {
+      result.failed.push({
+        name: target.relativePath,
+        error: m.documents_bulk_errors_fileCount(),
+      });
+      continue;
+    }
+    if (skip.has(target.relativePath)) {
+      result.skipped.push(target.relativePath);
+      continue;
+    }
+
+    try {
+      await uploadFileWithKey(
+        user,
+        file,
+        target.prefix,
+        plan.bucket,
+        target.name,
+        false,
+        overwrite.has(target.relativePath),
+      );
+      result.uploaded += 1;
+      if (target.group) {
+        groups.push({ fileKey: target.fileKey, group: target.group });
+      }
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      result.failed.push({
+        name: target.relativePath,
+        error: isConflict(cause)
+          ? m.documents_bulk_errors_exists()
+          : error instanceof Error
+            ? error.message
+            : String(error),
+      });
+    }
+  }
+
+  if (groups.length > 0) {
+    try {
+      await updateGroupMap(
+        user,
+        plan.bucket,
+        plan.folder,
+        (map) => {
+          for (const { fileKey, group } of groups) {
+            map[fileKey] = group;
+          }
+          return true;
+        },
+        apiNames.FILES.BUCKET(plan.bucket).CREATE,
+      );
+    } catch (error) {
+      console.error("Could not save bulk upload handlings", error);
+      result.warning = m.documents_bulk_errors_groupNotSaved();
+    }
+  }
+
+  return result;
 };

@@ -4,8 +4,26 @@ import { fail } from "@sveltejs/kit";
 import { zod4 } from "sveltekit-superforms/adapters";
 import { message, superValidate, withFiles } from "sveltekit-superforms/server";
 import type { Actions, PageServerLoad } from "./$types";
+import {
+  BulkUploadError,
+  bulkErrorMessage,
+  planBulkUpload,
+  type BulkUploadType,
+} from "./bulkUpload";
 import { uploadSchema } from "./types";
-import { uploadDocumentsFile } from "./uploadFiles";
+import { uploadDocumentsBulk, uploadDocumentsFile } from "./uploadFiles";
+
+const parseStringArray = (value: FormDataEntryValue | null): string[] => {
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+};
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const form = await superValidate(zod4(uploadSchema));
@@ -56,5 +74,33 @@ export const actions: Actions = {
       message: m.documents_fileUploaded(),
       type: "success",
     });
+  },
+
+  bulk: async ({ request, locals }) => {
+    const data = await request.formData();
+    const files = data
+      .getAll("files")
+      .filter((file): file is File => file instanceof File);
+
+    try {
+      const plan = planBulkUpload({
+        type: data.get("type") as BulkUploadType,
+        year: Number(data.get("year")),
+        paths: parseStringArray(data.get("paths")),
+      });
+      if (files.length !== plan.targets.length) {
+        throw new BulkUploadError("fileCount");
+      }
+
+      const result = await uploadDocumentsBulk(locals.user, plan, files, {
+        overwrite: new Set(parseStringArray(data.get("overwrite"))),
+        skip: new Set(parseStringArray(data.get("skip"))),
+      });
+      return { bulk: result };
+    } catch (error) {
+      return fail(error instanceof BulkUploadError ? 400 : 500, {
+        bulk: { error: bulkErrorMessage(error) },
+      });
+    }
   },
 };
