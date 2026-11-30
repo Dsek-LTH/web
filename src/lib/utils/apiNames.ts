@@ -64,6 +64,11 @@ const apiNames = {
   MARKDOWN: {
     ...crud("markdown"),
   },
+  INFO_PAGE: {
+    ...crud("info:page"),
+    PAGE: <slug extends string>(slug: slug) =>
+      ({ UPDATE: `info:page:${slug}:update` }) as const,
+  },
   MEMBER: {
     ...crud("core:member"),
     SEE_STABEN: "member:see_staben",
