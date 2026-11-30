@@ -18,7 +18,7 @@ const errorCode = (paths: string[], type: "meeting" | "srd" = "meeting") => {
 };
 
 describe("planBulkUpload", () => {
-  it("uses the top folder as meeting and direct subfolders as handlings", () => {
+  it("uses the top folder as meeting and direct subfolders as agenda items", () => {
     const result = plan([
       "S27/Kallelse_S27.pdf",
       "S27/Val av Caféfunkisar/Val_av_Caffunkisar.pdf",
@@ -77,8 +77,8 @@ describe("planBulkUpload", () => {
     expect(errorCode(["S27/a.pdf", "VTM/b.pdf"])).toBe("mixedMeetings");
   });
 
-  it("rejects files nested more than one handling folder deep", () => {
-    expect(errorCode(["S27/handling/attachment/a.pdf"])).toBe("tooDeep");
+  it("rejects files nested more than one agenda item folder deep", () => {
+    expect(errorCode(["S27/agenda-item/attachment/a.pdf"])).toBe("tooDeep");
   });
 
   it.each(["../S27/a.pdf", "S27\\\\a.pdf", "S27//a.pdf", "/S27/a.pdf"])(
@@ -88,7 +88,7 @@ describe("planBulkUpload", () => {
     },
   );
 
-  it("rejects invalid handling names", () => {
+  it("rejects invalid agenda item names", () => {
     expect(errorCode(["S27/_groups.json/file.pdf"])).toBe("invalidGroup");
     expect(errorCode([`S27/${"a".repeat(81)}/file.pdf`])).toBe("invalidGroup");
   });
@@ -102,7 +102,7 @@ describe("planBulkUpload", () => {
     expect(errorCode([""])).toBe("noRelativePath");
   });
 
-  it("trims meeting and handling names", () => {
+  it("trims meeting and agenda item names", () => {
     const result = plan([" S27 /Val av Caféfunkisar /a.pdf"]);
 
     expect(result.meeting).toBe("S27");
@@ -112,7 +112,7 @@ describe("planBulkUpload", () => {
     );
   });
 
-  it("rejects handling folders that are only whitespace", () => {
+  it("rejects agenda item folders that are only whitespace", () => {
     expect(errorCode(["S27/   /a.pdf"])).toBe("invalidGroup");
   });
 

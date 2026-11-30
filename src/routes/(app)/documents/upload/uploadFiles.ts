@@ -131,7 +131,7 @@ export const uploadDocumentsBulk = async (
         apiNames.FILES.BUCKET(plan.bucket).CREATE,
       );
     } catch (error) {
-      console.error("Could not save bulk upload handlings", error);
+      console.error("Could not save bulk upload agenda items", error);
       result.warning = m.documents_bulk_errors_groupNotSaved();
     }
   }

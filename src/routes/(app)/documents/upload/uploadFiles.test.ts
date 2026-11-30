@@ -144,7 +144,7 @@ describe("uploadDocumentsBulk", () => {
     updateGroupMap.mockResolvedValue(undefined);
   });
 
-  it("uploads top-level files and handlings, then writes the sidecar once", async () => {
+  it("uploads top-level files and agenda items, then writes the sidecar once", async () => {
     const map: Record<string, string> = {};
     updateGroupMap.mockImplementationOnce(
       async (_user, _bucket, _folder, mutate) => mutate(map),
@@ -219,7 +219,7 @@ describe("uploadDocumentsBulk", () => {
 
     const result = await uploadDocumentsBulk(
       user,
-      plan(["S27/a.pdf", "S27/handling/b.pdf"]),
+      plan(["S27/a.pdf", "S27/agenda-item/b.pdf"]),
       files("a.pdf", "b.pdf"),
       { overwrite: new Set(), skip: new Set() },
     );
@@ -258,7 +258,7 @@ describe("uploadDocumentsBulk", () => {
 
     const result = await uploadDocumentsBulk(
       user,
-      plan(["S27/handling/a.pdf"]),
+      plan(["S27/agenda-item/a.pdf"]),
       files("a.pdf"),
       { overwrite: new Set(), skip: new Set() },
     );

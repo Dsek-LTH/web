@@ -14,7 +14,7 @@ const user = {} as AuthUser;
 const plan = planBulkUpload({
   type: "meeting",
   year: 2026,
-  paths: ["S27/a.pdf", "S27/handling/b.pdf"],
+  paths: ["S27/a.pdf", "S27/agenda-item/b.pdf"],
 });
 
 describe("findBulkConflicts", () => {
@@ -28,7 +28,7 @@ describe("findBulkConflicts", () => {
       .mockRejectedValueOnce({ status: 409, body: { message: "exists" } });
 
     await expect(findBulkConflicts(user, plan)).resolves.toEqual([
-      "S27/handling/b.pdf",
+      "S27/agenda-item/b.pdf",
     ]);
     expect(getPresignedPutUrl).toHaveBeenNthCalledWith(
       1,
