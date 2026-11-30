@@ -20,7 +20,7 @@
     commandSearchOrder,
     SEARCH_POOL_SIZE,
   } from "$lib/search/allocateSearchSlots";
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { isSearchPageData } from "$lib/utils/search";
   import Search from "@lucide/svelte/icons/search";
@@ -321,6 +321,12 @@
     return () => {
       document.removeEventListener("keydown", handleKeydown);
     };
+  });
+
+  // Close the dialog after navigating from a result; otherwise it stays open
+  // over the new page (most noticeable on mobile).
+  afterNavigate(() => {
+    open = false;
   });
 
   // Reset input when dialog closes

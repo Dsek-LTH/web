@@ -12,6 +12,7 @@
   import WriteShell from "../WriteShell.svelte";
   import BodyField from "../BodyField.svelte";
   import { Writer } from "../writer.svelte";
+  import AuthorsField from "$lib/actic/fields/AuthorsField.svelte";
 
   let title = $state("");
   let meeting = $state("");
@@ -24,6 +25,7 @@
       family: "plain-document",
       title,
       meeting,
+      authors: w.authors,
       docType,
       useCoverPage,
     }),
@@ -102,4 +104,7 @@
   </label>
 
   <BodyField {writer} />
+
+  <!-- Authors are optional for plain documents, so no required error or styling. -->
+  <AuthorsField bind:authors={writer.authors} required={false} />
 </WriteShell>
