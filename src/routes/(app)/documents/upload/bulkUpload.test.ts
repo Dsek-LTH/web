@@ -95,6 +95,25 @@ describe("planBulkUpload", () => {
 
   it("rejects files that would overwrite the group sidecar", () => {
     expect(errorCode(["S27/_groups.json"])).toBe("reservedFile");
+    expect(errorCode(["S27/_folder-preserver"])).toBe("reservedFile");
+  });
+
+  it("rejects files without a folder-relative path", () => {
+    expect(errorCode([""])).toBe("noRelativePath");
+  });
+
+  it("trims meeting and handling names", () => {
+    const result = plan([" S27 /Val av Caféfunkisar /a.pdf"]);
+
+    expect(result.meeting).toBe("S27");
+    expect(result.targets[0]?.group).toBe("Val av Caféfunkisar");
+    expect(result.targets[0]?.key).toBe(
+      "public/2026/S27/Val av Caféfunkisar/a.pdf",
+    );
+  });
+
+  it("rejects handling folders that are only whitespace", () => {
+    expect(errorCode(["S27/   /a.pdf"])).toBe("invalidGroup");
   });
 
   it("rejects two files that resolve to the same stored path", () => {

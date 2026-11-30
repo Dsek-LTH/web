@@ -135,10 +135,12 @@ describe("uploadDocumentsBulk", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    uploadFileWithKey.mockResolvedValue({
-      url: "https://files/documents/public/2026/S27/file.pdf",
-      key: "public/2026/S27/file.pdf",
-    });
+    uploadFileWithKey.mockImplementation(
+      async (_user, _file, prefix, _bucket, name) => ({
+        url: `https://files/${prefix}/${name}.pdf`,
+        key: `${prefix}/${name}.pdf`,
+      }),
+    );
     updateGroupMap.mockResolvedValue(undefined);
   });
 
@@ -227,6 +229,28 @@ describe("uploadDocumentsBulk", () => {
       { name: "S27/a.pdf", error: "storage is down" },
     ]);
     expect(updateGroupMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a conflict race as an existing file", async () => {
+    uploadFileWithKey.mockRejectedValueOnce(
+      Object.assign(new Error("wrapped upload error"), {
+        cause: { status: 409 },
+      }),
+    );
+
+    const result = await uploadDocumentsBulk(
+      user,
+      plan(["S27/a.pdf"]),
+      files("a.pdf"),
+      { overwrite: new Set(), skip: new Set() },
+    );
+
+    expect(result.failed).toEqual([
+      {
+        name: "S27/a.pdf",
+        error: m.documents_bulk_errors_exists(),
+      },
+    ]);
   });
 
   it("warns when the sidecar cannot be saved", async () => {

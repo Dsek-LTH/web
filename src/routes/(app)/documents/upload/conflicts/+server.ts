@@ -1,7 +1,6 @@
 import * as m from "$paraglide/messages";
 import { isHttpError, json, type RequestHandler } from "@sveltejs/kit";
 import {
-  BulkUploadError,
   bulkErrorMessage,
   planBulkUpload,
   type BulkUploadType,
@@ -31,9 +30,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   try {
     return json({ conflicts: await findBulkConflicts(locals.user, plan) });
   } catch (error) {
-    if (error instanceof BulkUploadError) {
-      return json({ error: bulkErrorMessage(error) }, { status: 400 });
-    }
     if (isHttpError(error)) {
       return json(
         {

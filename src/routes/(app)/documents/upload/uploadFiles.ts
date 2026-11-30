@@ -69,6 +69,9 @@ export const uploadDocumentsBulk = async (
   const result: BulkUploadResult = { uploaded: 0, skipped: [], failed: [] };
   const groups: Array<{ fileKey: string; group: string }> = [];
 
+  // shortcut: the conflict preflight and the PUT are separate requests, so a
+  // file created in between can still be overwritten. Use conditional PUTs if
+  // strict overwrite guarantees are needed.
   for (const [index, target] of plan.targets.entries()) {
     const file = files[index];
     if (!file) {
@@ -84,7 +87,7 @@ export const uploadDocumentsBulk = async (
     }
 
     try {
-      await uploadFileWithKey(
+      const { key } = await uploadFileWithKey(
         user,
         file,
         target.prefix,
@@ -95,7 +98,10 @@ export const uploadDocumentsBulk = async (
       );
       result.uploaded += 1;
       if (target.group) {
-        groups.push({ fileKey: target.fileKey, group: target.group });
+        groups.push({
+          fileKey: getMeetingFileKey(key, plan.folder),
+          group: target.group,
+        });
       }
     } catch (error) {
       const cause = error instanceof Error ? error.cause : undefined;

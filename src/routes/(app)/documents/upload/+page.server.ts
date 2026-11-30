@@ -77,6 +77,9 @@ export const actions: Actions = {
   },
 
   bulk: async ({ request, locals }) => {
+    // shortcut: the whole folder is one multipart request held in memory;
+    // production/staging set BODY_SIZE_LIMIT=Infinity. Upgrade to
+    // browser→MinIO presigned uploads if folders get much larger.
     const data = await request.formData();
     const files = data
       .getAll("files")

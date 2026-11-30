@@ -37,6 +37,7 @@ export type BulkErrorCode =
   | "invalidType"
   | "invalidYear"
   | "noFiles"
+  | "noRelativePath"
   | "invalidPath"
   | "tooDeep"
   | "mixedMeetings"
@@ -55,7 +56,7 @@ export class BulkUploadError extends Error {
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
-const RESERVED_GROUP_FILE = "_groups.json";
+const RESERVED_FILE_NAMES = new Set(["_groups.json", "_folder-preserver"]);
 
 export const planBulkUpload = ({
   type,
@@ -77,12 +78,13 @@ export const planBulkUpload = ({
   }
 
   const parsed = paths.map((relativePath) => {
-    if (
-      typeof relativePath !== "string" ||
-      relativePath.length === 0 ||
-      relativePath.startsWith("/") ||
-      relativePath.includes("\\")
-    ) {
+    if (typeof relativePath !== "string") {
+      throw new BulkUploadError("invalidPath", relativePath);
+    }
+    if (relativePath.length === 0) {
+      throw new BulkUploadError("noRelativePath");
+    }
+    if (relativePath.startsWith("/") || relativePath.includes("\\")) {
       throw new BulkUploadError("invalidPath", relativePath);
     }
 
@@ -110,21 +112,25 @@ export const planBulkUpload = ({
     throw new BulkUploadError("mixedMeetings", meetings.join(", "));
   }
 
-  const meeting = meetings[0]!;
-  if (!isSafePathSegment(meeting)) {
-    throw new BulkUploadError("invalidPath", meeting);
+  const meeting = meetings[0]!.trim();
+  if (!meeting || !isSafePathSegment(meeting)) {
+    throw new BulkUploadError("invalidPath", meetings[0] ?? "");
   }
 
   const { path, bucket } = typeToPath[type];
   const folder = path(year, meeting);
   const keys = new Set<string>();
 
-  const targets = parsed.map(({ relativePath, group, fileName }) => {
+  const targets = parsed.map(({ relativePath, group: rawGroup, fileName }) => {
+    const group = rawGroup.trim();
+    if (rawGroup && !group) {
+      throw new BulkUploadError("invalidGroup", rawGroup);
+    }
     if (group) {
       if (
         group.length > 80 ||
         !isSafePathSegment(group) ||
-        group === RESERVED_GROUP_FILE
+        RESERVED_FILE_NAMES.has(group)
       ) {
         throw new BulkUploadError("invalidGroup", group);
       }
@@ -134,7 +140,10 @@ export const planBulkUpload = ({
       getNameOfFile(fileName),
       fileName,
     );
-    if (formattedName === RESERVED_GROUP_FILE) {
+    if (
+      RESERVED_FILE_NAMES.has(fileName) ||
+      RESERVED_FILE_NAMES.has(formattedName)
+    ) {
       throw new BulkUploadError("reservedFile", fileName);
     }
 
@@ -167,6 +176,8 @@ export const bulkErrorMessage = (error: unknown): string => {
         return m.documents_bulk_errors_invalidYear();
       case "noFiles":
         return m.documents_bulk_errors_noFiles();
+      case "noRelativePath":
+        return m.documents_bulk_errors_noRelativePath();
       case "invalidPath":
         return m.documents_bulk_errors_invalidPath({
           path: error.detail ?? "",

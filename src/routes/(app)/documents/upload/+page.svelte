@@ -14,6 +14,11 @@
     planBulkUpload,
     type BulkUploadResult,
   } from "./bulkUpload";
+  import {
+    applyConflictAction,
+    type ConflictAction,
+    type ConflictDecision,
+  } from "./conflictDecisions";
   import Label from "$lib/components/ui/label/label.svelte";
   import Input from "$lib/components/ui/input/input.svelte";
   import Button from "$lib/components/ui/button/button.svelte";
@@ -99,7 +104,6 @@
     ];
   });
 
-  type ConflictDecision = { overwrite: string[]; skip: string[] };
   let conflictOpen = $state(false);
   let conflictQueue = $state<string[]>([]);
   let conflictIndex = $state(0);
@@ -126,37 +130,21 @@
     resolve?.(decision);
   };
 
-  const answerConflict = (action: "yes" | "no" | "yesAll" | "cancel") => {
+  const answerConflict = (action: ConflictAction) => {
     if (!conflictOpen) return;
-    if (action === "cancel") return finishConflicts(null);
-    if (action === "yesAll") {
-      return finishConflicts({
-        overwrite: [
-          ...conflictOverwrite,
-          ...conflictQueue.slice(conflictIndex),
-        ],
-        skip: conflictSkip,
-      });
-    }
-
-    const path = conflictQueue[conflictIndex];
-    if (!path) {
-      return finishConflicts({
+    const step = applyConflictAction(
+      {
+        queue: conflictQueue,
+        index: conflictIndex,
         overwrite: conflictOverwrite,
         skip: conflictSkip,
-      });
-    }
-
-    const overwrite =
-      action === "yes" ? [...conflictOverwrite, path] : conflictOverwrite;
-    const skip = action === "no" ? [...conflictSkip, path] : conflictSkip;
-    conflictOverwrite = overwrite;
-    conflictSkip = skip;
-
-    if (conflictIndex + 1 >= conflictQueue.length) {
-      return finishConflicts({ overwrite, skip });
-    }
-    conflictIndex += 1;
+      },
+      action,
+    );
+    if (step.done) return finishConflicts(step.decision);
+    conflictIndex = step.state.index;
+    conflictOverwrite = step.state.overwrite;
+    conflictSkip = step.state.skip;
   };
 
   const handleConflictOpenChange = (open: boolean) => {
@@ -164,6 +152,10 @@
   };
 
   const bulkEnhance: SubmitFunction = async ({ formData, cancel }) => {
+    if (bulkBusy) {
+      cancel();
+      return;
+    }
     bulkBusy = true;
     bulkError = null;
     bulkResult = null;
@@ -524,6 +516,14 @@
               </span>
               <span>
                 <span class="text-muted-foreground"
+                  >{m.documents_bulkDestination()}:</span
+                >
+                <span class="font-mono text-xs"
+                  >{bulkPreview.plan.bucket}/{bulkPreview.plan.folder}</span
+                >
+              </span>
+              <span>
+                <span class="text-muted-foreground"
                   >{m.documents_bulkHandlings()}:</span
                 >
                 <strong>{bulkGroups.length}</strong>
@@ -537,7 +537,7 @@
             </div>
             <details>
               <summary class="text-muted-foreground cursor-pointer text-xs">
-                {m.documents_bulkFileCount()} ({bulkFiles.length})
+                {m.documents_bulkShowFiles()}
               </summary>
               <ul class="mt-2 max-h-48 overflow-auto font-mono text-xs">
                 {#each bulkPreview.plan.targets as target (target.relativePath)}
@@ -550,7 +550,9 @@
       {/if}
 
       {#if bulkError}
-        <p class="text-destructive text-sm font-semibold">{bulkError}</p>
+        <p class="text-destructive text-sm font-semibold" role="alert">
+          {bulkError}
+        </p>
       {/if}
 
       <div class="flex flex-row items-center gap-2">
@@ -570,8 +572,12 @@
     </form>
 
     {#if bulkResult}
-      <div class="border-border mt-4 rounded-md border p-3 text-sm">
-        <p class="font-semibold">{m.documents_bulkUploaded()}</p>
+      <div
+        class="border-border mt-4 rounded-md border p-3 text-sm"
+        role="status"
+        aria-live="polite"
+      >
+        <p class="font-semibold">{m.documents_bulkResultTitle()}</p>
         <p class="mt-1">
           {m.documents_bulkSummary({
             uploaded: bulkResult.uploaded,
@@ -604,9 +610,7 @@
       <AlertDialog.Header>
         <AlertDialog.Title>{m.documents_bulkConflictTitle()}</AlertDialog.Title>
         <AlertDialog.Description>
-          {m.documents_bulkConflictQuestion({
-            name: currentConflict.split("/").at(-1) ?? currentConflict,
-          })}
+          {m.documents_bulkConflictQuestion({ name: currentConflict })}
           <span class="text-muted-foreground mt-2 block text-xs">
             {m.documents_bulkConflictProgress({
               current: conflictIndex + 1,
