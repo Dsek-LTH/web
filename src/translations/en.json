@@ -1281,6 +1281,7 @@
   "news_notify_description": "Send a short notification to all members without creating an article.",
   "news_notify_title": "Title",
   "news_notify_message": "Message",
+  "news_notify_optional": "optional",
   "news_notify_link": "Link",
   "news_notify_linkPlaceholder": "/news/... or https://...",
   "news_notify_recipients": "Recipients",

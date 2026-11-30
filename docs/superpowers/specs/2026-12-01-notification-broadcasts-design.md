@@ -41,8 +41,9 @@ Examples: "Glöm inte att söka sexmästeriet", "Puben öppen nu".
 - **Duplicates:** repeated sends with the same link are allowed, so recurring
   announcements like "Puben öppen nu" work. The confirmation dialog and the
   disabled submit button prevent accidental double sends.
-- **Limits:** title, message and link are 255 characters, matching the
-  `notifications` table.
+- **Limits:** title is required; message and link are optional. All three are
+  capped at 255 characters, matching the `notifications` table. An empty link
+  means the notification is not clickable.
 
 ## Constraints
 

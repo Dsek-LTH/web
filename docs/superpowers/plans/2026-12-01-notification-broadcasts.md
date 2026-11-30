@@ -32,10 +32,12 @@
 ### Task 1: Add the announcement type and setting
 
 **Files:**
+
 - Modify: `src/lib/utils/notifications/types.ts`
 - Test: `src/lib/utils/notifications/types.test.ts` (create)
 
 **Interfaces:**
+
 - Produces: `NotificationType.ANNOUNCEMENT`, `NotificationSettingType.ANNOUNCEMENT`,
   `SUBSCRIPTION_SETTINGS_MAP[NotificationSettingType.ANNOUNCEMENT]` contains
   `NotificationType.ANNOUNCEMENT`, `SHOULD_MERGE_NOTIFICATIONS[NotificationType.ANNOUNCEMENT] === false`,
@@ -62,9 +64,9 @@ describe("announcement notifications", () => {
   });
 
   it("are not merged", () => {
-    expect(
-      SHOULD_MERGE_NOTIFICATIONS[NotificationType.ANNOUNCEMENT],
-    ).toBe(false);
+    expect(SHOULD_MERGE_NOTIFICATIONS[NotificationType.ANNOUNCEMENT]).toBe(
+      false,
+    );
   });
 
   it("are enabled with push for new members", () => {
@@ -89,6 +91,7 @@ Expected: FAIL because `ANNOUNCEMENT` does not exist.
 - [ ] **Step 3: Implement the enum values and map entries**
 
 In `src/lib/utils/notifications/types.ts`:
+
 - Add `ANNOUNCEMENT = "ANNOUNCEMENT"` to both enums.
 - Add `[NotificationType.ANNOUNCEMENT]: false` to `SHOULD_MERGE_NOTIFICATIONS`.
 - Add `[NotificationSettingType.ANNOUNCEMENT]: [NotificationType.ANNOUNCEMENT]` to `SUBSCRIPTION_SETTINGS_MAP`.
@@ -111,10 +114,12 @@ git commit -m "feat(notifications): add announcement type and setting"
 ### Task 2: Add explicit send-to-all and duplicate handling
 
 **Files:**
+
 - Modify: `src/lib/utils/notifications/index.ts`
 - Test: `src/lib/utils/notifications/index.test.ts` (create)
 
 **Interfaces:**
+
 - Consumes: `NotificationType.ANNOUNCEMENT` from Task 1.
 - Produces: `sendNotification({ ..., sendToAll: true })` sends to every member with the
   matching subscription setting, even when `memberIds` is omitted. Existing callers
@@ -173,6 +178,7 @@ Expected: FAIL because `sendToAll` is not accepted and the guard returns early.
 - [ ] **Step 3: Implement `sendToAll`**
 
 In `src/lib/utils/notifications/index.ts`:
+
 - Add `sendToAll?: boolean` to `BaseSendNotificationProps`.
 - Change the guard to `if (!sendToAll && (memberIds?.length ?? 0) === 0) return;`.
 - Add `NotificationType.ANNOUNCEMENT` to `DUPLICATE_ALLOWED_TYPES` so recurring
@@ -196,11 +202,13 @@ git commit -m "feat(notifications): support explicit send-to-all"
 ### Task 3: Add the permission and form schema
 
 **Files:**
+
 - Modify: `src/lib/utils/apiNames.ts`
 - Create: `src/routes/(app)/news/notify/schema.ts`
 - Test: `src/routes/(app)/news/notify/schema.test.ts` (create)
 
 **Interfaces:**
+
 - Produces: `apiNames.NOTIFICATION.SEND === "notification:send"`.
 - Produces: `announcementSchema` with `{ title: string; message: string; link: string }`.
   `title` and `message` are 1-255; `link` is 1-255 and starts with `/` or `http(s)://`.
@@ -220,7 +228,8 @@ describe("announcementSchema", () => {
 
   it("accepts an https link", () => {
     expect(
-      announcementSchema.safeParse({ ...valid, link: "https://dsek.se" }).success,
+      announcementSchema.safeParse({ ...valid, link: "https://dsek.se" })
+        .success,
     ).toBe(true);
   });
 
@@ -232,9 +241,9 @@ describe("announcementSchema", () => {
   });
 
   it("rejects empty and overlong fields", () => {
-    expect(
-      announcementSchema.safeParse({ ...valid, title: "" }).success,
-    ).toBe(false);
+    expect(announcementSchema.safeParse({ ...valid, title: "" }).success).toBe(
+      false,
+    );
     expect(
       announcementSchema.safeParse({ ...valid, message: "x".repeat(256) })
         .success,
@@ -265,16 +274,19 @@ import { z } from "zod";
 
 const linkSchema = z
   .string()
-  .min(1)
   .max(255)
+  .default("")
   .refine(
-    (link) => link.startsWith("/") || /^https?:\/\//.test(link),
+    (link) =>
+      link === "" ||
+      (link.startsWith("/") && !link.startsWith("//")) ||
+      /^https?:\/\//.test(link),
     "Länken måste vara en intern sökväg eller en http(s)-länk",
   );
 
 export const announcementSchema = z.object({
   title: z.string().min(1).max(255),
-  message: z.string().min(1).max(255),
+  message: z.string().max(255).default(""),
   link: linkSchema,
 });
 export type AnnouncementSchema = z.infer<typeof announcementSchema>;
@@ -297,6 +309,7 @@ git commit -m "feat(notifications): add send permission and form schema"
 ### Task 4: Add the send page, entry point, and notification icon
 
 **Files:**
+
 - Create: `src/routes/(app)/news/notify/+page.server.ts`
 - Create: `src/routes/(app)/news/notify/+page.svelte`
 - Modify: `src/routes/(app)/news/+page.svelte`
@@ -306,6 +319,7 @@ git commit -m "feat(notifications): add send permission and form schema"
 - Modify: `src/translations/en.json`
 
 **Interfaces:**
+
 - Consumes: `announcementSchema`, `apiNames.NOTIFICATION.SEND`, `sendNotification({ sendToAll: true })`.
 - Produces: `GET /news/notify` page data `{ form, recipientCount, pushCount }`; POST action `?/send`.
 
@@ -404,7 +418,9 @@ Import `Megaphone` and add next to the create button:
 ```svelte
 {#if isAuthorized(apiNames.NOTIFICATION.SEND, data.user)}
   <a href="/news/notify">
-    <Button variant="outline"><Megaphone class="size-4" />{m.news_notify_send()}</Button>
+    <Button variant="outline"
+      ><Megaphone class="size-4" />{m.news_notify_send()}</Button
+    >
   </a>
 {/if}
 ```
@@ -466,6 +482,7 @@ git commit -m "feat(notifications): add announcement composer"
 ### Task 5: Backfill the setting for existing members
 
 **Files:**
+
 - Create: `src/database/prisma/migrations/20261201120000_add_announcement_subscription/migration.sql`
 
 - [ ] **Step 1: Write the migration**
@@ -535,6 +552,7 @@ Expected: exit 0.
 ```
 
 Open `/news` while signed in. Expected:
+
 - "Skicka notis" appears next to "+ Skapa nyhet".
 - `/news/notify` shows the recipient count and a disabled button if zero.
 - Confirmation shows the push count.

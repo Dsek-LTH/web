@@ -51,12 +51,13 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="message">{m.news_notify_message()}</Label>
+      <Label for="message"
+        >{m.news_notify_message()} ({m.news_notify_optional()})</Label
+      >
       <Input
         id="message"
         name="message"
         maxlength={255}
-        required
         bind:value={$form.message}
         aria-invalid={$errors.message ? "true" : undefined}
       />
@@ -66,12 +67,13 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="link">{m.news_notify_link()}</Label>
+      <Label for="link"
+        >{m.news_notify_link()} ({m.news_notify_optional()})</Label
+      >
       <Input
         id="link"
         name="link"
         maxlength={255}
-        required
         placeholder={m.news_notify_linkPlaceholder()}
         bind:value={$form.link}
         aria-invalid={$errors.link ? "true" : undefined}

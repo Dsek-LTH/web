@@ -19,7 +19,11 @@
 <div
   class="hover:bg-accent flex w-full flex-row items-center justify-between rounded-md p-2"
 >
-  <a href={notification.link} class="flex flex-row items-center">
+  <svelte:element
+    this={notification.link ? "a" : "div"}
+    href={notification.link || undefined}
+    class="flex flex-row items-center"
+  >
     <div class="w-12">
       {#if notification.type === NotificationType.ANNOUNCEMENT}
         <div
@@ -37,12 +41,14 @@
     </div>
     <div class="flex flex-col pl-2">
       <span class="font-semibold">{notification.title}</span>
-      <span class="text-sm">{notification.message}</span>
+      {#if notification.message}
+        <span class="text-sm">{notification.message}</span>
+      {/if}
       <span class="text-xs font-light">
         {dayjs(notification.createdAt).format("YYYY-MM-DD")}
       </span>
     </div>
-  </a>
+  </svelte:element>
   <form
     {...enhanceWithToast(
       deleteNotification.for(notification.id),

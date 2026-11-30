@@ -1281,6 +1281,7 @@
   "news_notify_description": "Skicka en kort notis till alla medlemmar utan att skapa en nyhet.",
   "news_notify_title": "Rubrik",
   "news_notify_message": "Meddelande",
+  "news_notify_optional": "valfritt",
   "news_notify_link": "Länk",
   "news_notify_linkPlaceholder": "/news/... eller https://...",
   "news_notify_recipients": "Mottagare",
