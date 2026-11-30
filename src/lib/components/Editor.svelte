@@ -35,7 +35,7 @@
     toggleUList,
     toggleOList,
     toggleTaskList,
-  } from "./textareaCommands";
+  } from "./textAreaCommands";
 
   let textarea: HTMLTextAreaElement | null = $state(null);
   let chars = $state(0);

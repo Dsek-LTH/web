@@ -64,7 +64,7 @@
       {/each}
       <!-- The add button as a dotted outline, occupying the next author's
            place in the grid (same height, since rows stretch). On phones it
-           reads as a plain "+ Lägg till författare" row instead. -->
+           reads as a plain "+ Add author" row instead. -->
       <button
         type="button"
         class="border-border text-muted-foreground hover:border-foreground hover:text-foreground flex items-center justify-center gap-2 rounded-md border border-dashed py-3 text-sm max-sm:w-full max-sm:self-start sm:min-h-64"

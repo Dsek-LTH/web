@@ -114,7 +114,7 @@ export class DiffSession {
   canAutodiff = $derived(!this.hasManualDiffMarkers);
   /** What the preview compiles and the PDF downloads. Autodiff mode shows
    * the diff as soon as it exists — and *nothing* before that: falling back
-   * to the raw source while the diff engine initialises would flash
+   * to the raw source while the diff engine initializes would flash
    * undiffed content. Manual markers and autodiff-off show the source. */
   activeSource = $derived(
     this.autodiff && this.upstreamSource !== null && !this.hasManualDiffMarkers
@@ -166,7 +166,7 @@ export class DiffSession {
       const onBeforeUnload = (e: BeforeUnloadEvent) => {
         if (this.dirty) {
           // returnValue covers browsers where preventDefault alone isn't
-          // honoured (per MDN's recommended pattern).
+          // honored (per MDN's recommended pattern).
           e.preventDefault();
           e.returnValue = true;
         }

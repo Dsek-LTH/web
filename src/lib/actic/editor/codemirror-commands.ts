@@ -3,7 +3,7 @@ import type { EditorView } from "@codemirror/view";
 
 /**
  * Toggle `pre`/`post` around each selection range — the CodeMirror twin of
- * `toggleWrap` in `textareacommands.ts`. If every range is already wrapped,
+ * `toggleWrap` in `textareaCommands.ts`. If every range is already wrapped,
  * the markers are removed instead (history-preserving via a single dispatch).
  */
 export function toggleWrapAround(

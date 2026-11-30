@@ -156,7 +156,7 @@
   {#if draft.kind === "diff"}
     {m.actic_diff_draft_label()} — {relativeTime(draft.updatedAt)}
   {:else if draft.family === "plan-of-operations"}
-    <!-- The title already says "Verksamhetsplan <year>"; only the time left. -->
+    <!-- The title already names the plan of operations and its year; only the time left. -->
     {relativeTime(draft.updatedAt)}
   {:else}
     {getDocumentType(draft.type).label()}{draft.meeting

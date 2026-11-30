@@ -79,6 +79,7 @@ ignore_patterns = [
 
     # Tools
     'actic|ActiC',
+    "bits-ui('s)?",
     'dnd-kit',
     'formsnap',
     'getmeili',
@@ -135,11 +136,13 @@ ignore_patterns = [
     '[Nn]0llu',
     'N0LLA',
     'N0LLNING',
+    'att-sats', # Clause of a motion or proposition.
 
     # Other
     'academic year \(läsår\)',
     'Beat Saber',
     'Fr\*nch',
+    'Per Capsulam',
 
     # TODO: Remove these when the committee names are updated.
     'fram', # Should be "framtid".
@@ -339,13 +342,17 @@ ignore_patterns = [
 words = [
     # English words
     'affordance',
+    'affordances',
     'approvements',
     'archiver',
+    'autocompile',
+    'autodiff',
     'bindable',
     'bookables',
     'breakpoint',
     'café',
     'cli',
+    "compile's",
     'cta', # Call To Action
     'dedented',
     "diff's",
@@ -365,6 +372,7 @@ words = [
     'likers',
     'lmao',
     'microtask',
+    'navigations',
     'noninfringement',
     'oklab',
     'oklch',
@@ -388,13 +396,18 @@ words = [
     'sublicense',
     'subprocessor',
     'textareas',
+    "textarea's",
     'tls',
+    "tooltip's",
     'umami',
     'unapprove',
     'uncategorized',
     'unconsume',
+    'undiffed',
     'unported',
+    'unrotated',
     'unticking',
+    'unwatch',
     'upserts',
     'waitlist',
     'waitlisted',
@@ -431,6 +444,7 @@ words = [
     'systembolaget',
     'teknologkåren',
     'tlth',
+    'weihenstephaner', # Brewery
 
     # Spex
     'boelspexarna',
@@ -452,6 +466,7 @@ words = [
     'lophtet',
     'lund',
     'lundagård',
+    'phul',
     'québec',
     'råsenbad',
     'shäraton',
@@ -490,6 +505,8 @@ words = [
     'jsdom',
     'klarna',
     'lucide',
+    'mdn',
+    "MDN's",
     'meili',
     'meilisearch',
     'minio',
@@ -612,10 +629,12 @@ words = [
     'aliaset',
     'avkonsumera',
     'avkonsumerats',
+    'cafét',
     'cafémackor',
     'dagsvis',
     'dagsvy',
     'datan',
+    'diffning',
     'eftersexa',
     'filsökväg',
     'formulärsval',
@@ -692,10 +711,12 @@ words = [
     'studentlund',
     'studentlunds',
     'tlth',
+    'weihenstephaner', # Brewery
 
     # Places
     'delphi',
     'lophtet',
+    'phul',
     'råsenbad',
     'shäraton',
     'sjøn',
@@ -989,13 +1010,16 @@ paths = [
     'src/lib/actic/documents/drafts.test.ts',
     'src/lib/actic/documents/dsek.test.ts',
     'src/lib/actic/editor/diagnostics.test.ts',
+    'src/lib/actic/editor/typst-commands.test.ts',
     'src/lib/actic/governing/governing.test.ts',
+    'src/lib/actic/write/ghost-texts.svelte.test.ts',
     'src/lib/news/preview.test.ts',
     'src/lib/news/server/webhooks.test.ts',
     'src/lib/server/styrdokument.test.ts',
     'src/lib/utils/slugify.test.ts',
     'src/routes/(app)/actic/diff/[[]slug[]]/editor.test.ts',
     'src/routes/(app)/actic/landing-groups.test.ts',
+    'src/routes/(app)/actic/write/writer.test.ts',
     'src/routes/(app)/documents/delete.test.ts',
     'src/routes/(app)/documents/edit.test.ts',
     'src/routes/(app)/documents/grouping.test.ts',
@@ -1036,7 +1060,9 @@ extra_ignore_patterns = [
     # Swedish document names.
     'dokument',
     'kravprofil',
+    'likabehandlingsplan',
     'styrelsens-svar',
+    'valförslag',
     'verksamhetsplan',
 ]
 
@@ -1044,9 +1070,11 @@ extra_ignore_patterns = [
 paths = [
     'src/lib/actic/fields/dragPopoverGuard.ts',
     'src/lib/actic/fields/RowsBox.svelte',
+    'src/lib/actic/governing/diff/index.ts',
 ]
 extra_words = [
     'beforetoggle',
+    'messageerror',
     'oninput',
 ]
 
@@ -1197,7 +1225,10 @@ extra_ignore_patterns = [
     'Protokoll_HTM2\.pdf', # Example document name
     'Truls Teknolog', # Example name
 ]
-extra_words = [ 'financials' ]
+extra_words = [
+    'financials',
+    'songing', # Intentional joke.
+]
 
 [[overrides]]
 paths = [ 'src/translations/sv.json' ]

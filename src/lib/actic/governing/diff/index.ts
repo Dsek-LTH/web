@@ -3,10 +3,10 @@ import { initSync, typdiff_source } from "./generated/typdiff_wasm.js";
 let ready = false;
 /** True when a compiled module was injected (tests): the WASM runs here instead of in the worker. */
 let mainThread = false;
-let initialising: Promise<void> | null = null;
+let initializing: Promise<void> | null = null;
 
 /**
- * Initialise the diff engine. Tests pass a compiled module to run the WASM on
+ * Initialize the diff engine. Tests pass a compiled module to run the WASM on
  * the main thread instead of in the worker.
  */
 export async function initTypdiff(module?: WebAssembly.Module): Promise<void> {
@@ -17,12 +17,12 @@ export async function initTypdiff(module?: WebAssembly.Module): Promise<void> {
     mainThread = true;
     return;
   }
-  initialising ??= getWorkerReady().catch((error) => {
+  initializing ??= getWorkerReady().catch((error) => {
     // Forget the failed attempt so the next call retries.
-    initialising = null;
+    initializing = null;
     throw error;
   });
-  await initialising;
+  await initializing;
 }
 
 // --- diff worker client (same pattern as `typst.ts`) ------------------------

@@ -17,7 +17,7 @@
   import * as m from "$paraglide/messages";
   import {
     contentKeyedDealer,
-    reqsMeritsGhosts,
+    requirementsMeritsGhosts,
   } from "$lib/actic/write/ghost-texts.svelte";
   import WriteShell from "../WriteShell.svelte";
   import BodyField from "../BodyField.svelte";
@@ -40,14 +40,14 @@
     year: new Date().getFullYear(),
   });
 
-  // Krav and Meriterande each deal their row placeholders from their own
+  // The requirements and merits boxes each deal their row placeholders from their own
   // deck of the same pool — each row gets the next shuffled ticket, repeats
   // only when that box's deck is spent.
   const dealRequirementGhost = contentKeyedDealer(() =>
-    reqsMeritsGhosts(writer.lang),
+    requirementsMeritsGhosts(writer.lang),
   );
   const dealMeritGhost = contentKeyedDealer(() =>
-    reqsMeritsGhosts(writer.lang),
+    requirementsMeritsGhosts(writer.lang),
   );
 
   const writer = new Writer({

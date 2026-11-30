@@ -56,7 +56,7 @@ test("autodiff never falls back to the raw source before the first diff lands", 
     assets: [],
     draft: null,
   });
-  // While the diff engine is still initialising, autodiff mode shows nothing
+  // While the diff engine is still initializing, autodiff mode shows nothing
   // — compiling the raw source here would flash undiffed content.
   expect(session.activeSource).toBe("");
 
@@ -141,7 +141,7 @@ test("manual compile only runs when autocompile is off", () => {
   session.source = "= Edited\n";
 
   // Autocompile is on by default: the preview compiles itself, and the
-  // manual compile button is a no-op (it renders greyed out in the bar).
+  // manual compile button is a no-op (it renders grayed out in the bar).
   void session.compileNow();
   expect(session.compiling).toBe(false);
 

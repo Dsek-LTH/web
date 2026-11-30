@@ -34,7 +34,7 @@
     toggleNumbered,
     toggleStrike,
   } from "./typstCommands";
-  import { insertText } from "$lib/components/textareacommands";
+  import { insertText } from "$lib/components/textAreaCommands";
   import ToolbarButton from "./ToolbarButton.svelte";
   import EditorToolbar from "./EditorToolbar.svelte";
   import { onMount } from "svelte";

@@ -278,7 +278,7 @@ export class Writer {
       const onBeforeUnload = (e: BeforeUnloadEvent) => {
         if (this.dirty && this.hasContent) {
           // returnValue covers browsers where preventDefault alone isn't
-          // honoured (per MDN's recommended pattern).
+          // honored (per MDN's recommended pattern).
           e.preventDefault();
           e.returnValue = true;
         }

@@ -1,5 +1,5 @@
 /**
- * Keyboard shortcuts shared by the Actic editing sessions (Ctrl/Cmd, macOS
+ * Keyboard shortcuts shared by the ActiC editing sessions (Ctrl/Cmd, macOS
  * uses Cmd): plain S saves the draft, Shift+S downloads the PDF. Extracted
  * as a pure decision so the Shift+S case is testable — the trap it guards
  * against is S alone matching `key.toLowerCase() === "s"` with Shift held,

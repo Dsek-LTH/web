@@ -9,7 +9,7 @@ import {
   toggleForEachLine,
   getLineStart,
   getLineEnd,
-} from "$lib/components/textareaCommands";
+} from "$lib/components/textAreaCommands";
 import * as m from "$paraglide/messages";
 
 export function toggleBold(textarea: HTMLTextAreaElement | null) {
