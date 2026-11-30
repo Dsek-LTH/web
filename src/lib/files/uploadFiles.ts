@@ -8,7 +8,7 @@ import {
   isFileImage,
   prepareNameForFilesystem,
 } from "$lib/files/utils";
-import { MINIO_BASE_URL } from "$lib/files/client";
+import { getBucketUrl } from "$lib/files/client";
 
 export const compressImage = async (
   image: File,
@@ -86,7 +86,7 @@ export const uploadFileWithKey = async (
         `${m.members_errors_couldntUploadFile()}: ${await res.text()}`,
       );
     return {
-      url: `${MINIO_BASE_URL}${bucket}/${filePath}`,
+      url: getBucketUrl(bucket, filePath),
       key: filePath,
     };
   } catch (e) {
