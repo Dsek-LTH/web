@@ -2,7 +2,7 @@
   import { deserialize } from "$app/forms";
   import type { ActionResult } from "@sveltejs/kit";
   import { type SuperForm, fileProxy } from "sveltekit-superforms/client";
-  import { superForm } from "$lib/utils/client/superForms";
+  import { superForm, toastFormMessage } from "$lib/utils/client/superForms";
   import type { PageData } from "./$types";
   import * as m from "$paraglide/messages";
   import { typeToPath } from "./helpers";
@@ -30,19 +30,20 @@
   import { Progress } from "$lib/components/ui/progress";
 
   let { data }: { data: PageData } = $props();
-  const { form, constraints, errors, enhance } = $derived(
-    superForm(data.form, {
-      onResult: (event) => {
-        if (event.result.type === "success" && fileInput) {
-          // On successful upload, set files to undefined and clear the filename
-          // year and meeting is still kept as to easily upload more files for the same meeting
-          fileInput.value = "";
-        }
-      },
-      resetForm: false,
-      validators: zod4Client(uploadSchema),
-    }) as SuperForm<UploadSchema>,
-  );
+  
+  // svelte-ignore state_referenced_locally
+  const { form, constraints, errors, enhance } = superForm(data.form, {
+    onResult: ({ result }) => {
+      toastFormMessage(result);
+      if (result.type === "success" && fileInput) {
+        // On successful upload, set files to undefined and clear the filename
+        // year and meeting is still kept as to easily upload more files for the same meeting
+        fileInput.value = "";
+      }
+    },
+    resetForm: false,
+    validators: zod4Client(uploadSchema),
+  }) as SuperForm<UploadSchema>;
   const file = $derived(fileProxy(form, "file"));
   let fileInput: HTMLInputElement | null = $state(null);
 
@@ -235,7 +236,7 @@
         return;
       }
       try {
-        await handleBulkResult(deserialize(xhr.responseText));
+        handleBulkResult(deserialize(xhr.responseText));
       } catch (error) {
         bulkError = bulkErrorMessage(error);
       }
