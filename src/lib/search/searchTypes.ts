@@ -358,6 +358,12 @@ export type SearchDataWithType =
       data: MeetingDocumentSearchReturnAttributes;
     };
 
+/** Response of `/api/search` when paginating each index separately. */
+export type SearchResultsPage = {
+  results: SearchDataWithType[];
+  totals: Partial<Record<SearchableIndex, number>>;
+};
+
 /**
  * The server slices strings before sending them to the client
  * to reduce traffic. Some attributes cannot be sliced however,
