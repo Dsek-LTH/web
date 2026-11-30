@@ -1,4 +1,5 @@
 import { fail } from "@sveltejs/kit";
+import { redirect } from "sveltekit-flash-message/server";
 import type { Actions, PageServerLoad } from "./$types";
 import { message, superValidate } from "sveltekit-superforms/server";
 import { zod4 } from "sveltekit-superforms/adapters";
@@ -44,7 +45,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-  send: async ({ request, locals }) => {
+  send: async (event) => {
+    const { request, locals } = event;
     authorize(apiNames.NOTIFICATION.SEND, locals.user);
     const form = await superValidate(request, zod4(announcementSchema));
     if (!form.valid) return fail(400, { form });
@@ -65,9 +67,10 @@ export const actions: Actions = {
       });
     }
 
-    return message(form, {
-      message: m.news_notify_sent(),
-      type: "success",
-    });
+    throw redirect(
+      "/news",
+      { message: m.news_notify_sent(), type: "success" },
+      event,
+    );
   },
 };
