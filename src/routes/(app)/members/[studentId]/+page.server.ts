@@ -18,7 +18,7 @@ import { dateToSemester } from "$lib/utils/semesters";
 import { memberMedals } from "$lib/server/medals/medals";
 import { PUBLIC_BUCKETS_MEMBERS } from "$env/static/public";
 import { fileHandler } from "$lib/files";
-import { MINIO_BASE_URL } from "$lib/files/client";
+import { getBucketUrl } from "$lib/files/client";
 import sharp from "sharp";
 import { withFiles } from "sveltekit-superforms/server";
 import { v4 as uuid } from "uuid";
@@ -252,7 +252,10 @@ export const actions: Actions = {
       await locals.prisma.member.update({
         where: { studentId: params.studentId },
         data: {
-          picturePath: `${MINIO_BASE_URL}${PUBLIC_BUCKETS_MEMBERS}/${PROFILE_PICTURE_PREFIX(params.studentId)}/${fileName}.webp`,
+          picturePath: getBucketUrl(
+            PUBLIC_BUCKETS_MEMBERS,
+            `${PROFILE_PICTURE_PREFIX(params.studentId)}/${fileName}.webp`,
+          ),
         },
       });
     } catch (e) {
