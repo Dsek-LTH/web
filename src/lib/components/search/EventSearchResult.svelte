@@ -9,6 +9,7 @@
 </script>
 
 <Command.LinkItem
+  value={`event-${data.slug}`}
   class="flex w-full flex-row justify-between"
   href={`/events/${data.slug}`}
 >

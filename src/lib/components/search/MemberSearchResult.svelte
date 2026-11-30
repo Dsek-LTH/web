@@ -8,6 +8,7 @@
 </script>
 
 <Command.LinkItem
+  value={`member-${data.studentId}`}
   class="flex flex-row justify-between"
   href={`/members/${data.studentId}`}
 >

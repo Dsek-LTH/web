@@ -43,6 +43,7 @@
 
   let input = $state("");
   let isSearching = $state(false);
+  let searchError = $state(false);
   let loadingIndex: SearchableIndex | null = $state(null);
   let results: SearchDataWithType[] = $state([]);
   let totals: Partial<Record<SearchableIndex, number>> = $state({});
@@ -139,6 +140,7 @@
     buckets = allocateSearchSlots({});
     loadingIndex = null;
     isSearching = false;
+    searchError = false;
   }
 
   function countByType(items: SearchDataWithType[]) {
@@ -187,6 +189,7 @@
 
     const { token, signal } = beginRequest();
     isSearching = true;
+    searchError = false;
     loadingIndex = null;
     results = [];
     totals = {};
@@ -215,8 +218,10 @@
       results = data.results;
       totals = clampedTotals;
       buckets = allocateSearchSlots(counts);
-    } catch {
+    } catch (error) {
       if (signal.aborted || token !== requestSequence) return;
+      console.error("Search failed", error);
+      searchError = true;
       results = [];
       totals = {};
       buckets = allocateSearchSlots({});
@@ -267,9 +272,10 @@
       } else {
         totals = { ...totals, ...data.totals };
       }
-    } catch {
+    } catch (error) {
       // Keep the current results; the row stays retryable.
       if (token === requestSequence) {
+        console.error("Could not load more search results", error);
         buckets = { ...buckets, [type]: bucket };
       }
     } finally {
@@ -344,6 +350,7 @@
 {#snippet loadMoreRow(type: SearchableIndex)}
   {#if remainingCounts[type] > 0}
     <Command.Item
+      value={`load-more-${type}`}
       onSelect={() => void loadMore(type)}
       disabled={isSearching || loadingIndex !== null}
     >
@@ -372,12 +379,16 @@
   />
   <Command.List>
     <Command.Empty>
-      {isSearching ? m.search_searching() : m.search_noResults()}
+      {isSearching
+        ? m.search_searching()
+        : searchError
+          ? m.search_error()
+          : m.search_noResults()}
     </Command.Empty>
 
     {#if previewCounts.committees > 0}
       <Command.Group heading={m.search_committees()}>
-        {#each groupedResults.committees.slice(0, previewCounts.committees) as result, i (`committee-${i}`)}
+        {#each groupedResults.committees.slice(0, previewCounts.committees) as result (`committee-${result.data.shortName}`)}
           <CommitteeSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("committees")}
@@ -386,7 +397,7 @@
 
     {#if previewCounts.positions > 0}
       <Command.Group heading={m.search_positions()}>
-        {#each groupedResults.positions.slice(0, previewCounts.positions) as result, i (`position-${i}`)}
+        {#each groupedResults.positions.slice(0, previewCounts.positions) as result (`position-${result.data.dsekId}`)}
           <PositionSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("positions")}
@@ -395,7 +406,7 @@
 
     {#if previewCounts.members > 0}
       <Command.Group heading={m.search_members()}>
-        {#each groupedResults.members.slice(0, previewCounts.members) as result, i (`member-${i}`)}
+        {#each groupedResults.members.slice(0, previewCounts.members) as result (`member-${result.data.studentId}`)}
           <MemberSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("members")}
@@ -404,7 +415,7 @@
 
     {#if previewCounts.events > 0}
       <Command.Group heading={m.search_events()}>
-        {#each groupedResults.events.slice(0, previewCounts.events) as result, i (`event-${i}`)}
+        {#each groupedResults.events.slice(0, previewCounts.events) as result (`event-${result.data.slug}`)}
           <EventSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("events")}
@@ -413,7 +424,7 @@
 
     {#if previewCounts.articles > 0}
       <Command.Group heading={m.search_articles()}>
-        {#each groupedResults.articles.slice(0, previewCounts.articles) as result, i (`article-${i}`)}
+        {#each groupedResults.articles.slice(0, previewCounts.articles) as result (`article-${result.data.slug}`)}
           <ArticleSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("articles")}
@@ -422,7 +433,7 @@
 
     {#if previewCounts.songs > 0}
       <Command.Group heading={m.search_songs()}>
-        {#each groupedResults.songs.slice(0, previewCounts.songs) as result, i (`song-${i}`)}
+        {#each groupedResults.songs.slice(0, previewCounts.songs) as result (`song-${result.data.slug}`)}
           <SongSearchResult data={result.data} />
         {/each}
         {@render loadMoreRow("songs")}
@@ -431,8 +442,11 @@
 
     {#if previewCounts.governingDocuments > 0}
       <Command.Group heading={m.search_governing_documents()}>
-        {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result, i (`govdoc-${i}`)}
-          <DocumentSearchResult data={result.data} />
+        {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result (`govdoc-${result.data.url}`)}
+          <DocumentSearchResult
+            data={result.data}
+            value={`govdoc-${result.data.url}`}
+          />
         {/each}
         {@render loadMoreRow("governingDocuments")}
       </Command.Group>
@@ -440,8 +454,11 @@
 
     {#if previewCounts.meetingDocuments > 0}
       <Command.Group heading={m.search_meeting_documents()}>
-        {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result, i (`meetdoc-${i}`)}
-          <DocumentSearchResult data={result.data} />
+        {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result (`meetdoc-${result.data.url}`)}
+          <DocumentSearchResult
+            data={result.data}
+            value={`meetdoc-${result.data.url}`}
+          />
         {/each}
         {@render loadMoreRow("meetingDocuments")}
       </Command.Group>
@@ -451,6 +468,7 @@
       <Command.Separator />
       <Command.Group>
         <Command.Item
+          value="advanced-search"
           onSelect={() => {
             open = false;
             // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve is used, we only add parameters, see sveltejs/kit#14750
