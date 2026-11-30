@@ -12,11 +12,14 @@
     authors = $bindable([] as AuthorRow[]),
     error = "",
     ontouch,
+    required = true,
   }: {
     authors?: AuthorRow[];
     error?: string;
     /** Called when a field loses focus, so the parent can mark the section touched. */
     ontouch?: () => void;
+    /** Whether at least one author is required; optional authors get no required styling. */
+    required?: boolean;
   } = $props();
 
   let snapshot = $state<AuthorRow[]>([]);
@@ -58,6 +61,7 @@
               {handle}
               removeDisabled={authors.length === 1}
               onremove={() => remove(i)}
+              {required}
             />
           {/snippet}
         </SortableItem>
