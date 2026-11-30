@@ -1215,7 +1215,7 @@ model Consumable {
     // The row stays readable so purchase/availability checks can count
     // consumables across all buyers, but these three fields carry personal
     // or security-sensitive data, so they are readable only by the customer
-    // who owns the consumable, the shoppable's author, or webshop managers.
+    // who owns the consumable, the author of shoppable, or webshop managers.
     // externalCustomerCode is a capability token used in purchase links.
     externalCustomerEmail String?                @allow("read", (auth().memberId != null && (memberId == auth().memberId || shoppable.authorId == auth().memberId)) || (auth().externalCode != null && externalCustomerCode == auth().externalCode) || hasSome(auth().policies, ["webshop:manage", "webshop:read_purchases"])) // if purchased by a non-member
     externalCustomerCode  String?                @allow("read", (auth().memberId != null && (memberId == auth().memberId || shoppable.authorId == auth().memberId)) || (auth().externalCode != null && externalCustomerCode == auth().externalCode) || hasSome(auth().policies, ["webshop:manage", "webshop:read_purchases"])) // if purchased by a non-member, unique code used in link as security
@@ -1254,8 +1254,8 @@ model ConsumableReservation {
 
     memberId              String?   @db.Uuid
     member                Member?   @relation(fields: [memberId], references: [id])
-    // Readable only by the customer who owns the reservation, the shoppable's
-    // author, or webshop managers. See the matching fields on Consumable.
+    // Readable only by the customer who owns the reservation, the author of the shoppable, or webshop managers.
+    // See the matching fields on Consumable.
     externalCustomerEmail String?   @allow("read", (auth().memberId != null && (memberId == auth().memberId || shoppable.authorId == auth().memberId)) || (auth().externalCode != null && externalCustomerCode == auth().externalCode) || hasSome(auth().policies, ["webshop:manage", "webshop:read_purchases"])) // if purchased by a non-member
     externalCustomerCode  String?   @allow("read", (auth().memberId != null && (memberId == auth().memberId || shoppable.authorId == auth().memberId)) || (auth().externalCode != null && externalCustomerCode == auth().externalCode) || hasSome(auth().policies, ["webshop:manage", "webshop:read_purchases"])) // if purchased by a non-member, unique code used in link as security
 

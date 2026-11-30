@@ -98,6 +98,7 @@ ignore_patterns = [
     'gerda.dsek.se',
     'link.dsek.se/jobbacafe',
     'mailmaster.blossom.dsek.se',
+    'public/kravprofiler',
     'youtu\.be',
 
     # Technical
@@ -394,6 +395,7 @@ words = [
     'unconsume',
     'unported',
     'unticking',
+    'upserts',
     'waitlist',
     'waitlisted',
     'wcag',
@@ -1204,6 +1206,7 @@ extra_ignore_patterns = [
 
     '[kåååst]', # Phonetic notation.
     'Software Engineering', # A specialization.
+    '(english)', # Example of english input
 ]
 
 [[overrides]]
