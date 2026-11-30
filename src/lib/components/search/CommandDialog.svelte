@@ -24,7 +24,6 @@
   import { onMount } from "svelte";
   import { isSearchPageData } from "$lib/utils/search";
   import Search from "@lucide/svelte/icons/search";
-  import ListPlus from "@lucide/svelte/icons/list-plus";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import MemberSearchResult from "./MemberSearchResult.svelte";
   import CommitteeSearchResult from "./CommitteeSearchResult.svelte";
@@ -44,12 +43,12 @@
 
   let input = $state("");
   let isSearching = $state(false);
-  let isLoadingMore = $state(false);
-  let expanded = $state(false);
+  let loadingIndex: SearchableIndex | null = $state(null);
   let results: SearchDataWithType[] = $state([]);
   let totals: Partial<Record<SearchableIndex, number>> = $state({});
-  let exhausted: Partial<Record<SearchableIndex, boolean>> = $state({});
-  let nextOffset = $state(SEARCH_POOL_SIZE);
+  let buckets = $state<Record<SearchableIndex, number>>(
+    allocateSearchSlots({}),
+  );
   let requestController: AbortController | null = null;
   let requestSequence = 0;
 
@@ -99,20 +98,22 @@
     meetingDocuments: groupedResults.meetingDocuments.length,
   });
 
-  let allocation = $derived(allocateSearchSlots(groupCounts));
-  let previewCounts = $derived(expanded ? groupCounts : allocation);
-  let poolSize = $derived(
-    Object.values(allocation).reduce((sum, count) => sum + count, 0),
+  let previewCounts = $derived<Record<SearchableIndex, number>>(
+    Object.fromEntries(
+      commandSearchOrder.map((type) => [
+        type,
+        Math.min(buckets[type] ?? 0, groupCounts[type] ?? 0),
+      ]),
+    ) as Record<SearchableIndex, number>,
   );
-  let totalResults = $derived(
-    Object.values(totals).reduce((sum, count) => sum + (count ?? 0), 0),
-  );
-  let remaining = $derived(Math.max(0, totalResults - poolSize));
-  let hasMore = $derived(
-    commandSearchOrder.some(
-      (type) =>
-        !exhausted[type] && (totals[type] ?? 0) > (groupCounts[type] ?? 0),
-    ),
+
+  let remainingCounts = $derived<Record<SearchableIndex, number>>(
+    Object.fromEntries(
+      commandSearchOrder.map((type) => [
+        type,
+        Math.max(0, (totals[type] ?? 0) - previewCounts[type]),
+      ]),
+    ) as Record<SearchableIndex, number>,
   );
 
   const debouncedSearch = debounce(() => {
@@ -135,10 +136,9 @@
     requestSequence += 1;
     results = [];
     totals = {};
-    exhausted = {};
-    expanded = false;
+    buckets = allocateSearchSlots({});
+    loadingIndex = null;
     isSearching = false;
-    isLoadingMore = false;
   }
 
   function countByType(items: SearchDataWithType[]) {
@@ -147,23 +147,6 @@
       counts[item.type] = (counts[item.type] ?? 0) + 1;
     }
     return counts;
-  }
-
-  function markExhausted(
-    items: SearchDataWithType[],
-    indexes: readonly SearchableIndex[],
-    requestedLimit: number,
-  ) {
-    const counts = countByType(items);
-    const next = { ...exhausted };
-    let changed = false;
-    for (const type of indexes) {
-      if ((counts[type] ?? 0) < requestedLimit && !next[type]) {
-        next[type] = true;
-        changed = true;
-      }
-    }
-    if (changed) exhausted = next;
   }
 
   function beginRequest() {
@@ -204,12 +187,10 @@
 
     const { token, signal } = beginRequest();
     isSearching = true;
-    isLoadingMore = false;
-    expanded = false;
+    loadingIndex = null;
     results = [];
     totals = {};
-    exhausted = {};
-    nextOffset = SEARCH_POOL_SIZE;
+    buckets = allocateSearchSlots({});
 
     try {
       const data = await fetchPage(
@@ -220,49 +201,79 @@
         signal,
       );
       if (token !== requestSequence) return;
+
+      const counts = countByType(data.results);
+      const clampedTotals = { ...data.totals };
+      for (const type of SEARCH_INDEXES) {
+        const loaded = counts[type] ?? 0;
+        // A short first page means this category has no more results.
+        if (loaded < SEARCH_POOL_SIZE) {
+          clampedTotals[type] = Math.min(clampedTotals[type] ?? loaded, loaded);
+        }
+      }
+
       results = data.results;
-      totals = data.totals;
-      markExhausted(data.results, SEARCH_INDEXES, SEARCH_POOL_SIZE);
+      totals = clampedTotals;
+      buckets = allocateSearchSlots(counts);
     } catch {
       if (signal.aborted || token !== requestSequence) return;
       results = [];
       totals = {};
-      exhausted = {};
+      buckets = allocateSearchSlots({});
     } finally {
       if (token === requestSequence) isSearching = false;
     }
   }
 
-  async function loadMore() {
-    if (isSearching || isLoadingMore || !hasMore) return;
+  async function loadMore(type: SearchableIndex) {
+    if (isSearching || loadingIndex !== null) return;
 
-    const indexes = commandSearchOrder.filter(
-      (type) =>
-        !exhausted[type] && (totals[type] ?? 0) > (groupCounts[type] ?? 0),
-    );
-    if (indexes.length === 0) return;
+    const bucket = buckets[type] ?? 0;
+    const loaded = groupCounts[type] ?? 0;
+    const total = totals[type] ?? 0;
+    if (bucket >= total) return;
+
+    const newBucket = Math.min(bucket + LOAD_MORE_PER_INDEX, total);
+    buckets = { ...buckets, [type]: newBucket };
+    // The already-fetched results may cover the new bucket.
+    if (loaded >= newBucket) return;
 
     const { token, signal } = beginRequest();
-    const offset = nextOffset;
-    isLoadingMore = true;
+    const offset = loaded;
+    loadingIndex = type;
 
     try {
       const data = await fetchPage(
         input.trim(),
         offset,
         LOAD_MORE_PER_INDEX,
-        indexes,
+        [type],
         signal,
       );
       if (token !== requestSequence) return;
       results = [...results, ...data.results];
-      totals = { ...totals, ...data.totals };
-      markExhausted(data.results, indexes, LOAD_MORE_PER_INDEX);
-      nextOffset = offset + LOAD_MORE_PER_INDEX;
+
+      const pageCount = countByType(data.results)[type] ?? 0;
+      const newLoaded = loaded + pageCount;
+
+      if (pageCount < LOAD_MORE_PER_INDEX) {
+        // Short page means the category is exhausted. Clamp the total and
+        // bucket to what we actually have so the row can disappear.
+        totals = { ...totals, [type]: newLoaded };
+        buckets = {
+          ...buckets,
+          [type]: Math.min(buckets[type] ?? newBucket, newLoaded),
+        };
+      } else {
+        totals = { ...totals, ...data.totals };
+      }
     } catch {
-      // Keep the current results; the Load more row stays retryable.
+      // Keep the current results; the row stays retryable.
+      if (token === requestSequence) {
+        buckets = { ...buckets, [type]: bucket };
+      }
     } finally {
-      if (token === requestSequence) isLoadingMore = false;
+      if (token === requestSequence) loadingIndex = null;
     }
   }
 
@@ -324,6 +335,22 @@
   export { open };
 </script>
 
+{#snippet loadMoreRow(type: SearchableIndex)}
+  {#if remainingCounts[type] > 0}
+    <Command.Item
+      onSelect={() => void loadMore(type)}
+      disabled={isSearching || loadingIndex !== null}
+    >
+      {#if loadingIndex === type}
+        <Spinner class="size-4" />
+      {:else}
+        <ChevronDown />
+      {/if}
+      <span>{m.search_loadMore({ count: remainingCounts[type] })}</span>
+    </Command.Item>
+  {/if}
+{/snippet}
+
 <Command.Dialog
   inset={page.data?.appInfo?.insets?.top ?? 0}
   bind:open
@@ -347,6 +374,7 @@
         {#each groupedResults.committees.slice(0, previewCounts.committees) as result, i (`committee-${i}`)}
           <CommitteeSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("committees")}
       </Command.Group>
     {/if}
 
@@ -355,6 +383,7 @@
         {#each groupedResults.positions.slice(0, previewCounts.positions) as result, i (`position-${i}`)}
           <PositionSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("positions")}
       </Command.Group>
     {/if}
 
@@ -363,6 +392,7 @@
         {#each groupedResults.members.slice(0, previewCounts.members) as result, i (`member-${i}`)}
           <MemberSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("members")}
       </Command.Group>
     {/if}
 
@@ -371,6 +401,7 @@
         {#each groupedResults.events.slice(0, previewCounts.events) as result, i (`event-${i}`)}
           <EventSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("events")}
       </Command.Group>
     {/if}
 
@@ -379,6 +410,7 @@
         {#each groupedResults.articles.slice(0, previewCounts.articles) as result, i (`article-${i}`)}
           <ArticleSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("articles")}
       </Command.Group>
     {/if}
 
@@ -387,6 +419,7 @@
         {#each groupedResults.songs.slice(0, previewCounts.songs) as result, i (`song-${i}`)}
           <SongSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("songs")}
       </Command.Group>
     {/if}
 
@@ -395,6 +428,7 @@
         {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result, i (`govdoc-${i}`)}
           <DocumentSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("governingDocuments")}
       </Command.Group>
     {/if}
 
@@ -403,31 +437,13 @@
         {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result, i (`meetdoc-${i}`)}
           <DocumentSearchResult data={result.data} />
         {/each}
+        {@render loadMoreRow("meetingDocuments")}
       </Command.Group>
     {/if}
 
     {#if input && results.length > 0}
       <Command.Separator />
       <Command.Group>
-        {#if !expanded && remaining > 0}
-          <Command.Item onSelect={() => (expanded = true)}>
-            <ListPlus />
-            <span>{m.search_showAll({ count: remaining })}</span>
-          </Command.Item>
-        {/if}
-        {#if expanded && hasMore && !isSearching}
-          <Command.Item
-            onSelect={() => void loadMore()}
-            disabled={isLoadingMore}
-          >
-            {#if isLoadingMore}
-              <Spinner class="size-4" />
-            {:else}
-              <ChevronDown />
-            {/if}
-            <span>{m.search_loadMore()}</span>
-          </Command.Item>
-        {/if}
         <Command.Item
           onSelect={() => {
             open = false;
