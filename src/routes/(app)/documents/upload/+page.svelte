@@ -151,6 +151,13 @@
     if (!open && conflictResolver) finishConflicts(null);
   };
 
+  const clearBulkSelection = () => {
+    if (bulkFileInput) bulkFileInput.value = "";
+    bulkFileList = undefined;
+    bulkError = null;
+    bulkResult = null;
+  };
+
   const bulkEnhance: SubmitFunction = async ({ formData, cancel }) => {
     if (bulkBusy) {
       cancel();
@@ -557,6 +564,14 @@
       {/if}
 
       <div class="flex flex-row items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onclick={clearBulkSelection}
+          disabled={bulkFiles.length === 0 || bulkBusy}
+        >
+          {m.documents_bulkClear()}
+        </Button>
         <Button
           type="submit"
           class="block grow"

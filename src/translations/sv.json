@@ -708,6 +708,7 @@
   "documents_bulkExampleItem": "gruppering (mötespunkt)",
   "documents_bulkLegend": "Toppmapp = möte · undermapp = gruppering (mötespunkt) · fil direkt i toppmappen = mötesdokument",
   "documents_bulkDestination": "Mål",
+  "documents_bulkClear": "Rensa val",
   "documents_bulkShowFiles": "Visa filer",
   "documents_bulkUploading": "Laddar upp…",
   "documents_bulkResultTitle": "Uppladdningsresultat",

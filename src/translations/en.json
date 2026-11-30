@@ -708,6 +708,7 @@
   "documents_bulkExampleItem": "grouping (agenda item)",
   "documents_bulkLegend": "Top folder = meeting · subfolder = grouping (agenda item) · file directly in the top folder = meeting document",
   "documents_bulkDestination": "Destination",
+  "documents_bulkClear": "Clear selection",
   "documents_bulkShowFiles": "Show files",
   "documents_bulkUploading": "Uploading…",
   "documents_bulkResultTitle": "Upload result",
