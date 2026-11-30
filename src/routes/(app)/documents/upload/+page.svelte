@@ -1,6 +1,5 @@
 <script lang="ts">
   import { deserialize } from "$app/forms";
-  import { invalidateAll } from "$app/navigation";
   import type { ActionResult } from "@sveltejs/kit";
   import { type SuperForm, fileProxy } from "sveltekit-superforms/client";
   import { superForm } from "$lib/utils/client/superForms";
@@ -191,7 +190,7 @@
     resetBulkProgress();
   };
 
-  const handleBulkResult = async (result: ActionResult) => {
+  const handleBulkResult = (result: ActionResult) => {
     if (result.type === "success") {
       const data = result.data as { bulk?: BulkUploadResult } | undefined;
       bulkResult = data?.bulk ?? null;
@@ -200,7 +199,6 @@
         bulkFileInput.value = "";
         bulkFileList = undefined;
       }
-      await invalidateAll().catch(() => undefined);
     } else if (result.type === "failure") {
       const data = result.data as { bulk?: { error?: string } } | undefined;
       bulkError = data?.bulk?.error ?? m.documents_bulk_errors_uploadFailed();
