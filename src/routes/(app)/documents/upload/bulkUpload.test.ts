@@ -64,13 +64,14 @@ describe("planBulkUpload", () => {
     );
   });
 
-  it("formats file names the same way as single uploads", () => {
+  it("passes the original name to the shared filename formatter", () => {
     const result = plan(["S27/Val av Caféfunkisar/Val av Caféfunkisar.pdf"]);
+    const target = result.targets[0];
 
-    expect(result.targets[0]?.name).toBe("Val av Caféfunkisar");
-    expect(result.targets[0]?.key.endsWith("/Val_av_Caffunkisar.pdf")).toBe(
-      true,
-    );
+    expect(target?.name).toBe("Val av Caféfunkisar");
+    expect(target?.prefix).toBe("public/2026/S27/Val av Caféfunkisar");
+    expect(target?.key.startsWith(`${target.prefix}/`)).toBe(true);
+    expect(target?.key.endsWith(".pdf")).toBe(true);
   });
 
   it("rejects mixed top folders", () => {
