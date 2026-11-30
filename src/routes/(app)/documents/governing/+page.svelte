@@ -16,10 +16,15 @@
   import FileText from "@lucide/svelte/icons/file-text";
   import type { PageData } from "./$types";
   import { ExternalLink } from "@lucide/svelte";
+  import { getPdfApiUrl } from "$lib/utils/servePdf";
 
   let { data }: { data: PageData } = $props();
 
   let isEditing = $state(false);
+
+  function getDocumentUrl(document?: { url: string }) {
+    return document ? getPdfApiUrl(document.url) : undefined;
+  }
 
   let canCreate = $derived(
     isAuthorized(apiNames.GOVERNING_DOCUMENT.CREATE, data.user),
@@ -175,7 +180,7 @@
 
     <div class="flex flex-row flex-wrap gap-2">
       <Button
-        href={data.plansOfOperations[0]?.url}
+        href={getDocumentUrl(data.plansOfOperations[0])}
         disabled={!data.plansOfOperations[0]}
         variant="outline"
         class="cursor-pointer rounded-sm"
@@ -184,7 +189,7 @@
         {m.documents_plansOfOperations()}
       </Button>
       <Button
-        href={data.frameworkBudgets[0]?.url}
+        href={getDocumentUrl(data.frameworkBudgets[0])}
         disabled={!data.frameworkBudgets[0]}
         variant="outline"
         class="cursor-pointer rounded-sm"
@@ -193,7 +198,7 @@
         {m.documents_frameworkBudgets()}
       </Button>
       <Button
-        href={data.strategicGoals[0]?.url}
+        href={getDocumentUrl(data.strategicGoals[0])}
         disabled={!data.strategicGoals[0]}
         variant="outline"
         class="cursor-pointer rounded-sm"
