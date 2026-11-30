@@ -18,7 +18,7 @@ func mapServiceError(err error) error {
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, releases.ErrInvalidInput):
 		return huma.Error400BadRequest(err.Error())
-	case errors.Is(err, releases.ErrNotOpenYet), errors.Is(err, releases.ErrOfferNotActive), errors.Is(err, releases.ErrClosed):
+	case errors.Is(err, releases.ErrNotOpenYet), errors.Is(err, releases.ErrOfferNotActive), errors.Is(err, releases.ErrClosed), errors.Is(err, releases.ErrNotAccepted):
 		return huma.Error409Conflict(err.Error())
 	default:
 		log.Printf("internal error: %v", err)

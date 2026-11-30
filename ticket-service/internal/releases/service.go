@@ -375,6 +375,51 @@ func (s *Service) Cancel(ctx context.Context, releaseID, memberID string) error 
 	})
 }
 
+// CheckIn marks a member's accepted ticket as used, recording who did it.
+// Idempotent: checking in someone who is already checked in succeeds without
+// changing anything, so two people scanning the same person at once don't
+// see an error. Only accepted tickets can be checked in.
+func (s *Service) CheckIn(ctx context.Context, releaseID, memberID, checkedInBy string) error {
+	return s.withReleaseLock(ctx, releaseID, func(ctx context.Context, q *db.Queries, release db.TicketRelease) error {
+		entry, err := q.GetQueueEntry(ctx, db.GetQueueEntryParams{ReleaseID: release.ID, MemberID: memberID})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrEntryNotFound
+			}
+			return err
+		}
+		if entry.Status != EntryStatusAccepted {
+			return ErrNotAccepted
+		}
+		if entry.CheckedInAt.Valid {
+			return nil
+		}
+
+		_, err = q.CheckInEntry(ctx, db.CheckInEntryParams{
+			ReleaseID:   release.ID,
+			MemberID:    memberID,
+			CheckedInBy: pgtype.Text{String: checkedInBy, Valid: true},
+		})
+		return err
+	})
+}
+
+// UndoCheckIn reverts a check-in, e.g. after a mis-tap. Idempotent: undoing
+// a person who isn't checked in succeeds without changing anything.
+func (s *Service) UndoCheckIn(ctx context.Context, releaseID, memberID string) error {
+	return s.withReleaseLock(ctx, releaseID, func(ctx context.Context, q *db.Queries, release db.TicketRelease) error {
+		if _, err := q.GetQueueEntry(ctx, db.GetQueueEntryParams{ReleaseID: release.ID, MemberID: memberID}); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrEntryNotFound
+			}
+			return err
+		}
+
+		_, err := q.UndoCheckInEntry(ctx, db.UndoCheckInEntryParams{ReleaseID: release.ID, MemberID: memberID})
+		return err
+	})
+}
+
 // RunLottery performs the grace-window lottery for a release: pending
 // entries are shuffled, the first `quantity` are granted a ticket, the rest
 // become an ordered waitlist. Safe to call more than once - a no-op once the
@@ -565,6 +610,14 @@ func toQueueEntry(e db.TicketQueueEntry) QueueEntry {
 	if e.OfferExpiresAt.Valid {
 		t := e.OfferExpiresAt.Time
 		out.OfferExpiresAt = &t
+	}
+	if e.CheckedInAt.Valid {
+		t := e.CheckedInAt.Time
+		out.CheckedInAt = &t
+	}
+	if e.CheckedInBy.Valid {
+		t := e.CheckedInBy.String
+		out.CheckedInBy = &t
 	}
 	return out
 }

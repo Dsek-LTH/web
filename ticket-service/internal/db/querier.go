@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcceptEntry(ctx context.Context, arg AcceptEntryParams) (int64, error)
 	CancelEntry(ctx context.Context, arg CancelEntryParams) (int64, error)
+	CheckInEntry(ctx context.Context, arg CheckInEntryParams) (int64, error)
 	// Moves everyone behind a waitlist position that was just vacated (e.g. by a
 	// cancellation) one step forward, keeping positions contiguous.
 	CloseWaitlistGap(ctx context.Context, arg CloseWaitlistGapParams) error
@@ -57,6 +58,7 @@ type Querier interface {
 	ListWaitlistFrontForUpdate(ctx context.Context, arg ListWaitlistFrontForUpdateParams) ([]TicketQueueEntry, error)
 	LockRelease(ctx context.Context, id pgtype.UUID) (TicketRelease, error)
 	SetReleaseStatus(ctx context.Context, arg SetReleaseStatusParams) error
+	UndoCheckInEntry(ctx context.Context, arg UndoCheckInEntryParams) (int64, error)
 	UpdateRelease(ctx context.Context, arg UpdateReleaseParams) (TicketRelease, error)
 	WaitlistEntry(ctx context.Context, arg WaitlistEntryParams) error
 }

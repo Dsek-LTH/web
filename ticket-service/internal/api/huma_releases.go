@@ -295,9 +295,11 @@ type ListEntriesInput struct {
 }
 
 type EntryBody struct {
-	MemberID    string    `json:"memberId"`
-	RequestedAt time.Time `json:"requestedAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	MemberID    string     `json:"memberId"`
+	RequestedAt time.Time  `json:"requestedAt"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	CheckedInAt *time.Time `json:"checkedInAt,omitempty"`
+	CheckedInBy *string    `json:"checkedInBy,omitempty"`
 	QueueEntryBody
 }
 
@@ -316,10 +318,36 @@ func (h *Handlers) listEntries(ctx context.Context, input *ListEntriesInput) (*L
 			MemberID:       e.MemberID,
 			RequestedAt:    e.RequestedAt,
 			UpdatedAt:      e.UpdatedAt,
+			CheckedInAt:    e.CheckedInAt,
+			CheckedInBy:    e.CheckedInBy,
 			QueueEntryBody: toQueueEntryBody(e),
 		}
 	}
 	return &ListEntriesOutput{Body: out}, nil
+}
+
+// ---- POST/DELETE /releases/{id}/entries/{memberId}/check-in ----
+
+type CheckInInput struct {
+	ID       string `path:"id"`
+	MemberID string `path:"memberId"`
+}
+
+type CheckInOutput struct{}
+
+func (h *Handlers) checkIn(ctx context.Context, input *CheckInInput) (*CheckInOutput, error) {
+	identity := IdentityFromContext(ctx)
+	if err := h.svc.CheckIn(ctx, input.ID, input.MemberID, identity.MemberID); err != nil {
+		return nil, mapServiceError(err)
+	}
+	return &CheckInOutput{}, nil
+}
+
+func (h *Handlers) undoCheckIn(ctx context.Context, input *CheckInInput) (*CheckInOutput, error) {
+	if err := h.svc.UndoCheckIn(ctx, input.ID, input.MemberID); err != nil {
+		return nil, mapServiceError(err)
+	}
+	return &CheckInOutput{}, nil
 }
 
 // ---- PATCH /releases/{id} (edit after publishing) ----

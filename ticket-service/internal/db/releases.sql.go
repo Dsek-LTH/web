@@ -49,6 +49,26 @@ func (q *Queries) CancelEntry(ctx context.Context, arg CancelEntryParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const checkInEntry = `-- name: CheckInEntry :execrows
+UPDATE ticket_queue_entry
+SET checked_in_at = now(), checked_in_by = $3, updated_at = now()
+WHERE release_id = $1 AND member_id = $2 AND status = 'accepted' AND checked_in_at IS NULL
+`
+
+type CheckInEntryParams struct {
+	ReleaseID   pgtype.UUID `json:"release_id"`
+	MemberID    string      `json:"member_id"`
+	CheckedInBy pgtype.Text `json:"checked_in_by"`
+}
+
+func (q *Queries) CheckInEntry(ctx context.Context, arg CheckInEntryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, checkInEntry, arg.ReleaseID, arg.MemberID, arg.CheckedInBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const closeWaitlistGap = `-- name: CloseWaitlistGap :exec
 UPDATE ticket_queue_entry
 SET queue_position = queue_position - 1, updated_at = now()
@@ -174,7 +194,7 @@ func (q *Queries) ExpireEntry(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getQueueEntry = `-- name: GetQueueEntry :one
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND member_id = $2
 `
@@ -196,6 +216,8 @@ func (q *Queries) GetQueueEntry(ctx context.Context, arg GetQueueEntryParams) (T
 		&i.OfferExpiresAt,
 		&i.RequestedAt,
 		&i.UpdatedAt,
+		&i.CheckedInAt,
+		&i.CheckedInBy,
 	)
 	return i, err
 }
@@ -288,7 +310,7 @@ ON CONFLICT (release_id, member_id) DO UPDATE SET
     offer_expires_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN NULL ELSE ticket_queue_entry.offer_expires_at END,
     requested_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.requested_at END,
     updated_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.updated_at END
-RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 `
 
 type InsertQueueEntryParams struct {
@@ -312,12 +334,14 @@ func (q *Queries) InsertQueueEntry(ctx context.Context, arg InsertQueueEntryPara
 		&i.OfferExpiresAt,
 		&i.RequestedAt,
 		&i.UpdatedAt,
+		&i.CheckedInAt,
+		&i.CheckedInBy,
 	)
 	return i, err
 }
 
 const listAcceptedEntriesForRelease = `-- name: ListAcceptedEntriesForRelease :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'accepted'
 ORDER BY requested_at ASC
@@ -345,6 +369,8 @@ func (q *Queries) ListAcceptedEntriesForRelease(ctx context.Context, releaseID p
 			&i.OfferExpiresAt,
 			&i.RequestedAt,
 			&i.UpdatedAt,
+			&i.CheckedInAt,
+			&i.CheckedInBy,
 		); err != nil {
 			return nil, err
 		}
@@ -453,7 +479,7 @@ func (q *Queries) ListEntriesForMember(ctx context.Context, memberID string) ([]
 }
 
 const listExpiredGrantedForUpdate = `-- name: ListExpiredGrantedForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'granted' AND offer_expires_at <= now()
 FOR UPDATE
@@ -477,6 +503,8 @@ func (q *Queries) ListExpiredGrantedForUpdate(ctx context.Context, releaseID pgt
 			&i.OfferExpiresAt,
 			&i.RequestedAt,
 			&i.UpdatedAt,
+			&i.CheckedInAt,
+			&i.CheckedInBy,
 		); err != nil {
 			return nil, err
 		}
@@ -489,7 +517,7 @@ func (q *Queries) ListExpiredGrantedForUpdate(ctx context.Context, releaseID pgt
 }
 
 const listPendingForUpdate = `-- name: ListPendingForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'pending'
 FOR UPDATE
@@ -513,6 +541,8 @@ func (q *Queries) ListPendingForUpdate(ctx context.Context, releaseID pgtype.UUI
 			&i.OfferExpiresAt,
 			&i.RequestedAt,
 			&i.UpdatedAt,
+			&i.CheckedInAt,
+			&i.CheckedInBy,
 		); err != nil {
 			return nil, err
 		}
@@ -702,7 +732,7 @@ func (q *Queries) ListScheduledReleases(ctx context.Context) ([]TicketRelease, e
 }
 
 const listWaitlistFrontForUpdate = `-- name: ListWaitlistFrontForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'waitlisted'
 ORDER BY queue_position ASC
@@ -733,6 +763,8 @@ func (q *Queries) ListWaitlistFrontForUpdate(ctx context.Context, arg ListWaitli
 			&i.OfferExpiresAt,
 			&i.RequestedAt,
 			&i.UpdatedAt,
+			&i.CheckedInAt,
+			&i.CheckedInBy,
 		); err != nil {
 			return nil, err
 		}
@@ -785,6 +817,25 @@ type SetReleaseStatusParams struct {
 func (q *Queries) SetReleaseStatus(ctx context.Context, arg SetReleaseStatusParams) error {
 	_, err := q.db.Exec(ctx, setReleaseStatus, arg.ID, arg.Status)
 	return err
+}
+
+const undoCheckInEntry = `-- name: UndoCheckInEntry :execrows
+UPDATE ticket_queue_entry
+SET checked_in_at = NULL, checked_in_by = NULL, updated_at = now()
+WHERE release_id = $1 AND member_id = $2 AND checked_in_at IS NOT NULL
+`
+
+type UndoCheckInEntryParams struct {
+	ReleaseID pgtype.UUID `json:"release_id"`
+	MemberID  string      `json:"member_id"`
+}
+
+func (q *Queries) UndoCheckInEntry(ctx context.Context, arg UndoCheckInEntryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, undoCheckInEntry, arg.ReleaseID, arg.MemberID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateRelease = `-- name: UpdateRelease :one

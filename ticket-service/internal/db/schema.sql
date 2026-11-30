@@ -34,5 +34,7 @@ CREATE TABLE ticket_queue_entry (
     offer_expires_at TIMESTAMPTZ,
     requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    checked_in_at TIMESTAMPTZ,
+    checked_in_by TEXT,
     UNIQUE (release_id, member_id)
 );

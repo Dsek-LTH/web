@@ -17,6 +17,8 @@ type TicketQueueEntry struct {
 	OfferExpiresAt pgtype.Timestamptz `json:"offer_expires_at"`
 	RequestedAt    pgtype.Timestamptz `json:"requested_at"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	CheckedInAt    pgtype.Timestamptz `json:"checked_in_at"`
+	CheckedInBy    pgtype.Text        `json:"checked_in_by"`
 }
 
 type TicketRelease struct {

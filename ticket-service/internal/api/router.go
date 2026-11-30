@@ -92,6 +92,22 @@ func NewRouter(svc *releases.Service, scheduler *releases.Scheduler, validator *
 	}, h.listEntries)
 
 	huma.Register(humaAPI, huma.Operation{
+		OperationID: "check-in",
+		Method:      http.MethodPost,
+		Path:        "/releases/{id}/entries/{memberId}/check-in",
+		Summary:     "Check in a member for an event",
+		Metadata:    metadataFor(authMember),
+	}, h.checkIn)
+
+	huma.Register(humaAPI, huma.Operation{
+		OperationID: "undo-check-in",
+		Method:      http.MethodDelete,
+		Path:        "/releases/{id}/entries/{memberId}/check-in",
+		Summary:     "Undo checking a member in for an event",
+		Metadata:    metadataFor(authMember),
+	}, h.undoCheckIn)
+
+	huma.Register(humaAPI, huma.Operation{
 		OperationID: "my-tickets",
 		Method:      http.MethodGet,
 		Path:        "/me/tickets",

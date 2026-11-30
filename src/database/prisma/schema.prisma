@@ -919,6 +919,8 @@ model TicketQueueEntry {
   offerExpiresAt DateTime?     @map("offer_expires_at") @db.Timestamptz(6)
   requestedAt    DateTime      @default(now()) @map("requested_at") @db.Timestamptz(6)
   updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  checkedInAt    DateTime?     @map("checked_in_at") @db.Timestamptz(6)
+  checkedInBy    String?       @map("checked_in_by")
 
   @@unique([releaseId, memberId])
   @@map("ticket_queue_entry")
