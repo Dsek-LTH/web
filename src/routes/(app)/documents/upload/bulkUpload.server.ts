@@ -1,14 +1,7 @@
 import { fileHandler } from "$lib/files";
-import { isHttpError } from "@sveltejs/kit";
+import { isConflictError } from "$lib/files/conflictError";
 import type { AuthUser } from "@zenstackhq/runtime";
 import type { BulkPlan } from "./bulkUpload";
-
-const isConflict = (error: unknown) =>
-  isHttpError(error, 409) ||
-  (typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    error.status === 409);
 
 export const findBulkConflicts = async (
   user: AuthUser | undefined,
@@ -26,7 +19,7 @@ export const findBulkConflicts = async (
         false,
       );
     } catch (error) {
-      if (isConflict(error)) {
+      if (isConflictError(error)) {
         conflicts.push(target.relativePath);
         continue;
       }

@@ -12,6 +12,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     type?: unknown;
     year?: unknown;
     paths?: unknown;
+    types?: unknown;
   } | null;
 
   let plan;
@@ -22,6 +23,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       paths: Array.isArray(body?.paths)
         ? body.paths.filter((path): path is string => typeof path === "string")
         : [],
+      types: Array.isArray(body?.types)
+        ? body.types.filter((type): type is string => typeof type === "string")
+        : undefined,
     });
   } catch (error) {
     return json({ error: bulkErrorMessage(error) }, { status: 400 });

@@ -6,24 +6,13 @@ import { message, superValidate, withFiles } from "sveltekit-superforms/server";
 import type { Actions, PageServerLoad } from "./$types";
 import {
   BulkUploadError,
+  MAX_BULK_BYTES,
+  MAX_BULK_FILES,
   bulkErrorMessage,
-  planBulkUpload,
-  type BulkUploadType,
 } from "./bulkUpload";
+import { parseBulkForm } from "./bulkForm";
 import { uploadSchema } from "./types";
 import { uploadDocumentsBulk, uploadDocumentsFile } from "./uploadFiles";
-
-const parseStringArray = (value: FormDataEntryValue | null): string[] => {
-  if (typeof value !== "string") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string")
-      : [];
-  } catch {
-    return [];
-  }
-};
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const form = await superValidate(zod4(uploadSchema));
@@ -49,7 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ request, locals }) => {
+  single: async ({ request, locals }) => {
     const { user } = locals;
     const form = await superValidate(request, zod4(uploadSchema), {
       allowFiles: true,
@@ -77,28 +66,47 @@ export const actions: Actions = {
   },
 
   bulk: async ({ request, locals }) => {
+    const user = locals.user;
+    if (!user?.studentId) {
+      return fail(401, {
+        bulk: { error: m.documents_bulk_errors_notAuthorized() },
+      });
+    }
+
     // shortcut: the whole folder is one multipart request held in memory;
     // production/staging set BODY_SIZE_LIMIT=Infinity. Upgrade to
     // browser→MinIO presigned uploads if folders get much larger.
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > MAX_BULK_BYTES) {
+      return fail(413, {
+        bulk: { error: m.documents_bulk_errors_tooLarge() },
+      });
+    }
+
     const data = await request.formData();
-    const files = data
-      .getAll("files")
-      .filter((file): file is File => file instanceof File);
 
     try {
-      const plan = planBulkUpload({
-        type: data.get("type") as BulkUploadType,
-        year: Number(data.get("year")),
-        paths: parseStringArray(data.get("paths")),
-      });
-      if (files.length !== plan.targets.length) {
-        throw new BulkUploadError("fileCount");
+      const parsed = parseBulkForm(data);
+      if (parsed.entries.length > MAX_BULK_FILES) {
+        throw new BulkUploadError("tooManyFiles");
+      }
+      const totalBytes = parsed.entries.reduce(
+        (sum, { file }) => sum + file.size,
+        0,
+      );
+      if (totalBytes > MAX_BULK_BYTES) {
+        throw new BulkUploadError("tooLarge");
       }
 
-      const result = await uploadDocumentsBulk(locals.user, plan, files, {
-        overwrite: new Set(parseStringArray(data.get("overwrite"))),
-        skip: new Set(parseStringArray(data.get("skip"))),
-      });
+      const result = await uploadDocumentsBulk(
+        user,
+        parsed.plan,
+        parsed.entries,
+        {
+          overwrite: parsed.overwrite,
+          skip: parsed.skip,
+        },
+      );
       return { bulk: result };
     } catch (error) {
       return fail(error instanceof BulkUploadError ? 400 : 500, {

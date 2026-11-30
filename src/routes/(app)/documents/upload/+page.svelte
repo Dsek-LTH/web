@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { enhance as appEnhance } from "$app/forms";
-  import type { SubmitFunction } from "@sveltejs/kit";
+  import { deserialize } from "$app/forms";
+  import { invalidateAll } from "$app/navigation";
+  import type { ActionResult } from "@sveltejs/kit";
   import { type SuperForm, fileProxy } from "sveltekit-superforms/client";
   import { superForm } from "$lib/utils/client/superForms";
   import type { PageData } from "./$types";
@@ -10,6 +11,8 @@
   import { zod4Client } from "sveltekit-superforms/adapters";
   import { uploadSchema, type UploadSchema } from "./types";
   import {
+    MAX_BULK_BYTES,
+    MAX_BULK_FILES,
     bulkErrorMessage,
     planBulkUpload,
     type BulkUploadResult,
@@ -24,6 +27,7 @@
   import Button from "$lib/components/ui/button/button.svelte";
   import * as Select from "$lib/components/ui/select";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
+  import { Progress } from "$lib/components/ui/progress";
 
   let { data }: { data: PageData } = $props();
   const { form, constraints, errors, enhance } = $derived(
@@ -69,9 +73,12 @@
   let bulkYear = $state(new Date().getFullYear());
   let bulkFileList: FileList | undefined = $state();
   let bulkFileInput: HTMLInputElement | null = $state(null);
+  let bulkForm: HTMLFormElement | null = $state(null);
   let bulkFiles = $derived(Array.from(bulkFileList ?? []));
   let bulkPaths = $derived(bulkFiles.map((file) => file.webkitRelativePath));
   let bulkBusy = $state(false);
+  let bulkProgress = $state<number | null>(null);
+  let bulkProcessing = $state(false);
   let bulkError: string | null = $state(null);
   let bulkResult = $state<BulkUploadResult | null>(null);
 
@@ -80,12 +87,22 @@
 
   let bulkPreview = $derived.by((): BulkPreview | null => {
     if (bulkPaths.length === 0) return null;
+    if (bulkFiles.length > MAX_BULK_FILES) {
+      return {
+        error: m.documents_bulk_errors_tooManyFiles({ max: MAX_BULK_FILES }),
+      };
+    }
+    const totalBytes = bulkFiles.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_BULK_BYTES) {
+      return { error: m.documents_bulk_errors_tooLarge() };
+    }
     try {
       return {
         plan: planBulkUpload({
           type: bulkType,
           year: bulkYear,
           paths: bulkPaths,
+          types: bulkFiles.map((file) => file.type),
         }),
       };
     } catch (error) {
@@ -151,32 +168,91 @@
     if (!open && conflictResolver) finishConflicts(null);
   };
 
+  const resetBulkProgress = () => {
+    bulkProgress = null;
+    bulkProcessing = false;
+  };
+
   const clearBulkSelection = () => {
     if (bulkFileInput) bulkFileInput.value = "";
     bulkFileList = undefined;
     bulkError = null;
     bulkResult = null;
+    resetBulkProgress();
   };
 
-  const bulkEnhance: SubmitFunction = async ({ formData, cancel }) => {
-    if (bulkBusy) {
-      cancel();
+  const handleBulkResult = async (result: ActionResult) => {
+    if (result.type === "success") {
+      const data = result.data as { bulk?: BulkUploadResult } | undefined;
+      bulkResult = data?.bulk ?? null;
+      bulkError = null;
+      if (bulkResult?.failed.length === 0 && bulkFileInput) {
+        bulkFileInput.value = "";
+        bulkFileList = undefined;
+      }
+      await invalidateAll().catch(() => undefined);
+    } else if (result.type === "failure") {
+      const data = result.data as { bulk?: { error?: string } } | undefined;
+      bulkError = data?.bulk?.error ?? m.documents_bulk_errors_uploadFailed();
+    } else if (result.type === "error") {
+      bulkError = m.documents_bulk_errors_uploadFailed();
+    }
+  };
+
+  const sendBulk = (formData: FormData) => {
+    if (!bulkForm) {
+      bulkBusy = false;
+      resetBulkProgress();
+      bulkError = m.documents_bulk_errors_uploadFailed();
       return;
     }
-    bulkBusy = true;
-    bulkError = null;
-    bulkResult = null;
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", bulkForm.action);
+    xhr.setRequestHeader("x-sveltekit-action", "true");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        bulkProgress = Math.round((event.loaded / event.total) * 100);
+      }
+    };
+    xhr.upload.onload = () => {
+      bulkProgress = 100;
+      bulkProcessing = true;
+    };
+    xhr.onload = async () => {
+      bulkBusy = false;
+      resetBulkProgress();
+      try {
+        await handleBulkResult(deserialize(xhr.responseText));
+      } catch (error) {
+        bulkError = bulkErrorMessage(error);
+      }
+    };
+    xhr.onerror = () => {
+      bulkBusy = false;
+      resetBulkProgress();
+      bulkError = m.documents_bulk_errors_uploadFailed();
+    };
+    xhr.onabort = xhr.onerror;
+    xhr.send(formData);
+  };
+
+  const submitBulk = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (bulkBusy) return;
 
     if (!bulkPreview || "error" in bulkPreview) {
       bulkError = bulkPreview?.error ?? m.documents_bulk_errors_noFiles();
-      bulkBusy = false;
-      cancel();
       return;
     }
 
-    formData.set("type", bulkType);
-    formData.set("year", String(bulkYear));
-    formData.set("paths", JSON.stringify(bulkPaths));
+    bulkBusy = true;
+    bulkError = null;
+    bulkResult = null;
+    bulkProgress = 0;
+    bulkProcessing = false;
+
+    let decision: ConflictDecision | null = null;
 
     try {
       const response = await fetch("/documents/upload/conflicts", {
@@ -186,6 +262,7 @@
           type: bulkType,
           year: bulkYear,
           paths: bulkPaths,
+          types: bulkFiles.map((file) => file.type),
         }),
       });
       const body = (await response.json().catch(() => null)) as {
@@ -196,47 +273,39 @@
       if (!response.ok) {
         bulkError = body?.error ?? m.documents_bulk_errors_uploadFailed();
         bulkBusy = false;
-        cancel();
+        resetBulkProgress();
         return;
       }
 
       if (body?.conflicts?.length) {
-        const decision = await askConflicts(body.conflicts);
+        decision = await askConflicts(body.conflicts);
         if (!decision) {
           bulkBusy = false;
-          cancel();
+          resetBulkProgress();
           return;
         }
-        formData.set("overwrite", JSON.stringify(decision.overwrite));
-        formData.set("skip", JSON.stringify(decision.skip));
       }
     } catch (error) {
       bulkError = bulkErrorMessage(error);
       bulkBusy = false;
-      cancel();
+      resetBulkProgress();
       return;
     }
 
-    return async ({ result, update }) => {
+    if (!bulkForm) {
       bulkBusy = false;
-      if (result.type === "success") {
-        const data = result.data as { bulk?: BulkUploadResult } | undefined;
-        bulkResult = data?.bulk ?? null;
-        bulkError = null;
-        if (bulkResult?.failed.length === 0 && bulkFileInput) {
-          bulkFileInput.value = "";
-          bulkFileList = undefined;
-        }
-      } else if (result.type === "failure") {
-        const data = result.data as { bulk?: { error?: string } } | undefined;
-        bulkError = data?.bulk?.error ?? m.documents_bulk_errors_uploadFailed();
-        await update({ reset: false });
-      } else if (result.type === "error") {
-        bulkError = m.documents_bulk_errors_uploadFailed();
-      } else {
-        await update({ reset: false });
-      }
-    };
+      resetBulkProgress();
+      bulkError = m.documents_bulk_errors_uploadFailed();
+      return;
+    }
+
+    const formData = new FormData(bulkForm);
+    formData.set("type", bulkType);
+    formData.set("year", String(bulkYear));
+    formData.set("paths", JSON.stringify(bulkPaths));
+    formData.set("overwrite", JSON.stringify(decision?.overwrite ?? []));
+    formData.set("skip", JSON.stringify(decision?.skip ?? []));
+    sendBulk(formData);
   };
 </script>
 
@@ -248,6 +317,7 @@
     id="upload-file"
     class="flex flex-col items-stretch gap-4"
     method="POST"
+    action="?/single"
     enctype="multipart/form-data"
     use:enhance
   >
@@ -442,12 +512,15 @@
     </div>
 
     <form
+      bind:this={bulkForm}
       id="bulk-upload"
       class="mt-4 flex flex-col items-stretch gap-4"
       method="POST"
       action="?/bulk"
       enctype="multipart/form-data"
-      use:appEnhance={bulkEnhance}
+      onsubmit={(event) => {
+        void submitBulk(event);
+      }}
     >
       <input type="hidden" name="type" value={bulkType} />
       <input type="hidden" name="paths" value={JSON.stringify(bulkPaths)} />
@@ -457,7 +530,7 @@
       <div class="flex flex-col gap-4 md:flex-row">
         <div class="flex flex-col gap-1.5">
           <Label>{m.documents_chooseDocumentType()}</Label>
-          <Select.Root type="single" bind:value={bulkType}>
+          <Select.Root type="single" bind:value={bulkType} disabled={bulkBusy}>
             <Select.Trigger class="min-w-64">
               {bulkTypes.find(({ value }) => value === bulkType)?.label ??
                 m.documents_chooseDocumentType()}
@@ -482,6 +555,7 @@
             name="year"
             type="number"
             bind:value={bulkYear}
+            disabled={bulkBusy}
           />
         </div>
       </div>
@@ -496,6 +570,7 @@
           multiple
           webkitdirectory
           bind:files={bulkFileList}
+          disabled={bulkBusy}
           onchange={() => {
             bulkError = null;
             bulkResult = null;
@@ -563,6 +638,17 @@
         </p>
       {/if}
 
+      {#if bulkBusy}
+        <div class="flex flex-col gap-1">
+          <Progress value={bulkProgress ?? 0} />
+          <p class="text-muted-foreground text-xs">
+            {bulkProcessing
+              ? m.documents_bulkProcessing()
+              : `${m.documents_bulkUploading()} ${bulkProgress ?? 0}%`}
+          </p>
+        </div>
+      {/if}
+
       <div class="flex flex-row items-center gap-2">
         <Button
           type="button"
@@ -581,7 +667,9 @@
             bulkFiles.length === 0}
         >
           {bulkBusy
-            ? m.documents_bulkUploading()
+            ? bulkProcessing
+              ? m.documents_bulkProcessing()
+              : m.documents_bulkUploading()
             : m.documents_bulkUploadButton()}
         </Button>
       </div>

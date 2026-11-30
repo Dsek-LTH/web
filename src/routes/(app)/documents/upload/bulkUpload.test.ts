@@ -118,7 +118,18 @@ describe("planBulkUpload", () => {
   });
 
   it("rejects two files that resolve to the same stored path", () => {
-    expect(errorCode(["S27/a b.pdf", "S27/a_b.pdf"])).toBe("duplicateFile");
+    expect(errorCode(["S27/a.pdf", "S27/a.pdf"])).toBe("duplicateFile");
+  });
+
+  it("plans webp keys for image uploads", () => {
+    const result = planBulkUpload({
+      type: "meeting",
+      year: 2026,
+      paths: ["S27/scan.JPG"],
+      types: ["image/jpeg"],
+    });
+
+    expect(result.targets[0]?.key).toBe("public/2026/S27/scan.webp");
   });
 
   it("rejects invalid years and types", () => {

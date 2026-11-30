@@ -5,6 +5,9 @@ import { typeToPath } from "./helpers";
 
 export type BulkUploadType = "meeting" | "srd";
 
+export const MAX_BULK_FILES = 200;
+export const MAX_BULK_BYTES = 250 * 1024 * 1024;
+
 export type BulkTarget = {
   relativePath: string;
   /** Empty for files directly in the meeting folder. */
@@ -15,8 +18,11 @@ export type BulkTarget = {
   prefix: string;
   /** Exact object key in MinIO. */
   key: string;
-  /** Key relative to the meeting folder, used by the group sidecar. */
-  fileKey: string;
+};
+
+export type BulkUploadEntry = {
+  target: BulkTarget;
+  file: File;
 };
 
 export type BulkPlan = {
@@ -44,7 +50,9 @@ export type BulkErrorCode =
   | "invalidGroup"
   | "reservedFile"
   | "duplicateFile"
-  | "fileCount";
+  | "fileCount"
+  | "tooManyFiles"
+  | "tooLarge";
 
 export class BulkUploadError extends Error {
   constructor(
@@ -62,10 +70,12 @@ export const planBulkUpload = ({
   type,
   year,
   paths,
+  types,
 }: {
   type: BulkUploadType;
   year: number;
   paths: string[];
+  types?: string[];
 }): BulkPlan => {
   if (type !== "meeting" && type !== "srd") {
     throw new BulkUploadError("invalidType");
@@ -107,6 +117,8 @@ export const planBulkUpload = ({
     };
   });
 
+  const isImage = (index: number) => types?.[index]?.startsWith("image/");
+
   const meetings = [...new Set(parsed.map(({ meeting }) => meeting))];
   if (meetings.length > 1) {
     throw new BulkUploadError("mixedMeetings", meetings.join(", "));
@@ -121,48 +133,50 @@ export const planBulkUpload = ({
   const folder = path(year, meeting);
   const keys = new Set<string>();
 
-  const targets = parsed.map(({ relativePath, group: rawGroup, fileName }) => {
-    const group = rawGroup.trim();
-    if (rawGroup && !group) {
-      throw new BulkUploadError("invalidGroup", rawGroup);
-    }
-    if (group) {
-      if (
-        group.length > 80 ||
-        !isSafePathSegment(group) ||
-        RESERVED_FILE_NAMES.has(group)
-      ) {
-        throw new BulkUploadError("invalidGroup", group);
+  const targets = parsed.map(
+    ({ relativePath, group: rawGroup, fileName }, index) => {
+      const group = rawGroup.trim();
+      if (rawGroup && !group) {
+        throw new BulkUploadError("invalidGroup", rawGroup);
       }
-    }
+      if (group) {
+        if (
+          group.length > 80 ||
+          !isSafePathSegment(group) ||
+          RESERVED_FILE_NAMES.has(group)
+        ) {
+          throw new BulkUploadError("invalidGroup", group);
+        }
+      }
 
-    const formattedName = prepareNameForFilesystem(
-      getNameOfFile(fileName),
-      fileName,
-    );
-    if (
-      RESERVED_FILE_NAMES.has(fileName) ||
-      RESERVED_FILE_NAMES.has(formattedName)
-    ) {
-      throw new BulkUploadError("reservedFile", fileName);
-    }
+      const formattedName = prepareNameForFilesystem(
+        getNameOfFile(fileName),
+        fileName,
+        isImage(index) ? "webp" : undefined,
+      );
+      if (
+        RESERVED_FILE_NAMES.has(fileName) ||
+        RESERVED_FILE_NAMES.has(formattedName)
+      ) {
+        throw new BulkUploadError("reservedFile", fileName);
+      }
 
-    const prefix = group ? `${folder}/${group}` : folder;
-    const key = `${prefix}/${formattedName}`;
-    if (keys.has(key)) {
-      throw new BulkUploadError("duplicateFile", relativePath);
-    }
-    keys.add(key);
+      const prefix = group ? `${folder}/${group}` : folder;
+      const key = `${prefix}/${formattedName}`;
+      if (keys.has(key)) {
+        throw new BulkUploadError("duplicateFile", relativePath);
+      }
+      keys.add(key);
 
-    return {
-      relativePath,
-      group,
-      name: getNameOfFile(fileName),
-      prefix,
-      key,
-      fileKey: group ? `${group}/${formattedName}` : formattedName,
-    };
-  });
+      return {
+        relativePath,
+        group,
+        name: getNameOfFile(fileName),
+        prefix,
+        key,
+      };
+    },
+  );
 
   return { meeting, folder, bucket, targets };
 };
@@ -202,6 +216,10 @@ export const bulkErrorMessage = (error: unknown): string => {
         });
       case "fileCount":
         return m.documents_bulk_errors_fileCount();
+      case "tooManyFiles":
+        return m.documents_bulk_errors_tooManyFiles({ max: MAX_BULK_FILES });
+      case "tooLarge":
+        return m.documents_bulk_errors_tooLarge();
     }
   }
   return error instanceof Error ? error.message : String(error);

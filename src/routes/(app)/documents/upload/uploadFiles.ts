@@ -1,11 +1,11 @@
 import { updateGroupMap } from "$lib/files/documentGroups";
 import { uploadFileWithKey } from "$lib/files/uploadFiles";
+import { isConflictError } from "$lib/files/conflictError";
 import apiNames from "$lib/utils/apiNames";
-import { isHttpError } from "@sveltejs/kit";
 import type { AuthUser } from "@zenstackhq/runtime";
 import * as m from "$paraglide/messages";
 import { getMeetingFileKey } from "../grouping";
-import type { BulkPlan, BulkUploadResult } from "./bulkUpload";
+import type { BulkPlan, BulkUploadEntry, BulkUploadResult } from "./bulkUpload";
 import { typeToPath } from "./helpers";
 import type { UploadSchema } from "./types";
 
@@ -48,13 +48,6 @@ export const uploadDocumentsFile = async (
   return url;
 };
 
-const isConflict = (error: unknown) =>
-  isHttpError(error, 409) ||
-  (typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    error.status === 409);
-
 export type BulkDecisions = {
   overwrite: Set<string>;
   skip: Set<string>;
@@ -63,7 +56,7 @@ export type BulkDecisions = {
 export const uploadDocumentsBulk = async (
   user: AuthUser,
   plan: BulkPlan,
-  files: File[],
+  entries: BulkUploadEntry[],
   { overwrite, skip }: BulkDecisions,
 ): Promise<BulkUploadResult> => {
   const result: BulkUploadResult = { uploaded: 0, skipped: [], failed: [] };
@@ -72,15 +65,7 @@ export const uploadDocumentsBulk = async (
   // shortcut: the conflict preflight and the PUT are separate requests, so a
   // file created in between can still be overwritten. Use conditional PUTs if
   // strict overwrite guarantees are needed.
-  for (const [index, target] of plan.targets.entries()) {
-    const file = files[index];
-    if (!file) {
-      result.failed.push({
-        name: target.relativePath,
-        error: m.documents_bulk_errors_fileCount(),
-      });
-      continue;
-    }
+  for (const { target, file } of entries) {
     if (skip.has(target.relativePath)) {
       result.skipped.push(target.relativePath);
       continue;
@@ -93,7 +78,7 @@ export const uploadDocumentsBulk = async (
         target.prefix,
         plan.bucket,
         target.name,
-        false,
+        undefined,
         overwrite.has(target.relativePath),
       );
       result.uploaded += 1;
@@ -107,7 +92,7 @@ export const uploadDocumentsBulk = async (
       const cause = error instanceof Error ? error.cause : undefined;
       result.failed.push({
         name: target.relativePath,
-        error: isConflict(cause)
+        error: isConflictError(cause)
           ? m.documents_bulk_errors_exists()
           : error instanceof Error
             ? error.message
