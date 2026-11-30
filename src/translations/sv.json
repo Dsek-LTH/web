@@ -1053,6 +1053,7 @@
   "search_noResults": "Inga resultat",
   "search_advancedSearch": "Avancerad sökning",
   "search_showMore": "Visa mer",
+  "search_loadMore": "Ladda fler ({count} fler)",
   "admin_info_name": "Namn",
   "admin_info_create": "Skapa",
   "admin_info_createNewInfoPage": "Skapa en ny informationssida",
