@@ -55,3 +55,18 @@ INSERT INTO "info_sections" ("page_id", "position", "style", "body_sv", "body_en
 SELECT p."id", 0, 'text', m."markdown_sv", m."markdown_en"
 FROM "markdowns" m
 JOIN "info_pages" p ON p."slug" = m."name";
+
+-- Carry the existing access over to the new permissions so nobody loses the
+-- ability to edit. The old grants are left in place.
+-- Per page: markdowns:<slug>:update -> info:page:<slug>:update
+INSERT INTO "api_access_policies" ("api_name", "role", "student_id")
+SELECT 'info:page:' || p."slug" || ':update', a."role", a."student_id"
+FROM "api_access_policies" a
+JOIN "info_pages" p ON a."api_name" = 'markdowns:' || p."slug" || ':update';
+
+-- Global: markdown:<action> -> info:page:<action>
+INSERT INTO "api_access_policies" ("api_name", "role", "student_id")
+SELECT 'info:page:' || substring(a."api_name" FROM '^markdown:(create|update|delete)$'),
+       a."role", a."student_id"
+FROM "api_access_policies" a
+WHERE a."api_name" IN ('markdown:create', 'markdown:update', 'markdown:delete');

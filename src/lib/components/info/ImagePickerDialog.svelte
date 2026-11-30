@@ -6,6 +6,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { toast } from "$lib/stores/toast";
+  import { getInfoPageSlug } from "$lib/info/context";
 
   let {
     open = $bindable(false),
@@ -20,6 +21,8 @@
     showAlt?: boolean;
     removeLabel?: string;
   } = $props();
+
+  const getSlug = getInfoPageSlug();
 
   let files = $state<FileList | undefined>();
   let uploading = $state(false);
@@ -39,6 +42,7 @@
     try {
       const body = new FormData();
       body.append("file", file);
+      body.append("slug", getSlug());
       const res = await fetch("/info/upload", { method: "POST", body });
       if (!res.ok) throw new Error(await res.text());
       image = (await res.json()).url;

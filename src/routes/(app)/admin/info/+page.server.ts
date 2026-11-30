@@ -10,6 +10,7 @@ import { authorize } from "$lib/utils/authorization";
 import apiNames from "$lib/utils/apiNames";
 import { slugSchema } from "$lib/info/schema";
 import { isSlugTaken } from "$lib/info/server/pages";
+import authorizedPrismaClient from "$lib/server/authorizedPrisma";
 
 export const load: PageServerLoad = async ({ locals }) => {
   const { user } = locals;
@@ -42,6 +43,15 @@ export const actions: Actions = {
         updatedBy: user?.memberId,
       },
     });
+
+    if (user?.studentId) {
+      await authorizedPrismaClient.accessPolicy.create({
+        data: {
+          apiName: apiNames.INFO_PAGE.PAGE(slug).UPDATE,
+          studentId: user.studentId,
+        },
+      });
+    }
     throw redirect(
       `/info/${slug}`,
       { message: m.admin_info_infoPageCreated(), type: "success" },

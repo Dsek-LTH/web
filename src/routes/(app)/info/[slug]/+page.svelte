@@ -2,6 +2,7 @@
   import InfoPageEditor from "$lib/components/info/InfoPageEditor.svelte";
   import apiNames from "$lib/utils/apiNames";
   import { isAuthorized } from "$lib/utils/authorization";
+  import { canUpdateInfoPage } from "$lib/info/permissions";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -12,7 +13,7 @@
   <InfoPageEditor
     page={data.page}
     sections={data.sections}
-    canEdit={isAuthorized(apiNames.INFO_PAGE.UPDATE, data.user)}
+    canEdit={canUpdateInfoPage(data.user, data.page.slug)}
     canDelete={isAuthorized(apiNames.INFO_PAGE.DELETE, data.user)}
   />
 {/key}

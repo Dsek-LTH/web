@@ -14,6 +14,7 @@
     type InfoSection as Section,
     type PageSettings,
   } from "$lib/info/sections";
+  import { setInfoPageSlug } from "$lib/info/context";
   import { toast } from "$lib/stores/toast";
   import * as m from "$paraglide/messages";
   import { getLocale } from "$paraglide/runtime";
@@ -36,8 +37,8 @@
     canDelete: boolean;
   } = $props();
 
-  // The parent re-creates the editor when another page is opened, so the
-  // initial values are only read once on purpose.
+  setInfoPageSlug(() => page.slug);
+
   // svelte-ignore state_referenced_locally
   const initialSettings: PageSettings = {
     titleSv: page.titleSv,
@@ -164,8 +165,6 @@
     await applyAction(deserialize(await response.text()));
   };
 
-  // Warn before leaving with unsaved edits. For a tab close or reload,
-  // cancel() makes the browser show its own confirmation.
   beforeNavigate(({ cancel, willUnload }) => {
     if (!editing || !dirty) return;
     if (willUnload) {
