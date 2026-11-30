@@ -1,7 +1,7 @@
 /**
  * Typst-flavored textarea commands. The generic mechanics (toggle wrapping,
  * per-line prefixes, insert-with-history) are shared with the Markdown editor
- * in `$lib/components/textareaCommands`.
+ * in `$lib/components/textAreaCommands`.
  */
 import {
   insertText,
