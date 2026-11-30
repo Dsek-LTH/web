@@ -31,7 +31,7 @@
       <Dialog.Description>/info/{slug}</Dialog.Description>
     </Dialog.Header>
 
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 px-4">
       <div class="flex flex-col gap-2">
         <Label for="title-sv">{m.info_edit_title_sv()}</Label>
         <Input id="title-sv" bind:value={settings.titleSv} />
@@ -51,7 +51,7 @@
 
     <Dialog.Footer>
       {#if canDelete}
-        <Button variant="destructive" onclick={() => (deleteOpen = true)}
+        <Button variant="outline" onclick={() => (deleteOpen = true)}
           >{m.info_edit_delete_page()}</Button
         >
       {/if}

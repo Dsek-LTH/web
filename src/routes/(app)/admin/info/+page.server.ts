@@ -35,12 +35,14 @@ export const actions: Actions = {
       return setError(form, "name", m.admin_info_slugTaken());
     }
 
-    await prisma.infoPage.create({
+    // Starts with an empty hero
+    await authorizedPrismaClient.infoPage.create({
       data: {
         slug,
         titleSv: form.data.titleSv,
         titleEn: form.data.titleEn || null,
         updatedBy: user?.memberId,
+        sections: { create: { position: 0, style: "hero" } },
       },
     });
 
