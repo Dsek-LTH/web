@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { BulkUploadError, MAX_BULK_FILES, planBulkUpload } from "./bulkUpload";
+import {
+  BulkUploadError,
+  MAX_BULK_FILES,
+  isIgnoredBulkPath,
+  planBulkUpload,
+} from "./bulkUpload";
 
 const plan = (
   paths: string[],
@@ -94,9 +99,67 @@ describe("planBulkUpload", () => {
     expect(errorCode([`S27/${"a".repeat(81)}/file.pdf`])).toBe("invalidGroup");
   });
 
-  it("rejects files that would overwrite the group sidecar", () => {
-    expect(errorCode(["S27/_groups.json"])).toBe("reservedFile");
-    expect(errorCode(["S27/_folder-preserver"])).toBe("reservedFile");
+  it("reports no files when only group sidecars are selected", () => {
+    expect(errorCode(["S27/_groups.json"])).toBe("noFiles");
+    expect(errorCode(["S27/_folder-preserver"])).toBe("noFiles");
+  });
+
+  it("ignores group sidecars instead of failing the folder", () => {
+    const result = plan(["S27/a.pdf", "S27/_groups.json"]);
+
+    expect(result.targets.map(({ relativePath }) => relativePath)).toEqual([
+      "S27/a.pdf",
+    ]);
+  });
+
+  it("ignores OS, editor, VCS, and sidecar files", () => {
+    const result = plan([
+      "S27/.DS_Store",
+      "S27/._Kallelse.pdf",
+      "S27/Thumbs.db",
+      "S27/desktop.ini",
+      "S27/~$Kallelse.docx",
+      "S27/.~lock.Kallelse.docx#",
+      "S27/__MACOSX/._Kallelse.pdf",
+      "S27/.git/config",
+      "S27/_groups.json",
+      "S27/_folder-preserver",
+      "S27/Kallelse.pdf",
+      "S27/Group/Val.pdf",
+    ]);
+
+    expect(result.targets.map(({ relativePath }) => relativePath)).toEqual([
+      "S27/Kallelse.pdf",
+      "S27/Group/Val.pdf",
+    ]);
+  });
+
+  it("does not ignore a legitimate dot-prefixed document", () => {
+    const result = plan(["S27/.hidden.pdf"]);
+
+    expect(result.targets.map(({ relativePath }) => relativePath)).toEqual([
+      "S27/.hidden.pdf",
+    ]);
+  });
+
+  it("keeps image types aligned after filtering ignored files", () => {
+    const result = planBulkUpload({
+      type: "meeting",
+      year: 2026,
+      paths: ["S27/.DS_Store", "S27/scan.JPG"],
+      types: ["application/octet-stream", "image/jpeg"],
+    });
+
+    expect(result.targets[0]?.key).toBe("public/2026/S27/scan.webp");
+  });
+
+  it("recognises ignored paths by segment", () => {
+    expect(isIgnoredBulkPath("S27/.DS_Store")).toBe(true);
+    expect(isIgnoredBulkPath("S27/._Kallelse.pdf")).toBe(true);
+    expect(isIgnoredBulkPath("S27/.git/config")).toBe(true);
+    expect(isIgnoredBulkPath("S27/__MACOSX/._x")).toBe(true);
+    expect(isIgnoredBulkPath("S27/.hidden.pdf")).toBe(false);
+    expect(isIgnoredBulkPath("S27/Kallelse.pdf")).toBe(false);
   });
 
   it("rejects files without a folder-relative path", () => {

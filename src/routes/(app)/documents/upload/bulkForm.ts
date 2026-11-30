@@ -1,5 +1,6 @@
 import {
   BulkUploadError,
+  isIgnoredBulkPath,
   planBulkUpload,
   type BulkPlan,
   type BulkUploadEntry,
@@ -26,14 +27,28 @@ export type ParsedBulkForm = {
 };
 
 export const parseBulkForm = (data: FormData): ParsedBulkForm => {
-  const files = data
+  const rawFiles = data
     .getAll("files")
     .filter((file): file is File => file instanceof File);
+  const rawPaths = parseStringArray(data.get("paths"));
+
+  if (rawFiles.length !== rawPaths.length) {
+    throw new BulkUploadError("fileCount");
+  }
+
+  const kept = rawPaths
+    .map((relativePath, index) => ({
+      relativePath,
+      file: rawFiles[index]!,
+    }))
+    .filter(({ relativePath }) => !isIgnoredBulkPath(relativePath));
+  const paths = kept.map(({ relativePath }) => relativePath);
+  const files = kept.map(({ file }) => file);
 
   const plan = planBulkUpload({
     type: data.get("type") as BulkUploadType,
     year: Number(data.get("year")),
-    paths: parseStringArray(data.get("paths")),
+    paths,
     types: files.map((file) => file.type),
   });
 

@@ -7,6 +7,72 @@ export type BulkUploadType = "meeting" | "srd";
 
 export const MAX_BULK_FILES = 200;
 export const MAX_BULK_BYTES = 250 * 1024 * 1024;
+// Leave room for multipart boundaries, headers, and the paths/decision fields
+// when the client's 250 MiB of files is sent as one form body.
+export const MAX_BULK_BODY_BYTES = 256 * 1024 * 1024;
+
+const IGNORED_FILE_NAMES = new Set([
+  ".ds_store",
+  "thumbs.db",
+  "ehthumbs.db",
+  "desktop.ini",
+  ".directory",
+  ".apdisk",
+  ".volumeicon.icns",
+  ".lsoverride",
+  "icon\r",
+  "_groups.json",
+  "_folder-preserver",
+  ".gitignore",
+  ".gitattributes",
+  ".gitmodules",
+]);
+
+const IGNORED_DIRECTORY_NAMES = new Set([
+  "__macosx",
+  ".appledouble",
+  ".spotlight-v100",
+  ".trashes",
+  ".fseventsd",
+  ".temporaryitems",
+  ".localized",
+  ".git",
+  ".svn",
+  ".hg",
+  ".idea",
+  ".vscode",
+  "$recycle.bin",
+  "system volume information",
+  "lost+found",
+]);
+
+const IGNORED_FILE_PREFIXES = ["._", "~$", ".~lock."];
+const IGNORED_DIRECTORY_PREFIXES = [".trash-"];
+
+const normalizePathSegment = (segment: string) => segment.toLowerCase();
+
+export const isIgnoredBulkFileName = (name: string) => {
+  const normalized = normalizePathSegment(name);
+  return (
+    IGNORED_FILE_NAMES.has(normalized) ||
+    IGNORED_FILE_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+  );
+};
+
+/** Ignore OS, editor, VCS, and document-sidecar files in a chosen folder. */
+export const isIgnoredBulkPath = (path: string) => {
+  const parts = path.split("/");
+  return parts.some((part, index) => {
+    const normalized = normalizePathSegment(part);
+    if (
+      IGNORED_DIRECTORY_NAMES.has(normalized) ||
+      IGNORED_DIRECTORY_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+    ) {
+      return true;
+    }
+    return index === parts.length - 1 && isIgnoredBulkFileName(part);
+  });
+};
 
 export type BulkTarget = {
   relativePath: string;
@@ -83,14 +149,24 @@ export const planBulkUpload = ({
   if (!Number.isInteger(year) || year < 1962 || year > CURRENT_YEAR + 1) {
     throw new BulkUploadError("invalidYear");
   }
-  if (paths.length === 0) {
+
+  const filtered = paths
+    .map((relativePath, index) => ({
+      relativePath,
+      type: types?.[index],
+    }))
+    .filter(({ relativePath }) => !isIgnoredBulkPath(relativePath));
+  const visiblePaths = filtered.map(({ relativePath }) => relativePath);
+  const visibleTypes = types ? filtered.map(({ type }) => type) : undefined;
+
+  if (visiblePaths.length === 0) {
     throw new BulkUploadError("noFiles");
   }
-  if (paths.length > MAX_BULK_FILES) {
+  if (visiblePaths.length > MAX_BULK_FILES) {
     throw new BulkUploadError("tooManyFiles");
   }
 
-  const parsed = paths.map((relativePath) => {
+  const parsed = visiblePaths.map((relativePath) => {
     if (typeof relativePath !== "string") {
       throw new BulkUploadError("invalidPath", relativePath);
     }
@@ -120,7 +196,8 @@ export const planBulkUpload = ({
     };
   });
 
-  const isImage = (index: number) => types?.[index]?.startsWith("image/");
+  const isImage = (index: number) =>
+    visibleTypes?.[index]?.startsWith("image/");
 
   const meetings = [...new Set(parsed.map(({ meeting }) => meeting))];
   if (meetings.length > 1) {

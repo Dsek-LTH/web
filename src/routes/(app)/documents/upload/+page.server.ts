@@ -6,6 +6,7 @@ import { message, superValidate, withFiles } from "sveltekit-superforms/server";
 import type { Actions, PageServerLoad } from "./$types";
 import {
   BulkUploadError,
+  MAX_BULK_BODY_BYTES,
   MAX_BULK_BYTES,
   bulkErrorMessage,
 } from "./bulkUpload";
@@ -76,7 +77,7 @@ export const actions: Actions = {
     // production/staging set BODY_SIZE_LIMIT=Infinity. Upgrade to
     // browser→MinIO presigned uploads if folders get much larger.
     const contentLength = Number(request.headers.get("content-length") ?? 0);
-    if (contentLength > MAX_BULK_BYTES) {
+    if (contentLength > MAX_BULK_BODY_BYTES) {
       return fail(413, {
         bulk: { error: m.documents_bulk_errors_tooLarge() },
       });

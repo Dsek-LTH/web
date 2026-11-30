@@ -14,6 +14,7 @@
     MAX_BULK_BYTES,
     MAX_BULK_FILES,
     bulkErrorMessage,
+    isIgnoredBulkPath,
     planBulkUpload,
     type BulkUploadResult,
   } from "./bulkUpload";
@@ -74,8 +75,13 @@
   let bulkFileList: FileList | undefined = $state();
   let bulkFileInput: HTMLInputElement | null = $state(null);
   let bulkForm: HTMLFormElement | null = $state(null);
-  let bulkFiles = $derived(Array.from(bulkFileList ?? []));
-  let bulkPaths = $derived(bulkFiles.map((file) => file.webkitRelativePath));
+  let bulkSelection = $derived(
+    Array.from(bulkFileList ?? [])
+      .map((file) => ({ file, path: file.webkitRelativePath }))
+      .filter(({ path }) => !isIgnoredBulkPath(path)),
+  );
+  let bulkFiles = $derived(bulkSelection.map(({ file }) => file));
+  let bulkPaths = $derived(bulkSelection.map(({ path }) => path));
   let bulkBusy = $state(false);
   let bulkProgress = $state<number | null>(null);
   let bulkProcessing = $state(false);
@@ -86,7 +92,11 @@
     { plan: ReturnType<typeof planBulkUpload> } | { error: string };
 
   let bulkPreview = $derived.by((): BulkPreview | null => {
-    if (bulkPaths.length === 0) return null;
+    if (bulkFiles.length === 0) {
+      return bulkFileList?.length
+        ? { error: m.documents_bulk_errors_onlyIgnored() }
+        : null;
+    }
     if (bulkFiles.length > MAX_BULK_FILES) {
       return {
         error: m.documents_bulk_errors_tooManyFiles({ max: MAX_BULK_FILES }),
@@ -222,6 +232,10 @@
     xhr.onload = async () => {
       bulkBusy = false;
       resetBulkProgress();
+      if (xhr.status === 413) {
+        bulkError = m.documents_bulk_errors_tooLarge();
+        return;
+      }
       try {
         await handleBulkResult(deserialize(xhr.responseText));
       } catch (error) {
@@ -252,8 +266,11 @@
     }
 
     // Capture the files before bulkBusy disables the file input. Disabled
-    // form controls are omitted from FormData.
+    // form controls are omitted from FormData. The file input still contains
+    // ignored OS files, so replace its entries with the filtered list.
     const formData = new FormData(bulkForm);
+    formData.delete("files");
+    for (const file of bulkFiles) formData.append("files", file);
     formData.set("type", bulkType);
     formData.set("year", String(bulkYear));
     formData.set("paths", JSON.stringify(bulkPaths));

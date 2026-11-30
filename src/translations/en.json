@@ -724,6 +724,7 @@
   "documents_bulkConflictCancel": "Cancel",
   "documents_bulkUploadButton": "Upload folder",
   "documents_bulk_errors_noFiles": "Choose a folder with files.",
+  "documents_bulk_errors_onlyIgnored": "Only system files were found. Choose another folder.",
   "documents_bulk_errors_mixedMeetings": "All files must be in the same meeting folder. Found: {meetings}.",
   "documents_bulk_errors_tooDeep": "The file \"{path}\" is nested too deeply. Put it directly in the agenda item's folder.",
   "documents_bulk_errors_invalidPath": "The file \"{path}\" has an invalid path.",

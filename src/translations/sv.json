@@ -724,6 +724,7 @@
   "documents_bulkConflictCancel": "Avbryt",
   "documents_bulkUploadButton": "Ladda upp mappen",
   "documents_bulk_errors_noFiles": "Välj en mapp med filer.",
+  "documents_bulk_errors_onlyIgnored": "Endast systemfiler hittades. Välj en annan mapp.",
   "documents_bulk_errors_mixedMeetings": "Alla filer måste ligga i samma mötesmapp. Hittade: {meetings}.",
   "documents_bulk_errors_tooDeep": "Filen \"{path}\" ligger för djupt. Lägg filen direkt i mappen för mötespunkten.",
   "documents_bulk_errors_invalidPath": "Filen \"{path}\" har en ogiltig sökväg.",
