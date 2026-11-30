@@ -10,14 +10,22 @@
     MemberSearchReturnAttributes,
     PositionSearchReturnAttributes,
     SearchDataWithType,
+    SearchResultsPage,
+    SearchableIndex,
     SongSearchReturnAttributes,
   } from "$lib/search/searchTypes";
   import { availableSearchIndexes } from "$lib/search/searchTypes";
+  import {
+    allocateSearchSlots,
+    commandSearchOrder,
+    SEARCH_POOL_SIZE,
+  } from "$lib/search/allocateSearchSlots";
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
-  import { enhance } from "$app/forms";
-  import { isSearchResultData } from "$lib/utils/search";
+  import { isSearchPageData } from "$lib/utils/search";
   import Search from "@lucide/svelte/icons/search";
+  import ListPlus from "@lucide/svelte/icons/list-plus";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import MemberSearchResult from "./MemberSearchResult.svelte";
   import CommitteeSearchResult from "./CommitteeSearchResult.svelte";
   import PositionSearchResult from "./PositionSearchResult.svelte";
@@ -25,18 +33,28 @@
   import ArticleSearchResult from "./ArticleSearchResult.svelte";
   import SongSearchResult from "./SongSearchResult.svelte";
   import DocumentSearchResult from "./DocumentSearchResult.svelte";
+  import { Spinner } from "$lib/components/ui/spinner";
   import { resolve } from "$app/paths";
   import { debounce } from "$lib/utils/debounce";
   import { page } from "$app/state";
 
   let { open = $bindable(false) } = $props();
 
-  let formElement: HTMLFormElement | null = $state(null);
   let inputElement: HTMLInputElement | null = $state(null);
 
   let input = $state("");
   let isSearching = $state(false);
+  let isLoadingMore = $state(false);
+  let expanded = $state(false);
   let results: SearchDataWithType[] = $state([]);
+  let totals: Partial<Record<SearchableIndex, number>> = $state({});
+  let exhausted: Partial<Record<SearchableIndex, boolean>> = $state({});
+  let nextOffset = $state(SEARCH_POOL_SIZE);
+  let requestController: AbortController | null = null;
+  let requestSequence = 0;
+
+  const SEARCH_INDEXES: SearchableIndex[] = [...availableSearchIndexes];
+  const LOAD_MORE_PER_INDEX = 24;
 
   let groupedResults = $derived<{
     members: Array<{ type: "members"; data: MemberSearchReturnAttributes }>;
@@ -70,19 +88,182 @@
     songs: results.filter((r) => r.type === "songs"),
   });
 
+  let groupCounts = $derived<Record<SearchableIndex, number>>({
+    committees: groupedResults.committees.length,
+    positions: groupedResults.positions.length,
+    members: groupedResults.members.length,
+    events: groupedResults.events.length,
+    articles: groupedResults.articles.length,
+    songs: groupedResults.songs.length,
+    governingDocuments: groupedResults.governingDocuments.length,
+    meetingDocuments: groupedResults.meetingDocuments.length,
+  });
+
+  let allocation = $derived(allocateSearchSlots(groupCounts));
+  let previewCounts = $derived(expanded ? groupCounts : allocation);
+  let poolSize = $derived(
+    Object.values(allocation).reduce((sum, count) => sum + count, 0),
+  );
+  let totalResults = $derived(
+    Object.values(totals).reduce((sum, count) => sum + (count ?? 0), 0),
+  );
+  let remaining = $derived(Math.max(0, totalResults - poolSize));
+  let hasMore = $derived(
+    commandSearchOrder.some(
+      (type) =>
+        !exhausted[type] && (totals[type] ?? 0) > (groupCounts[type] ?? 0),
+    ),
+  );
+
   const debouncedSearch = debounce(() => {
-    formElement?.requestSubmit();
+    void runSearch(input.trim());
   }, 300);
 
   function handleSearch() {
-    if (!input) {
+    if (!input.trim()) {
       debouncedSearch.cancel();
-      isSearching = false;
-      results = [];
+      clearSearch();
       return;
     }
     isSearching = true;
     debouncedSearch();
+  }
+
+  function clearSearch() {
+    requestController?.abort();
+    requestController = null;
+    requestSequence += 1;
+    results = [];
+    totals = {};
+    exhausted = {};
+    expanded = false;
+    isSearching = false;
+    isLoadingMore = false;
+  }
+
+  function countByType(items: SearchDataWithType[]) {
+    const counts: Partial<Record<SearchableIndex, number>> = {};
+    for (const item of items) {
+      counts[item.type] = (counts[item.type] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  function markExhausted(
+    items: SearchDataWithType[],
+    indexes: readonly SearchableIndex[],
+    requestedLimit: number,
+  ) {
+    const counts = countByType(items);
+    const next = { ...exhausted };
+    let changed = false;
+    for (const type of indexes) {
+      if ((counts[type] ?? 0) < requestedLimit && !next[type]) {
+        next[type] = true;
+        changed = true;
+      }
+    }
+    if (changed) exhausted = next;
+  }
+
+  function beginRequest() {
+    requestController?.abort();
+    const controller = new AbortController();
+    requestController = controller;
+    requestSequence += 1;
+    return { token: requestSequence, signal: controller.signal };
+  }
+
+  async function fetchPage(
+    query: string,
+    offset: number,
+    limit: number,
+    indexes: readonly SearchableIndex[],
+    signal: AbortSignal,
+  ): Promise<SearchResultsPage> {
+    const url = new URL("/api/search", page.url.origin);
+    url.searchParams.set("query", query);
+    url.searchParams.set("indexes", JSON.stringify(indexes));
+    url.searchParams.set("perIndexLimit", String(limit));
+    url.searchParams.set("perIndexOffset", String(offset));
+
+    const response = await fetch(url, { signal });
+    if (!response.ok) {
+      throw new Error(`Search failed: ${response.status}`);
+    }
+
+    const data: unknown = await response.json();
+    if (!isSearchPageData(data)) {
+      throw new Error("Invalid search response");
+    }
+    return data;
+  }
+
+  async function runSearch(query: string) {
+    if (!query) return;
+
+    const { token, signal } = beginRequest();
+    isSearching = true;
+    isLoadingMore = false;
+    expanded = false;
+    results = [];
+    totals = {};
+    exhausted = {};
+    nextOffset = SEARCH_POOL_SIZE;
+
+    try {
+      const data = await fetchPage(
+        query,
+        0,
+        SEARCH_POOL_SIZE,
+        SEARCH_INDEXES,
+        signal,
+      );
+      if (token !== requestSequence) return;
+      results = data.results;
+      totals = data.totals;
+      markExhausted(data.results, SEARCH_INDEXES, SEARCH_POOL_SIZE);
+    } catch {
+      if (signal.aborted || token !== requestSequence) return;
+      results = [];
+      totals = {};
+      exhausted = {};
+    } finally {
+      if (token === requestSequence) isSearching = false;
+    }
+  }
+
+  async function loadMore() {
+    if (isSearching || isLoadingMore || !hasMore) return;
+
+    const indexes = commandSearchOrder.filter(
+      (type) =>
+        !exhausted[type] && (totals[type] ?? 0) > (groupCounts[type] ?? 0),
+    );
+    if (indexes.length === 0) return;
+
+    const { token, signal } = beginRequest();
+    const offset = nextOffset;
+    isLoadingMore = true;
+
+    try {
+      const data = await fetchPage(
+        input.trim(),
+        offset,
+        LOAD_MORE_PER_INDEX,
+        indexes,
+        signal,
+      );
+      if (token !== requestSequence) return;
+      results = [...results, ...data.results];
+      totals = { ...totals, ...data.totals };
+      markExhausted(data.results, indexes, LOAD_MORE_PER_INDEX);
+      nextOffset = offset + LOAD_MORE_PER_INDEX;
+    } catch {
+      // Keep the current results; the Load more row stays retryable.
+    } finally {
+      if (token === requestSequence) isLoadingMore = false;
+    }
   }
 
   // Arrow keys and Enter are handled by the Command component itself, which
@@ -135,8 +316,8 @@
   $effect(() => {
     if (!open) {
       debouncedSearch.cancel();
+      clearSearch();
       input = "";
-      results = [];
     }
   });
 
@@ -148,108 +329,78 @@
   bind:open
   shouldFilter={false}
 >
-  <form
-    id="search-form"
-    method="POST"
-    action="/search"
-    bind:this={formElement}
-    use:enhance={async () => {
-      return async ({ update, result: incomingResults }) => {
-        console.log(incomingResults);
-        if (
-          incomingResults.type === "success" &&
-          isSearchResultData(incomingResults.data)
-        ) {
-          results = incomingResults.data.results;
-        } else if (incomingResults.type === "failure") {
-          results = [];
-        } else {
-          console.log("Unknown return from search", incomingResults);
-        }
-        await update({
-          reset: false,
-        });
-        isSearching = false;
-      };
-    }}
-  >
-    <Command.Input
-      name="input"
-      placeholder={m.search_search()}
-      bind:value={input}
-      bind:ref={inputElement}
-      oninput={handleSearch}
-      autofocus
-      autocomplete="off"
-    />
-    {#each availableSearchIndexes as index (index)}
-      <input type="hidden" name={index} value="on" />
-    {/each}
-  </form>
+  <Command.Input
+    placeholder={m.search_search()}
+    bind:value={input}
+    bind:ref={inputElement}
+    oninput={handleSearch}
+    autofocus
+    autocomplete="off"
+  />
   <Command.List>
     <Command.Empty>
-      {isSearching ? "Searching..." : m.search_noResults()}
+      {isSearching ? m.search_searching() : m.search_noResults()}
     </Command.Empty>
 
-    {#if groupedResults.committees.length > 0}
+    {#if previewCounts.committees > 0}
       <Command.Group heading={m.search_committees()}>
-        {#each groupedResults.committees.slice(0, 3) as result, i (`committee-${i}`)}
+        {#each groupedResults.committees.slice(0, previewCounts.committees) as result, i (`committee-${i}`)}
           <CommitteeSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.positions.length > 0}
+    {#if previewCounts.positions > 0}
       <Command.Group heading={m.search_positions()}>
-        {#each groupedResults.positions.slice(0, 3) as result, i (`position-${i}`)}
+        {#each groupedResults.positions.slice(0, previewCounts.positions) as result, i (`position-${i}`)}
           <PositionSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.members.length > 0}
+    {#if previewCounts.members > 0}
       <Command.Group heading={m.search_members()}>
-        {#each groupedResults.members.slice(0, 3) as result, i (`member-${i}`)}
+        {#each groupedResults.members.slice(0, previewCounts.members) as result, i (`member-${i}`)}
           <MemberSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.events.length > 0}
+    {#if previewCounts.events > 0}
       <Command.Group heading={m.search_events()}>
-        {#each groupedResults.events.slice(0, 3) as result, i (`event-${i}`)}
+        {#each groupedResults.events.slice(0, previewCounts.events) as result, i (`event-${i}`)}
           <EventSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.articles.length > 0}
+    {#if previewCounts.articles > 0}
       <Command.Group heading={m.search_articles()}>
-        {#each groupedResults.articles.slice(0, 3) as result, i (`article-${i}`)}
+        {#each groupedResults.articles.slice(0, previewCounts.articles) as result, i (`article-${i}`)}
           <ArticleSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.songs.length > 0}
+    {#if previewCounts.songs > 0}
       <Command.Group heading={m.search_songs()}>
-        {#each groupedResults.songs.slice(0, 3) as result, i (`song-${i}`)}
+        {#each groupedResults.songs.slice(0, previewCounts.songs) as result, i (`song-${i}`)}
           <SongSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.governingDocuments.length > 0}
+    {#if previewCounts.governingDocuments > 0}
       <Command.Group heading={m.search_governing_documents()}>
-        {#each groupedResults.governingDocuments.slice(0, 3) as result, i (`govdoc-${i}`)}
+        {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result, i (`govdoc-${i}`)}
           <DocumentSearchResult data={result.data} />
         {/each}
       </Command.Group>
     {/if}
 
-    {#if groupedResults.meetingDocuments.length > 0}
+    {#if previewCounts.meetingDocuments > 0}
       <Command.Group heading={m.search_meeting_documents()}>
-        {#each groupedResults.meetingDocuments.slice(0, 3) as result, i (`meetdoc-${i}`)}
+        {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result, i (`meetdoc-${i}`)}
           <DocumentSearchResult data={result.data} />
         {/each}
       </Command.Group>
@@ -258,6 +409,25 @@
     {#if input && results.length > 0}
       <Command.Separator />
       <Command.Group>
+        {#if !expanded && remaining > 0}
+          <Command.Item onSelect={() => (expanded = true)}>
+            <ListPlus />
+            <span>{m.search_showAll({ count: remaining })}</span>
+          </Command.Item>
+        {/if}
+        {#if expanded && hasMore && !isSearching}
+          <Command.Item
+            onSelect={() => void loadMore()}
+            disabled={isLoadingMore}
+          >
+            {#if isLoadingMore}
+              <Spinner class="size-4" />
+            {:else}
+              <ChevronDown />
+            {/if}
+            <span>{m.search_loadMore()}</span>
+          </Command.Item>
+        {/if}
         <Command.Item
           onSelect={() => {
             open = false;
