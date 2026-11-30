@@ -425,7 +425,8 @@
         class="overflow-x-auto font-mono text-xs leading-5">{`S27/                              ← ${m.documents_bulkExampleMeeting()}
 ├── Kallelse_S27.pdf              ← ${m.documents_bulkExampleDocument()}
 ├── Val av Caféfunkisar/          ← ${m.documents_bulkExampleHandling()}
-│   └── Val_av_Caffunkisar.pdf
+│   ├── Val_av_Caffunkisar.pdf
+│   └── Bilaga_Cafefunkisar.pdf
 └── Stadfästande av Aktuvalberedningen 2027/
     └── Stadfastande_av_Aktuvalberedningen_2027.pdf`}</pre>
       <p class="text-muted-foreground mt-3 text-xs">
