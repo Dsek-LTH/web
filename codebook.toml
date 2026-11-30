@@ -1013,6 +1013,8 @@ paths = [
     'src/lib/actic/editor/typst-commands.test.ts',
     'src/lib/actic/governing/governing.test.ts',
     'src/lib/actic/write/ghost-texts.svelte.test.ts',
+    'src/lib/files/client.test.ts',
+    'src/lib/files/utils.test.ts',
     'src/lib/news/preview.test.ts',
     'src/lib/news/server/webhooks.test.ts',
     'src/lib/server/styrdokument.test.ts',
