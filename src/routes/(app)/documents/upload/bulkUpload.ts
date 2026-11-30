@@ -86,6 +86,9 @@ export const planBulkUpload = ({
   if (paths.length === 0) {
     throw new BulkUploadError("noFiles");
   }
+  if (paths.length > MAX_BULK_FILES) {
+    throw new BulkUploadError("tooManyFiles");
+  }
 
   const parsed = paths.map((relativePath) => {
     if (typeof relativePath !== "string") {

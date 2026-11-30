@@ -7,7 +7,6 @@ import type { Actions, PageServerLoad } from "./$types";
 import {
   BulkUploadError,
   MAX_BULK_BYTES,
-  MAX_BULK_FILES,
   bulkErrorMessage,
 } from "./bulkUpload";
 import { parseBulkForm } from "./bulkForm";
@@ -87,9 +86,6 @@ export const actions: Actions = {
 
     try {
       const parsed = parseBulkForm(data);
-      if (parsed.entries.length > MAX_BULK_FILES) {
-        throw new BulkUploadError("tooManyFiles");
-      }
       const totalBytes = parsed.entries.reduce(
         (sum, { file }) => sum + file.size,
         0,

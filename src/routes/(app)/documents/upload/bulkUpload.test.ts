@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BulkUploadError, planBulkUpload } from "./bulkUpload";
+import { BulkUploadError, MAX_BULK_FILES, planBulkUpload } from "./bulkUpload";
 
 const plan = (
   paths: string[],
@@ -130,6 +130,17 @@ describe("planBulkUpload", () => {
     });
 
     expect(result.targets[0]?.key).toBe("public/2026/S27/scan.webp");
+  });
+
+  it("rejects folders with too many files", () => {
+    expect(
+      errorCode(
+        Array.from(
+          { length: MAX_BULK_FILES + 1 },
+          (_, index) => `S27/${index}.pdf`,
+        ),
+      ),
+    ).toBe("tooManyFiles");
   });
 
   it("rejects invalid years and types", () => {
