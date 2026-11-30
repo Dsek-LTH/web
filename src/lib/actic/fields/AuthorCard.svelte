@@ -25,6 +25,7 @@
     handle,
     onremove,
     removeDisabled = false,
+    required = true,
   }: {
     // Mutated in place by the inputs below (it is a `$state` object owned by the
     // parent), so no `$bindable` is needed.
@@ -35,6 +36,8 @@
     onremove: () => void;
     /** The last author cannot be removed. */
     removeDisabled?: boolean;
+    /** Whether the author name is required; optional authors get no required styling. */
+    required?: boolean;
   } = $props();
 
   let fileInput: HTMLInputElement | undefined = $state();
@@ -42,7 +45,8 @@
   let signatureError = $state("");
   let nameTouched = $state(false);
   // Same treatment as the other required fields: red border, no extra text.
-  let nameInvalid = $derived(nameTouched && !author.name.trim());
+  // Optional authors (plain documents) are never marked invalid.
+  let nameInvalid = $derived(required && nameTouched && !author.name.trim());
 
   async function handleFile(file: File | undefined) {
     signatureError = "";
@@ -165,7 +169,7 @@
   <div class="flex flex-col gap-1">
     <Label for={`author-name-${index}`} class="text-xs"
       >{m.actic_author_name()}
-      <span class="text-destructive">*</span></Label
+      {#if required}<span class="text-destructive">*</span>{/if}</Label
     >
     <MemberNameInput
       id={`author-name-${index}`}

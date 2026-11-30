@@ -13,7 +13,7 @@
     SongSearchReturnAttributes,
   } from "$lib/search/searchTypes";
   import { availableSearchIndexes } from "$lib/search/searchTypes";
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { enhance } from "$app/forms";
   import { isSearchResultData } from "$lib/utils/search";
@@ -129,6 +129,12 @@
     return () => {
       document.removeEventListener("keydown", handleKeydown);
     };
+  });
+
+  // Close the dialog after navigating from a result; otherwise it stays open
+  // over the new page (most noticeable on mobile).
+  afterNavigate(() => {
+    open = false;
   });
 
   // Reset input when dialog closes
