@@ -219,7 +219,7 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.governingDocuments as result, i (`govdoc-${i}`)}
+                  {#each grouped.governingDocuments as result, i (`governing-document-${i}`)}
                     <DocumentSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -232,7 +232,7 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.meetingDocuments as result, i (`meetdoc-${i}`)}
+                  {#each grouped.meetingDocuments as result, i (`meeting-document-${i}`)}
                     <DocumentSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
