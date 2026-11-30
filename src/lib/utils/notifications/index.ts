@@ -20,6 +20,7 @@ const DUPLICATE_ALLOWED_TYPES = [
   NotificationType.PURCHASE_CONSUMABLE_EXPIRED,
   NotificationType.PAYMENT_STATUS,
   NotificationType.EXPENSES,
+  NotificationType.ANNOUNCEMENT,
 ];
 
 type BaseSendNotificationProps = {
@@ -28,6 +29,8 @@ type BaseSendNotificationProps = {
   type: NotificationType;
   link: string;
   memberIds?: string[];
+  /** Send to every member with the matching subscription setting. */
+  sendToAll?: boolean;
 };
 export type SendNotificationProps = BaseSendNotificationProps &
   (
@@ -57,7 +60,8 @@ const prisma = authorizedPrismaClient;
  * @param message Body of the message
  * @param type NotificationType
  * @param link used when notification is clicked
- * @param memberIds if no memberId is input then it will send to all users
+ * @param memberIds the members to notify; empty means no one
+ * @param sendToAll send to every member with the matching subscription setting
  * @param fromAuthor (optional)
  * @param fromMemberId (optional), if fromAuthor is not given, use this member id to find/create author
  */
@@ -67,10 +71,11 @@ const sendNotification = async ({
   type,
   link,
   memberIds,
+  sendToAll,
   fromAuthor,
   fromMemberId,
 }: SendNotificationProps) => {
-  if ((memberIds?.length ?? 0) == 0) return;
+  if (!sendToAll && (memberIds?.length ?? 0) === 0) return;
   // Find corresponding setting type, example "COMMENT" for "EVENT_COMMENT"
   const settingType = Object.entries(SUBSCRIPTION_SETTINGS_MAP).find(
     ([, internalTypes]) => internalTypes.includes(type),
