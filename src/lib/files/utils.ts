@@ -12,14 +12,19 @@ export const getExtensionOfFile = (fileName: string) => {
   if (dotIndex < 0) return "";
   return fileName.slice(dotIndex + 1);
 };
+// Path separators change where the object is stored; control and bidi
+// characters can hide or spoof how a name is displayed.
+const PATH_OR_CONTROL_CHARS = /[/\\\p{Cc}]/gu;
+const BIDI_CONTROL_CHARS = /\p{Bidi_Control}/gu;
+
 export const prepareNameForFilesystem = (
   name: string,
   fileName: string,
   extension: string | undefined = undefined,
 ) => {
   const cleaned = name
-    .replace(/[/\\\p{Cc}]/gu, "")
-    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(PATH_OR_CONTROL_CHARS, "")
+    .replace(BIDI_CONTROL_CHARS, "")
     .trim();
   const safeName = cleaned === "." || cleaned === ".." ? "_" : cleaned;
 

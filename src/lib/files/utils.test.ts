@@ -22,6 +22,12 @@ describe("prepareNameForFilesystem", () => {
     expect(prepareNameForFilesystem("foo\u0000bar", "x.pdf")).toBe(
       "foobar.pdf",
     );
+    expect(prepareNameForFilesystem("foo\u202ebar", "x.pdf")).toBe(
+      "foobar.pdf",
+    );
+    expect(prepareNameForFilesystem("foo\u2066bar", "x.pdf")).toBe(
+      "foobar.pdf",
+    );
   });
 
   it("never produces a traversal segment", () => {
