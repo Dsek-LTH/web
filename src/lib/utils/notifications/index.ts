@@ -31,6 +31,8 @@ type BaseSendNotificationProps = {
   memberIds?: string[];
   /** Send to every member with the matching subscription setting. */
   sendToAll?: boolean;
+  /** Only send to members subscribed to at least one of these tags. */
+  tagIds?: string[];
 };
 export type SendNotificationProps = BaseSendNotificationProps &
   (
@@ -62,6 +64,7 @@ const prisma = authorizedPrismaClient;
  * @param link used when notification is clicked
  * @param memberIds the members to notify; empty means no one
  * @param sendToAll send to every member with the matching subscription setting
+ * @param tagIds only send to members subscribed to at least one of these tags
  * @param fromAuthor (optional)
  * @param fromMemberId (optional), if fromAuthor is not given, use this member id to find/create author
  */
@@ -72,10 +75,16 @@ const sendNotification = async ({
   link,
   memberIds,
   sendToAll,
+  tagIds,
   fromAuthor,
   fromMemberId,
 }: SendNotificationProps) => {
-  if (!sendToAll && (memberIds?.length ?? 0) === 0) return;
+  if (
+    !sendToAll &&
+    (memberIds?.length ?? 0) === 0 &&
+    (tagIds?.length ?? 0) === 0
+  )
+    return;
   // Find corresponding setting type, example "COMMENT" for "EVENT_COMMENT"
   const settingType = Object.entries(SUBSCRIPTION_SETTINGS_MAP).find(
     ([, internalTypes]) => internalTypes.includes(type),
@@ -123,6 +132,15 @@ const sendNotification = async ({
               fromAuthorId: notificationAuthor?.id,
             },
           },
+      ...(tagIds !== undefined && tagIds.length > 0
+        ? {
+            subscribedTags: {
+              some: {
+                id: { in: tagIds },
+              },
+            },
+          }
+        : {}),
       id: {
         not:
           process.env["NODE_ENV"] === "development"

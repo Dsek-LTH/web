@@ -7,40 +7,23 @@ import apiNames from "$lib/utils/apiNames";
 import { authorize } from "$lib/utils/authorization";
 import authorizedPrismaClient from "$lib/server/authorizedPrisma";
 import sendNotification from "$lib/utils/notifications";
-import {
-  NotificationSettingType,
-  NotificationType,
-} from "$lib/utils/notifications/types";
+import { getAnnouncementAudienceCounts } from "$lib/utils/notifications/announcements";
+import { NotificationType } from "$lib/utils/notifications/types";
+import { getAllTags } from "$lib/news/tags";
 import * as m from "$paraglide/messages";
 import { announcementSchema } from "./schema";
 
 export const load: PageServerLoad = async ({ locals }) => {
   authorize(apiNames.NOTIFICATION.SEND, locals.user);
 
-  const [recipientCount, pushCount] = await Promise.all([
-    authorizedPrismaClient.member.count({
-      where: {
-        subscriptionSettings: {
-          some: { type: NotificationSettingType.ANNOUNCEMENT },
-        },
-      },
-    }),
-    authorizedPrismaClient.member.count({
-      where: {
-        subscriptionSettings: {
-          some: {
-            type: NotificationSettingType.ANNOUNCEMENT,
-            pushNotification: true,
-          },
-        },
-        tokens: { some: {} },
-      },
-    }),
+  const [counts, allTags] = await Promise.all([
+    getAnnouncementAudienceCounts(),
+    getAllTags(authorizedPrismaClient, true),
   ]);
 
   return {
-    recipientCount,
-    pushCount,
+    ...counts,
+    allTags,
     form: await superValidate(zod4(announcementSchema)),
   };
 };
@@ -58,7 +41,9 @@ export const actions: Actions = {
         message: form.data.message,
         link: form.data.link,
         type: NotificationType.ANNOUNCEMENT,
-        sendToAll: true,
+        ...(form.data.audience === "tags"
+          ? { tagIds: form.data.tagIds }
+          : { sendToAll: true }),
       });
     } catch (error) {
       console.error("Failed to send announcement", error);

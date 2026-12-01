@@ -19,8 +19,45 @@ describe("announcementSchema", () => {
     const result = announcementSchema.safeParse({ title: "Puben" });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data).toEqual({ title: "Puben", message: "", link: "" });
+      expect(result.data).toEqual({
+        title: "Puben",
+        message: "",
+        link: "",
+        audience: "all",
+        tagIds: [],
+      });
     }
+  });
+
+  it("requires a tag when targeting tag subscribers", () => {
+    const result = announcementSchema.safeParse({
+      ...valid,
+      audience: "tags",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["tagIds"]);
+    }
+  });
+
+  it("accepts UUID tags when targeting tag subscribers", () => {
+    expect(
+      announcementSchema.safeParse({
+        ...valid,
+        audience: "tags",
+        tagIds: [crypto.randomUUID()],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects non-UUID tags", () => {
+    expect(
+      announcementSchema.safeParse({
+        ...valid,
+        audience: "tags",
+        tagIds: ["not-a-uuid"],
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects javascript and protocol-relative links", () => {

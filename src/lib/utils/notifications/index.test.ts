@@ -49,6 +49,33 @@ describe("sendNotification", () => {
     });
   });
 
+  it("only sends to members subscribed to the selected tags", async () => {
+    mockedPrisma.member.findMany.mockResolvedValue([
+      {
+        id: "member-1",
+        subscriptionSettings: [{ pushNotification: false }],
+      },
+    ] as never);
+    mockedPrisma.notification.createMany.mockResolvedValue({ count: 1 });
+    mockedPrisma.expoToken.findMany.mockResolvedValue([]);
+
+    await sendNotification({
+      title: "Puben öppen nu",
+      message: "Kom till iDét",
+      link: "/events/pub",
+      type: NotificationType.ANNOUNCEMENT,
+      tagIds: ["tag-1"],
+    });
+
+    expect(mockedPrisma.member.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          subscribedTags: { some: { id: { in: ["tag-1"] } } },
+        }),
+      }),
+    );
+  });
+
   it("does not send when memberIds is empty and sendToAll is false", async () => {
     await sendNotification({
       title: "No",
