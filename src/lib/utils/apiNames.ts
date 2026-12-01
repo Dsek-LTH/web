@@ -8,6 +8,9 @@ const crud = <prefix extends string>(base: prefix) =>
 
 const apiNames = {
   ALERT: "alert",
+  NOTIFICATION: {
+    SEND: "notification:send",
+  },
   MEDALS: {
     MANAGE: "medals:manage",
   },
