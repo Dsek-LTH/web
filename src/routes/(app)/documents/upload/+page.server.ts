@@ -4,8 +4,15 @@ import { fail } from "@sveltejs/kit";
 import { zod4 } from "sveltekit-superforms/adapters";
 import { message, superValidate, withFiles } from "sveltekit-superforms/server";
 import type { Actions, PageServerLoad } from "./$types";
+import {
+  BulkUploadError,
+  MAX_BULK_BODY_BYTES,
+  MAX_BULK_BYTES,
+  bulkErrorMessage,
+} from "./bulkUpload";
+import { parseBulkForm } from "./bulkForm";
 import { uploadSchema } from "./types";
-import { uploadDocumentsFile } from "./uploadFiles";
+import { uploadDocumentsBulk, uploadDocumentsFile } from "./uploadFiles";
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const form = await superValidate(zod4(uploadSchema));
@@ -31,7 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-  default: async ({ request, locals }) => {
+  single: async ({ request, locals }) => {
     const { user } = locals;
     const form = await superValidate(request, zod4(uploadSchema), {
       allowFiles: true,
@@ -56,5 +63,52 @@ export const actions: Actions = {
       message: m.documents_fileUploaded(),
       type: "success",
     });
+  },
+
+  bulk: async ({ request, locals }) => {
+    const user = locals.user;
+    if (!user?.studentId) {
+      return fail(401, {
+        bulk: { error: m.documents_bulk_errors_notAuthorized() },
+      });
+    }
+
+    // shortcut: the whole folder is one multipart request held in memory;
+    // production/staging set BODY_SIZE_LIMIT=Infinity. Upgrade to
+    // browser→MinIO presigned uploads if folders get much larger.
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > MAX_BULK_BODY_BYTES) {
+      return fail(413, {
+        bulk: { error: m.documents_bulk_errors_tooLarge() },
+      });
+    }
+
+    const data = await request.formData();
+
+    try {
+      const parsed = parseBulkForm(data);
+      const totalBytes = parsed.entries.reduce(
+        (sum, { file }) => sum + file.size,
+        0,
+      );
+      if (totalBytes > MAX_BULK_BYTES) {
+        throw new BulkUploadError("tooLarge");
+      }
+
+      const result = await uploadDocumentsBulk(
+        user,
+        parsed.plan,
+        parsed.entries,
+        {
+          overwrite: parsed.overwrite,
+          skip: parsed.skip,
+        },
+      );
+      return { bulk: result };
+    } catch (error) {
+      return fail(error instanceof BulkUploadError ? 400 : 500, {
+        bulk: { error: bulkErrorMessage(error) },
+      });
+    }
   },
 };

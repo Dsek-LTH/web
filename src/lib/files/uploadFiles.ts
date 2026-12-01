@@ -36,6 +36,7 @@ export const uploadFileWithKey = async (
   bucket: string,
   name?: string,
   compressionOptions?: Parameters<typeof compressImage>[1] | false, // false means no compression, undefined is default compression (for images only of course)
+  allowOverwrite = true,
 ) => {
   let formattedName = prepareNameForFilesystem(
     name ?? getNameOfFile(file.name),
@@ -75,7 +76,7 @@ export const uploadFileWithKey = async (
       user,
       bucket,
       filePath,
-      true,
+      allowOverwrite,
     );
     const res = await fetch(putUrl, {
       method: "PUT",
