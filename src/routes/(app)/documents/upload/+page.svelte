@@ -30,7 +30,7 @@
   import { Progress } from "$lib/components/ui/progress";
 
   let { data }: { data: PageData } = $props();
-  
+
   // svelte-ignore state_referenced_locally
   const { form, constraints, errors, enhance } = superForm(data.form, {
     onResult: ({ result }) => {
