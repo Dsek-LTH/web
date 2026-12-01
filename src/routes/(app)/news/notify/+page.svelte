@@ -4,11 +4,13 @@
   import { Button, buttonVariants } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
+  import TagSelector from "$lib/components/TagSelector.svelte";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Spinner } from "$lib/components/ui/spinner";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
   import Megaphone from "@lucide/svelte/icons/megaphone";
   import * as m from "$paraglide/messages";
+  import { getAnnouncementAudience } from "./data.remote";
 
   let { data }: { data: PageData } = $props();
 
@@ -17,6 +19,56 @@
   // svelte-ignore state_referenced_locally
   const { form, errors, enhance, delayed } = superForm(data.form, {
     id: formId,
+    dataType: "json",
+  });
+
+  type Tag = (typeof data.allTags)[number];
+
+  // svelte-ignore state_referenced_locally
+  let selectedTags = $state<Tag[]>(
+    data.allTags.filter((tag) => ($form.tagIds ?? []).includes(tag.id)),
+  );
+
+  // svelte-ignore state_referenced_locally
+  let counts = $state({
+    recipientCount: data.recipientCount,
+    pushCount: data.pushCount,
+  });
+  let countsLoading = $state(false);
+  let countRequest = 0;
+
+  $effect(() => {
+    $form.tagIds = selectedTags.map((tag) => tag.id);
+  });
+
+  $effect(() => {
+    const tagIds = selectedTags.map((tag) => tag.id);
+
+    if ($form.audience !== "tags") {
+      counts = {
+        recipientCount: data.recipientCount,
+        pushCount: data.pushCount,
+      };
+      countsLoading = false;
+      return;
+    }
+
+    if (tagIds.length === 0) {
+      counts = { recipientCount: 0, pushCount: 0 };
+      countsLoading = false;
+      return;
+    }
+
+    const request = ++countRequest;
+    countsLoading = true;
+    void getAnnouncementAudience({ tagIds })
+      .then((result) => {
+        if (request === countRequest) counts = result;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (request === countRequest) countsLoading = false;
+      });
   });
 </script>
 
@@ -83,18 +135,63 @@
       {/if}
     </div>
 
-    <div class="flex flex-col gap-1">
-      <Label>{m.news_notify_recipients()}</Label>
-      <p>{m.news_notify_allMembers({ count: data.recipientCount })}</p>
+    <fieldset class="flex flex-col gap-3">
+      <legend class="text-sm leading-none font-medium">
+        {m.news_notify_recipients()}
+      </legend>
+
+      <label class="flex items-center gap-2">
+        <input
+          type="radio"
+          name="audience"
+          value="all"
+          bind:group={$form.audience}
+        />
+        {m.news_notify_allMembers({ count: data.recipientCount })}
+      </label>
+
+      <label class="flex items-center gap-2">
+        <input
+          type="radio"
+          name="audience"
+          value="tags"
+          bind:group={$form.audience}
+        />
+        {m.news_notify_tagSubscribers()}
+      </label>
+
+      {#if $form.audience === "tags"}
+        <div class="flex flex-col gap-2 pl-6">
+          <TagSelector
+            allTags={data.allTags}
+            bind:selectedTags
+            aria-label={m.news_notify_selectTags()}
+          />
+          {#if selectedTags.length === 0}
+            <p class="text-destructive text-sm">
+              {m.news_notify_selectTags()}
+            </p>
+          {/if}
+        </div>
+      {/if}
+
       <p class="text-muted-foreground text-sm">
-        {m.news_notify_pushRecipients({ count: data.pushCount })}
+        {#if countsLoading}
+          {m.news_notify_counting()}
+        {:else if $form.audience === "tags"}
+          {m.news_notify_tagRecipients({ count: counts.recipientCount })}
+          · {m.news_notify_pushRecipients({ count: counts.pushCount })}
+        {:else}
+          {m.news_notify_pushRecipients({ count: counts.pushCount })}
+        {/if}
       </p>
-      {#if data.recipientCount === 0}
+
+      {#if counts.recipientCount === 0}
         <p class="text-destructive text-sm">
           {m.news_notify_noRecipients()}
         </p>
       {/if}
-    </div>
+    </fieldset>
 
     <div class="flex flex-col gap-2">
       <Label>{m.news_notify_preview()}</Label>
@@ -128,7 +225,7 @@
         <AlertDialog.Trigger
           type="button"
           class={buttonVariants({ class: "gap-2" })}
-          disabled={data.recipientCount === 0}
+          disabled={counts.recipientCount === 0 || countsLoading}
         >
           <Megaphone class="size-4" />
           {m.news_notify_send()}
@@ -140,8 +237,8 @@
             </AlertDialog.Title>
             <AlertDialog.Description>
               {m.news_notify_confirmDescription({
-                count: data.recipientCount,
-                pushCount: data.pushCount,
+                count: counts.recipientCount,
+                pushCount: counts.pushCount,
               })}
             </AlertDialog.Description>
           </AlertDialog.Header>
