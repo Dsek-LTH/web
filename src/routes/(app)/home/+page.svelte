@@ -88,7 +88,7 @@
                 {election.committee.name}
               </h5>
               <div class="w-full">
-                <ElectionCountdown expiresAt={election.expiresAt} />
+                <ElectionCountdown expiresAt={election.expiresAt} compact />
               </div>
               <Button href={election.link} class="mt-4"
                 >{m.elections_apply()}</Button
