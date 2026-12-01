@@ -1,7 +1,7 @@
 // Page to upload files to the server and get a link back
 
 import { PUBLIC_BUCKETS_FILES } from "$env/static/public";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import { getFileUrl } from "$lib/files/client";
 import { uploadFile } from "$lib/files/uploadFiles";
 import apiNames from "$lib/utils/apiNames";
@@ -28,8 +28,8 @@ export const load = async ({ locals }) => {
   // access is checked in the fileHandler
   const files = await fileHandler
     .getInBucket(user, PUBLIC_BUCKETS_FILES, MISCELLANEOUS_FILES_PREFIX, true)
-    .catch((err) => {
-      console.error("Error fetching files", err);
+    .catch((fetchError) => {
+      logFileFetchError(fetchError);
       return [];
     });
   return {

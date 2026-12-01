@@ -1,5 +1,5 @@
 import { PUBLIC_BUCKETS_FILES } from "$env/static/public";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import type { FileData } from "$lib/files/fileHandler";
 import type { AuthUser } from "@zenstackhq/runtime";
 
@@ -14,8 +14,8 @@ export const getRequirementProfileFiles = async (
     : REQUIREMENT_PROFILES_PREFIX;
   return fileHandler
     .getInBucket(user, PUBLIC_BUCKETS_FILES, prefix, true)
-    .catch((err) => {
-      console.error("Error fetching requirement profiles", err);
+    .catch((fetchError) => {
+      logFileFetchError(fetchError, "Error fetching requirement profiles");
       return [];
     });
 };

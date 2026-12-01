@@ -1,5 +1,5 @@
 import { PUBLIC_BUCKETS_ALBUMS } from "$env/static/public";
-import fileHandler from "$lib/files/fileHandler";
+import fileHandler, { logFileFetchError } from "$lib/files/fileHandler";
 import type { ExtendedPrisma } from "$lib/server/extendedPrisma";
 import type { AlbumSchema } from "./schema";
 import type { AuthUser } from "@zenstackhq/runtime";
@@ -27,8 +27,8 @@ export const getAlbums = async (
         true,
       )
       .then((files) => files[0]?.thumbnailUrl || "")
-      .catch((err) => {
-        console.error("Error fetching files", err);
+      .catch((fetchError) => {
+        logFileFetchError(fetchError);
         return "";
       });
   }
@@ -42,8 +42,8 @@ export const getAlbums = async (
         true,
       )
       .then((files) => files.length || 0)
-      .catch((err) => {
-        console.error("Error fetching files", err);
+      .catch((fetchError) => {
+        logFileFetchError(fetchError);
         return 0;
       });
   }
