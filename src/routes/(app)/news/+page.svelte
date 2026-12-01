@@ -8,6 +8,7 @@
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import { isAuthorized } from "$lib/utils/authorization";
   import apiNames from "$lib/utils/apiNames";
+  import Megaphone from "@lucide/svelte/icons/megaphone";
   import dayjs from "dayjs";
 
   let { data } = $props();
@@ -35,6 +36,13 @@
   {/if}
   {#if isAuthorized(apiNames.NEWS.CREATE, data.user)}
     <a href="/news/create"><Button>+ {m.news_create()}</Button></a>
+  {/if}
+  {#if isAuthorized(apiNames.NOTIFICATION.SEND, data.user)}
+    <a href="/news/notify">
+      <Button variant="outline"
+        ><Megaphone class="size-4" />{m.news_notify_send()}</Button
+      >
+    </a>
   {/if}
 </div>
 

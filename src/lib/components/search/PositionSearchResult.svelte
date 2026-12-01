@@ -9,6 +9,7 @@
 </script>
 
 <Command.LinkItem
+  value={`position-${data.dsekId}`}
   class="flex flex-row justify-between"
   href={getPositionLink(data.dsekId)}
 >
