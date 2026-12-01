@@ -26,7 +26,7 @@
 
 <SetPageTitle title={m.ticketRelease_list_title()} />
 
-<div class="layout-container px-4 py-8">
+<div class="layout-container">
   <div class="mb-6 flex items-center justify-between gap-4">
     <div class="flex items-center gap-3">
       <div class="bg-lila-background/15 rounded-full p-2">

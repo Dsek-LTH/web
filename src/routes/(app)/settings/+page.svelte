@@ -74,6 +74,7 @@
     BOOKING_REQUEST: m.setting_booking_request,
     PING: m.setting_ping,
     PURCHASES: m.setting_purchases,
+    ANNOUNCEMENT: m.setting_announcement,
   } as const;
 
   const getNotificationText = (text: NotificationSettingType) => {
