@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 rm -rf pkg
+cargo update
 wasm-pack build --target web --release --out-dir pkg
 
 mkdir -p ../../src/lib/actic/governing/diff/generated
