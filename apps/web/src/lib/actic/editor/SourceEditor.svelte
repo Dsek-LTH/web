@@ -49,6 +49,7 @@
   import {
     typst_lezer,
     typstCompletionSource,
+    typstTags,
   } from "codemirror-lang-typst/lezer";
   import Braces from "@lucide/svelte/icons/braces";
   import Download from "@lucide/svelte/icons/download";
@@ -139,6 +140,8 @@
     { tag: tags.string, color: "#5f7f55" },
     { tag: tags.number, color: "#4f7d87" },
     { tag: tags.constant(tags.variableName), color: "#7d68a3" },
+    { tag: tags.variableName, color: "#557491" },
+    { tag: typstTags.parameterName, color: "#8f6f2f" },
     {
       tag: [tags.comment, tags.blockComment],
       color: "#a3a1a8",
@@ -161,6 +164,8 @@
     { tag: tags.string, color: "#9ab88f" },
     { tag: tags.number, color: "#8fb5be" },
     { tag: tags.constant(tags.variableName), color: "#a997c7" },
+    { tag: tags.variableName, color: "#93aecb" },
+    { tag: typstTags.parameterName, color: "#bda05c" },
     {
       tag: [tags.comment, tags.blockComment],
       color: "#7c7a82",
