@@ -8,7 +8,8 @@
 
   dayjs.extend(duration);
 
-  let { expiresAt }: { expiresAt: Date } = $props();
+  let { expiresAt, compact = false }: { expiresAt: Date; compact?: boolean } =
+    $props();
 
   let now = $state(Date.now());
   onMount(() => {
@@ -52,22 +53,31 @@
     const count = Math.floor(amount);
     return (count === 1 ? one : many)({ count });
   });
+  const closesAtLabel = $derived(
+    m.elections_closesAt({
+      date: closesAt.format("YYYY-MM-DD"),
+      time: closesAt.format("HH:mm"),
+    }),
+  );
 </script>
 
 <div>
-  <p
-    class="text-center text-[13px] leading-none tracking-tight whitespace-nowrap"
-  >
-    {m.elections_close()}
-    {m.elections_closesAt({
-      date: closesAt.format("YYYY-MM-DD"),
-      time: closesAt.format("HH:mm"),
-    })}
-  </p>
+  {#if compact}
+    <p class="text-center text-[13px] leading-tight">
+      {m.elections_close()}<br />{closesAtLabel}
+    </p>
+  {:else}
+    <p
+      class="text-center text-[13px] leading-none tracking-tight whitespace-nowrap"
+    >
+      {m.elections_close()}
+      {closesAtLabel}
+    </p>
+  {/if}
   <div class="mt-2 flex items-center gap-2">
     <Progress
       value={percent}
-      class="bg-border [&_[data-slot=progress-indicator]]:bg-primary h-1.5 flex-1 [&_[data-slot=progress-indicator]]:rounded-full {closingSoon
+      class="bg-border [&_[data-slot=progress-indicator]]:bg-primary h-1.5 flex-1 [&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-indicator]]:transition-transform [&_[data-slot=progress-indicator]]:duration-1000 [&_[data-slot=progress-indicator]]:ease-linear {closingSoon
         ? 'election-countdown-soon'
         : ''}"
     />
