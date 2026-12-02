@@ -274,6 +274,11 @@ export const handleError: HandleServerError = ({
   status,
   message,
 }) => {
+  // Client errors are logged by requestLogHandle along with every other request.
+  if (status < 500) {
+    return { message };
+  }
+
   // Only the path is logged, since the query string can hold tokens or personal data.
   const request = {
     method: event.request.method,
@@ -281,10 +286,7 @@ export const handleError: HandleServerError = ({
     route: event.route.id ?? "unmatched",
   };
 
-  if (status < 500) {
-    // Client error.
-    logger.warn({ ...request, status }, message);
-  } else if (error instanceof PrismaClientValidationError) {
+  if (error instanceof PrismaClientValidationError) {
     logger.error(request, "Prisma validation error");
   } else {
     logger.error({ ...request, error }, "Unexpected error");
