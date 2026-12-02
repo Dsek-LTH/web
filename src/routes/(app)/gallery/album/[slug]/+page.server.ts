@@ -1,5 +1,5 @@
 import { PUBLIC_BUCKETS_ALBUMS } from "$env/static/public";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import type { FileData } from "$lib/files/fileHandler";
 import type { AlbumSchema } from "../../schema";
 import type { PageServerLoad } from "./$types";
@@ -37,8 +37,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
         "public/" + album.id + "/album",
         true,
       )
-      .catch((err) => {
-        console.error("Error fetching files", err);
+      .catch((fetchError) => {
+        logFileFetchError(fetchError);
         return [];
       });
     cover = await fileHandler
@@ -49,8 +49,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
         true,
       )
       .then((files) => files[0] ?? null)
-      .catch((err) => {
-        console.error("Error fetching cover file", err);
+      .catch((fetchError) => {
+        logFileFetchError(fetchError, "Error fetching cover file");
         return null;
       });
   }

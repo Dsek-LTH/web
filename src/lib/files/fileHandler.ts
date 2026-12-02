@@ -4,7 +4,8 @@ import { isReservedGroupName } from "$lib/files/documentGroups";
 import minio, { CopyConditions } from "$lib/files/minio";
 import apiNames from "$lib/utils/apiNames";
 import { authorize } from "$lib/utils/authorization";
-import { error } from "@sveltejs/kit";
+import { logger } from "$lib/server/logger";
+import { error, isHttpError } from "@sveltejs/kit";
 import type { AuthUser } from "@zenstackhq/runtime";
 import path from "path";
 
@@ -374,3 +375,16 @@ const fileHandler = {
   rename: renameObject,
 };
 export default fileHandler;
+
+// Logs why fetching files failed.
+// A 403 isn't logged, since pages fetch files whether or not the visitor may see them,
+// and simply show none when they may not.
+export function logFileFetchError(
+  fetchError: unknown,
+  message = "Error fetching files",
+) {
+  if (isHttpError(fetchError, 403)) {
+    return;
+  }
+  logger.error({ error: fetchError }, message);
+}

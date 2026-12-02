@@ -1,7 +1,7 @@
 import { PUBLIC_BUCKETS_DOCUMENTS } from "$env/static/public";
 import { env } from "$env/dynamic/private";
 import { BASIC_EVENT_FILTER } from "$lib/events/events";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import { BASIC_ARTICLE_FILTER } from "$lib/news/articles";
 import { error } from "@sveltejs/kit";
 // eslint-disable-next-line no-restricted-imports -- problem with lib and api, feels unnecessary to create a bunch of helper files just to structure this one thing
@@ -28,8 +28,8 @@ export const loadHomeData = async ({
   const year = now.getFullYear();
   const files = await fileHandler
     .getInBucket(user, PUBLIC_BUCKETS_DOCUMENTS, "public/" + year + "/", true)
-    .catch((err) => {
-      console.error("Error fetching files", err);
+    .catch((fetchError) => {
+      logFileFetchError(fetchError);
       return [];
     });
 

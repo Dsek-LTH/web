@@ -1,1 +1,4 @@
-export { default as fileHandler } from "$lib/files/fileHandler";
+export {
+  default as fileHandler,
+  logFileFetchError,
+} from "$lib/files/fileHandler";

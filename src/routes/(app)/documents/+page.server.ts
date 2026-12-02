@@ -3,7 +3,7 @@ import {
   PUBLIC_BUCKETS_FILES,
 } from "$env/static/public";
 import type { AuthUser } from "@zenstackhq/runtime";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import type { FileData } from "$lib/files/fileHandler";
 import {
   isReservedGroupName,
@@ -66,8 +66,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       "public/" + year + "/" + (prefixByType[type] ?? ""),
       true,
     )
-    .catch((err) => {
-      console.error("Error fetching files", err);
+    .catch((fetchError) => {
+      logFileFetchError(fetchError);
       loadError = true;
       return [];
     });
@@ -94,8 +94,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     case dt.SRDMeeting: {
       const srdFiles: FileData[] = await fileHandler
         .getInBucket(user, PUBLIC_BUCKETS_FILES, "public/srd/" + year, true)
-        .catch((err) => {
-          console.error("Error fetching files", err);
+        .catch((fetchError) => {
+          logFileFetchError(fetchError);
           loadError = true;
           return [];
         });

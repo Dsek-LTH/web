@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { env } from "$env/dynamic/private";
+import { logger } from "$lib/server/logger";
 
 const PRISMA_LOG_LEVELS = ["silent", "writes", "all"] as const;
 type PRISMA_LOG_LEVEL = (typeof PRISMA_LOG_LEVELS)[number];
@@ -90,10 +91,6 @@ function summarizeArguments(args: unknown): string {
   return descriptions.join(" ");
 }
 
-function describeCaller(studentId?: string): string {
-  return studentId ?? "anonymous";
-}
-
 const logLevel = getPrismaLogLevel();
 
 export default (studentId?: string) =>
@@ -110,11 +107,15 @@ export default (studentId?: string) =>
           return query(args);
         }
 
-        const summary = summarizeArguments(args);
-        console.log(
-          `${describeCaller(studentId)} called ${model}.${operation}${
-            summary ? ` ${summary}` : ""
-          }`,
+        logger.info(
+          {
+            // Left out for anonymous visitors.
+            studentId,
+            model,
+            operation,
+            arguments: summarizeArguments(args) || undefined,
+          },
+          "database operation",
         );
 
         return query(args);
