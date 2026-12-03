@@ -1322,6 +1322,7 @@
   "news_notify_optional": "optional",
   "news_notify_link": "Link",
   "news_notify_linkPlaceholder": "/news/... or https://...",
+  "news_notify_invalidLink": "The link must be an internal path or an http(s) link",
   "news_notify_recipients": "Recipients",
   "news_notify_allMembers": "All members ({count})",
   "news_notify_tagSubscribers": "Tag subscribers",

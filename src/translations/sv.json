@@ -1322,6 +1322,7 @@
   "news_notify_optional": "valfritt",
   "news_notify_link": "Länk",
   "news_notify_linkPlaceholder": "/news/... eller https://...",
+  "news_notify_invalidLink": "Länken måste vara en intern sökväg eller en http(s)-länk",
   "news_notify_recipients": "Mottagare",
   "news_notify_allMembers": "Alla medlemmar ({count})",
   "news_notify_tagSubscribers": "Prenumeranter på taggar",

@@ -27,8 +27,8 @@
     locked = false,
     first = false,
     last = false,
-    onmove,
-    ondelete,
+    onMove,
+    onDelete,
     class: klass,
   }: {
     section: InfoSection;
@@ -36,8 +36,8 @@
     locked?: boolean;
     first?: boolean;
     last?: boolean;
-    onmove: (delta: -1 | 1) => void;
-    ondelete: () => void;
+    onMove: (delta: -1 | 1) => void;
+    onDelete: () => void;
     class?: string;
   } = $props();
 
@@ -71,7 +71,7 @@
       size="icon-sm"
       aria-label={m.info_edit_move_up()}
       disabled={first}
-      onclick={() => onmove(-1)}
+      onclick={() => onMove(-1)}
     >
       <ChevronUp />
     </Button>
@@ -80,7 +80,7 @@
       size="icon-sm"
       aria-label={m.info_edit_move_down()}
       disabled={last}
-      onclick={() => onmove(1)}
+      onclick={() => onMove(1)}
     >
       <ChevronDown />
     </Button>
@@ -110,7 +110,7 @@
           <AlertDialog.Action
             onclick={() => {
               deleteOpen = false;
-              ondelete();
+              onDelete();
             }}>{m.info_edit_delete_confirm()}</AlertDialog.Action
           >
         </AlertDialog.Footer>

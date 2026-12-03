@@ -645,6 +645,7 @@ words = [
     'inventarie', # TODO: Should this be "inventarium"?
     'issue', # 'Issue' as in 'GitHub issue' is well established terminology.
     'jättestängd',
+    'mappuppladdning',
     'lan',
     'länkförkortare',
     'mejlalias',
@@ -654,6 +655,7 @@ words = [
     'mötesår',
     'notisinställningar',
     'notistext',
+    'sidinställningar',
     'nyhetstaggar',
     'onajs',
     'phadderval',
@@ -673,6 +675,7 @@ words = [
     'spärrningsregler',
     'startsideskort',
     'taggnamn',
+    'taggprenumeranter',
     'tombolabodar',
     'trivselråd',
     'trivselrådet',
@@ -1013,11 +1016,14 @@ paths = [
     'src/lib/actic/editor/typst-commands.test.ts',
     'src/lib/actic/governing/governing.test.ts',
     'src/lib/actic/write/ghost-texts.svelte.test.ts',
+    'src/lib/info/permissions.test.ts',
+    'src/lib/info/schema.test.ts',
     'src/lib/files/client.test.ts',
     'src/lib/files/utils.test.ts',
     'src/lib/news/preview.test.ts',
     'src/lib/news/server/webhooks.test.ts',
     'src/lib/server/styrdokument.test.ts',
+    'src/lib/utils/notifications/index.test.ts',
     'src/lib/utils/slugify.test.ts',
     'src/routes/(app)/actic/diff/[[]slug[]]/editor.test.ts',
     'src/routes/(app)/actic/landing-groups.test.ts',
@@ -1025,7 +1031,9 @@ paths = [
     'src/routes/(app)/documents/delete.test.ts',
     'src/routes/(app)/documents/edit.test.ts',
     'src/routes/(app)/documents/grouping.test.ts',
+    'src/routes/(app)/documents/upload/bulkUpload.test.ts',
     'src/routes/(app)/documents/upload/uploadFiles.test.ts',
+    'src/routes/(app)/news/notify/schema.test.ts',
 ]
 # We just ignore all string, kind of a cop-out but this data is not important.
 extra_ignore_patterns = [
@@ -1200,6 +1208,20 @@ extra_words = [
 [[overrides]]
 paths = [ 'src/routes/(app)/documents/upload/helpers.ts' ]
 extra_ignore_patterns = [ 'public/kravprofiler/' ] # MinIO path
+
+[[overrides]]
+paths = [ 'src/routes/(app)/documents/upload/bulkUpload.ts' ]
+# Metadata files created by operating systems and version control.
+extra_words = [
+    'apdisk',
+    'appledouble',
+    'ehthumbs',
+    'fseventsd',
+    'gitattributes',
+    'lsoverride',
+    'temporaryitems',
+    'volumeicon',
+]
 
 [[overrides]]
 paths = [ 'src/routes/(app)/members/[[]studentId[]]/+page.svelte' ]
