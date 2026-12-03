@@ -2784,6 +2784,7 @@ export interface components {
     ArticleSearchAuthor: {
       firstName?: string;
       lastName?: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description Profile picture URL. */
       picturePath?: string;
@@ -3685,6 +3686,7 @@ export interface components {
       /** @description Preferred UI language. */
       language?: components["schemas"]["Language"];
       lastName?: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description Public URL of the profile picture. */
       picturePath?: string;
@@ -3775,6 +3777,7 @@ export interface components {
       /** @description Member id (UUID). */
       id: string;
       lastName?: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description Public URL of the profile picture. */
       picturePath?: string;
@@ -3850,6 +3853,7 @@ export interface components {
       lastName?: string;
       /** @description Every mandate the member has held, each with its position and committee. Only on GET /members/{studentId}. */
       mandates?: components["schemas"]["Mandate"][];
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description The phadder group the member was a nolla in, in any season. Only on GET /members/{studentId}. */
       nollaIn?: components["schemas"]["MemberNollaGroup"];
@@ -3874,6 +3878,7 @@ export interface components {
       /** @description Meilisearch id: the member id, base64 without +/=. */
       id: string;
       lastName?: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description Profile picture URL. */
       picturePath?: string;
@@ -4209,6 +4214,7 @@ export interface components {
       graduationYear?: number;
       language?: components["schemas"]["Language"];
       lastName: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
     };
     PushTokenInput: {
@@ -4550,6 +4556,7 @@ export interface components {
       /** @description Whether studentId belongs to a member; the name fields are empty when it doesn't. */
       isMember: boolean;
       lastName?: string;
+      /** @description Only for signed-in members. */
       nickname?: string;
       /** @description Profile picture URL. */
       picturePath?: string;

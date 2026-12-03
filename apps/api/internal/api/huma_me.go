@@ -31,7 +31,7 @@ type MeMember struct {
 	ID             string             `json:"id"`
 	StudentID      string             `json:"studentId"`
 	FirstName      *string            `json:"firstName,omitempty"`
-	Nickname       *string            `json:"nickname,omitempty"`
+	Nickname       *string            `json:"nickname,omitempty"       doc:"Only for signed-in members."`
 	LastName       *string            `json:"lastName,omitempty"`
 	Email          *string            `json:"email,omitempty"`
 	PicturePath    *string            `json:"picturePath,omitempty"    doc:"Public URL of the profile picture."`

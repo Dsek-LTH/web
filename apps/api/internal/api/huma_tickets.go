@@ -116,7 +116,7 @@ type TicketRosterEntry struct {
 	StudentID      string    `json:"studentId"`
 	FirstName      *string   `json:"firstName,omitempty"`
 	LastName       *string   `json:"lastName,omitempty"`
-	Nickname       *string   `json:"nickname,omitempty"`
+	Nickname       *string   `json:"nickname,omitempty"       doc:"Only for signed-in members."`
 	PicturePath    *string   `json:"picturePath,omitempty"    doc:"Profile picture URL."`
 	FoodPreference *string   `json:"foodPreference,omitempty" doc:"Free text, e.g. allergies."`
 	RequestedAt    time.Time `json:"requestedAt"`

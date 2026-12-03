@@ -43,7 +43,7 @@ type Member struct {
 	StudentID   *string `json:"studentId,omitempty"   doc:"LU student id, e.g. ab1234cd-s. The key member routes use."`
 	FirstName   *string `json:"firstName,omitempty"`
 	LastName    *string `json:"lastName,omitempty"`
-	Nickname    *string `json:"nickname,omitempty"`
+	Nickname    *string `json:"nickname,omitempty"    doc:"Only for signed-in members."`
 	PicturePath *string `json:"picturePath,omitempty" doc:"Public URL of the profile picture."`
 	// ClassYear/ClassProgramme are only populated where a consumer needs
 	// them (e.g. a position's mandate-holder list, for study-year

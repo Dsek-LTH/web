@@ -50,10 +50,12 @@ var apiTags = []*huma.Tag{
 }
 
 // newHumaAPI builds the huma API every operation is registered on. It
-// differs from huma.DefaultConfig in three ways:
+// differs from huma.DefaultConfig in four ways:
 //   - no `$schema` field in response bodies (DefaultConfig's link transformer);
 //   - arrays are never null: their schemas aren't nullable, and
 //     nonNilSlices turns every nil slice in a response into an empty one;
+//   - nicknames are only for signed-in members: hideNicknames drops them
+//     from every response to anyone else (nicknames.go);
 //   - the tag list above, for /docs.
 func newHumaAPI(mux *http.ServeMux) huma.API {
 	huma.DefaultArrayNullable = false
@@ -62,7 +64,7 @@ func newHumaAPI(mux *http.ServeMux) huma.API {
 		"as a raw Swedish/English pair and as one field resolved from Accept-Language."
 	config.CreateHooks = nil
 	config.Tags = apiTags
-	config.Transformers = append(config.Transformers, nonNilSlices)
+	config.Transformers = append(config.Transformers, nonNilSlices, hideNicknames)
 	api := humago.New(mux, config)
 	// The request log reports the route pattern (/articles/{slug}), not the
 	// path, so lines group by operation.

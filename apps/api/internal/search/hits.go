@@ -19,7 +19,7 @@ type MemberSearchDocument struct {
 	FullName       string  `json:"fullName"                 doc:"First and last name."`
 	FirstName      *string `json:"firstName,omitempty"`
 	LastName       *string `json:"lastName,omitempty"`
-	Nickname       *string `json:"nickname,omitempty"`
+	Nickname       *string `json:"nickname,omitempty"       doc:"Only for signed-in members."`
 	StudentID      *string `json:"studentId,omitempty"`
 	PicturePath    *string `json:"picturePath,omitempty"    doc:"Profile picture URL."`
 	ClassYear      *int32  `json:"classYear,omitempty"      doc:"Year the member started."`
@@ -45,7 +45,7 @@ type EventSearchDocument struct {
 type ArticleSearchAuthor struct {
 	FirstName   *string `json:"firstName,omitempty"`
 	LastName    *string `json:"lastName,omitempty"`
-	Nickname    *string `json:"nickname,omitempty"`
+	Nickname    *string `json:"nickname,omitempty"    doc:"Only for signed-in members."`
 	PicturePath *string `json:"picturePath,omitempty" doc:"Profile picture URL."`
 }
 

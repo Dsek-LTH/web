@@ -18,7 +18,7 @@ type MemberProfile struct {
 	ID              string             `json:"id"`
 	StudentID       *string            `json:"studentId,omitempty"`
 	FirstName       *string            `json:"firstName,omitempty"`
-	Nickname        *string            `json:"nickname,omitempty"`
+	Nickname        *string            `json:"nickname,omitempty"        doc:"Only for signed-in members."`
 	LastName        *string            `json:"lastName,omitempty"`
 	PicturePath     *string            `json:"picturePath,omitempty"     doc:"Public URL of the profile picture."`
 	ClassProgramme  *string            `json:"classProgramme,omitempty"  doc:"Programme code, e.g. D or C."`
@@ -48,7 +48,7 @@ type MemberNollaGroup struct {
 type ProfileInput struct {
 	FirstName      string             `json:"firstName"`
 	LastName       string             `json:"lastName"`
-	Nickname       *string            `json:"nickname,omitempty"`
+	Nickname       *string            `json:"nickname,omitempty"       doc:"Only for signed-in members."`
 	ClassProgramme *string            `json:"classProgramme,omitempty"`
 	ClassYear      *int32             `json:"classYear,omitempty"`
 	GraduationYear *int32             `json:"graduationYear,omitempty"`
