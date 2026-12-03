@@ -41,12 +41,14 @@ func TestMemberAccess(t *testing.T) {
 	}
 
 	// Reads are for signed-in members.
-	for _, p := range []string{"/members", path, "/medals", "/medals.csv"} {
+	for _, p := range []string{"/members", path, "/medals"} {
 		e.check(t, []accessCase{
 			{anonymous, http.MethodGet, p, nil, denied},
 			{e.as(1), http.MethodGet, p, nil, ok},
 		})
 	}
+	// The medal CSV is for whoever reports medals.
+	e.check(t, e.gate(http.MethodGet, "/medals.csv", nil, ok, apinames.MedalsManage))
 
 	// Email, birth date and food preference only for the member themselves
 	// or with the policy that reveals them. The writes above left a food

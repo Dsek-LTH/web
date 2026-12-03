@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/dsek-lth/web/apps/api/internal/apinames"
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 	"github.com/dsek-lth/web/apps/api/internal/auth"
 	"github.com/dsek-lth/web/apps/api/internal/db"
@@ -145,6 +146,18 @@ func (s *Service) MemberMedals(
 	}
 
 	return out, nil
+}
+
+// ExportMedalRecipients is MedalRecipients for the CSV export, which
+// needs medals:manage.
+func (s *Service) ExportMedalRecipients(
+	ctx context.Context,
+	after semesters.Semester,
+) ([]MedalRecipients, error) {
+	if err := auth.Require(ctx, apinames.MedalsManage); err != nil {
+		return nil, err
+	}
+	return s.MedalRecipients(ctx, after)
 }
 
 // MedalRecipients mirrors medalRecipients: for a given semester, every

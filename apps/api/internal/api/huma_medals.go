@@ -50,7 +50,7 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		Summary:     "List medal recipients",
 		Description: "Who earned which medal after the given semester, from VT 1982 to the current one. Signed-in members only.",
 	}, func(ctx context.Context, input *semesterInput) (*struct{ Body []medals.MedalRecipients }, error) {
-		recipients, err := medalRecipients(ctx, svc, input.Semester)
+		recipients, err := medalRecipients(ctx, svc.MedalRecipients, input.Semester)
 		if err != nil {
 			return nil, err
 		}
@@ -64,10 +64,10 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		Path:        "/medals.csv",
 		Tags:        tags,
 		Summary:     "Medal recipients as CSV",
-		Description: "The same list as GET /medals, one row per member and medal: Namn,StilID,Medalj.",
+		Description: "The same list as GET /medals, one row per member and medal: Namn,StilID,Medalj. Needs medals:manage.",
 		Responses:   rawResponses("text/csv", "A CSV file."),
 	}, func(ctx context.Context, input *semesterInput) (*rawOutput, error) {
-		recipients, err := medalRecipients(ctx, svc, input.Semester)
+		recipients, err := medalRecipients(ctx, svc.ExportMedalRecipients, input.Semester)
 		if err != nil {
 			return nil, err
 		}
@@ -94,14 +94,14 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 
 func medalRecipients(
 	ctx context.Context,
-	svc *medals.Service,
+	list func(context.Context, semesters.Semester) ([]medals.MedalRecipients, error),
 	rawSemester string,
 ) ([]medals.MedalRecipients, error) {
 	semester, err := parseSemesterParam(rawSemester)
 	if err != nil {
 		return nil, huma.Error422UnprocessableEntity(err.Error())
 	}
-	recipients, err := svc.MedalRecipients(ctx, semester)
+	recipients, err := list(ctx, semester)
 	if err != nil {
 		return nil, humaServiceError(err)
 	}

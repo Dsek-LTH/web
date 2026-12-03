@@ -1429,7 +1429,7 @@ export interface paths {
     };
     /**
      * Medal recipients as CSV
-     * @description The same list as GET /medals, one row per member and medal: Namn,StilID,Medalj.
+     * @description The same list as GET /medals, one row per member and medal: Namn,StilID,Medalj. Needs medals:manage.
      */
     get: operations["get-medal-recipients-csv"];
     put?: never;

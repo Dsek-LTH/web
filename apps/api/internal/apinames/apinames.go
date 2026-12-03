@@ -45,6 +45,10 @@ const (
 
 	CommitteeUpdate = "core:committee:update"
 
+	// MedalsManage gates the medal recipients CSV (GET /medals.csv), which
+	// is for whoever reports medals; the list itself is for every member.
+	MedalsManage = "medals:manage"
+
 	PositionUpdate = "core:position:update"
 
 	MandateCreate = "core:mandate:create"
@@ -224,6 +228,7 @@ func All() []string {
 		MemberUser,
 		MemberSeeStaben,
 		CommitteeUpdate,
+		MedalsManage,
 		PositionUpdate,
 		MandateCreate,
 		MandateUpdate,

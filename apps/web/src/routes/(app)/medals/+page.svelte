@@ -11,6 +11,8 @@
   import * as m from "$paraglide/messages.js";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import Download from "@lucide/svelte/icons/download";
+  import apiNames from "$lib/utils/apiNames";
   import { page } from "$app/state";
   import {
     semesterTerm,
@@ -23,6 +25,10 @@
   let semester = $derived(data.semester);
   let canGoPrevious = $derived(semester > data.minSemester);
   let canGoNext = $derived(semester < data.maxSemester);
+  // Go's GET /medals.csv needs medals:manage.
+  let canDownload = $derived(
+    !!page.data.user?.policies.includes(apiNames.MEDALS.MANAGE),
+  );
 
   const semesterToString = (s: Semester) =>
     `${semesterTerm(s)} ${semesterYear(s)}`;
@@ -40,6 +46,18 @@
   <div class="mb-6 flex items-center justify-between">
     <h1 class="text-3xl font-bold">{m.medals_pageTitle()}</h1>
     <div class="flex items-center gap-2">
+      {#if canDownload}
+        <Button
+          variant="outline"
+          href="/medals/download-csv?semester={encodeURIComponent(
+            semesterToString(semester),
+          )}"
+          class="mr-2 flex items-center gap-2"
+        >
+          <Download class="h-4 w-4" />
+          {m.medals_downloadCsv()}
+        </Button>
+      {/if}
       {#if canGoPrevious}
         <Button
           variant="outline"
