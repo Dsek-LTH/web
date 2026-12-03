@@ -29,7 +29,7 @@
   const title = $derived(data.document?.title ?? data.slug);
 
   // In-app navigation never fires beforeunload, so the dirty check needs
-  // this twin guard (runs during component initialisation, as required).
+  // this twin guard (runs during component initialization, as required).
   // Reload-style navigations (back button via data-sveltekit-reload, the
   // native dialog covers those) are left to the browser.
   beforeNavigate((navigation) => {
@@ -93,7 +93,7 @@
     {/if}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {#snippet pageActions(cmView: EditorView | undefined)}
-        <!-- Marker buttons stay visible in autodiff mode but greyed out:
+        <!-- Marker buttons stay visible in autodiff mode but grayed out:
              markers belong to manual diffing (they'd disable autodiff). -->
         <ToolbarButton
           label={m.actic_diff_marker_added()}

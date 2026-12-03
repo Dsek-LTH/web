@@ -442,10 +442,10 @@
 
     {#if previewCounts.governingDocuments > 0}
       <Command.Group heading={m.search_governing_documents()}>
-        {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result (`govdoc-${result.data.url}`)}
+        {#each groupedResults.governingDocuments.slice(0, previewCounts.governingDocuments) as result (`governing-document-${result.data.url}`)}
           <DocumentSearchResult
             data={result.data}
-            value={`govdoc-${result.data.url}`}
+            value={`governing-document-${result.data.url}`}
           />
         {/each}
         {@render loadMoreRow("governingDocuments")}
@@ -454,10 +454,10 @@
 
     {#if previewCounts.meetingDocuments > 0}
       <Command.Group heading={m.search_meeting_documents()}>
-        {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result (`meetdoc-${result.data.url}`)}
+        {#each groupedResults.meetingDocuments.slice(0, previewCounts.meetingDocuments) as result (`meeting-document-${result.data.url}`)}
           <DocumentSearchResult
             data={result.data}
-            value={`meetdoc-${result.data.url}`}
+            value={`meeting-document-${result.data.url}`}
           />
         {/each}
         {@render loadMoreRow("meetingDocuments")}

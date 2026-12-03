@@ -12,13 +12,13 @@
     settings = $bindable(),
     slug,
     canDelete = false,
-    ondelete,
+    onDelete,
   }: {
     open?: boolean;
     settings: PageSettings;
     slug: string;
     canDelete?: boolean;
-    ondelete: () => void;
+    onDelete: () => void;
   } = $props();
 
   let deleteOpen = $state(false);
@@ -73,7 +73,7 @@
       <AlertDialog.Action
         onclick={() => {
           deleteOpen = false;
-          ondelete();
+          onDelete();
         }}>{m.info_edit_delete_confirm()}</AlertDialog.Action
       >
     </AlertDialog.Footer>

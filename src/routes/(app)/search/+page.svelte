@@ -219,10 +219,10 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.governingDocuments as result (`govdoc-${(result.data as { url: string }).url}`)}
+                  {#each grouped.governingDocuments as result (`governing-document-${(result.data as { url: string }).url}`)}
                     <DocumentSearchResult
                       data={result.data as never}
-                      value={`govdoc-${(result.data as { url: string }).url}`}
+                      value={`governing-document-${(result.data as { url: string }).url}`}
                     />
                   {/each}
                 </CardContent>
@@ -235,10 +235,10 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.meetingDocuments as result (`meetdoc-${(result.data as { url: string }).url}`)}
+                  {#each grouped.meetingDocuments as result (`meeting-document-${(result.data as { url: string }).url}`)}
                     <DocumentSearchResult
                       data={result.data as never}
-                      value={`meetdoc-${(result.data as { url: string }).url}`}
+                      value={`meeting-document-${(result.data as { url: string }).url}`}
                     />
                   {/each}
                 </CardContent>

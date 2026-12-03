@@ -1,5 +1,5 @@
 /**
- * The sticky offset shared by the Actic toolbars: the site header's bottom
+ * The sticky offset shared by the ActiC toolbars: the site header's bottom
  * edge — unless the only `<header>` is a bottom nav (phones), where pinning
  * "under" it would throw the bar off-screen, and a missing header too, in
  * which case the bar pins to the viewport top.

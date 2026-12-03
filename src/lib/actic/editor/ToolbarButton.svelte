@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The Actic toolbars' shared icon button: a tooltip that keeps working
+   * The ActiC toolbars' shared icon button: a tooltip that keeps working
    * while the button is disabled (via `Hint` — the trigger rides a wrapper
    * span, since a disabled button never receives hover), with an optional
    * description line, kbd shortcut chips and the wrap toggle's underline.

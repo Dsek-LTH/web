@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SUBSCRIPTION_SETTINGS,
-  NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS,
+  N0LLA_DEFAULT_SUBSCRIPTION_SETTINGS,
   NotificationSettingType,
   NotificationType,
   SHOULD_MERGE_NOTIFICATIONS,
@@ -24,7 +24,7 @@ describe("announcement notifications", () => {
   it("are enabled with push for new members", () => {
     for (const defaults of [
       DEFAULT_SUBSCRIPTION_SETTINGS,
-      NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS,
+      N0LLA_DEFAULT_SUBSCRIPTION_SETTINGS,
     ]) {
       expect(defaults).toContainEqual({
         type: NotificationSettingType.ANNOUNCEMENT,

@@ -33,8 +33,8 @@
     toggleItalic,
     toggleNumbered,
     toggleStrike,
-  } from "./typst-commands";
-  import { insertText } from "$lib/components/textareacommands";
+  } from "./typstCommands";
+  import { insertText } from "$lib/components/textAreaCommands";
   import ToolbarButton from "./ToolbarButton.svelte";
   import EditorToolbar from "./EditorToolbar.svelte";
   import { onMount } from "svelte";
@@ -114,7 +114,7 @@
         refresh();
         return;
       }
-      // Plain newline; fall through to the textarea's default behaviour.
+      // Plain newline; fall through to the text area's default behaviour.
       return;
     }
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -146,7 +146,7 @@
 
 <div class="border-border flex w-full flex-col overflow-clip rounded-lg border">
   <!-- Toolbar and textarea share a wrapper: the toolbar's sticky range ends
-       at the textarea's end, so it stops above the bottom bar instead of
+       at the text area's end, so it stops above the bottom bar instead of
        sliding over it. The card clips, so the bars need no corner rounding
        of their own (square while stuck, rounded at rest). -->
   <div class="flex w-full flex-col">
@@ -160,14 +160,14 @@
           <Heading class="size-4" />
         </ToolbarButton>
         <ToolbarButton
-          label={m.editor_ulist()}
+          label={m.editor_unordered_list()}
           active={active.bullet}
           onclick={() => run(toggleBullet)}
         >
           <List class="size-4" />
         </ToolbarButton>
         <ToolbarButton
-          label={m.editor_olist()}
+          label={m.editor_ordered_list()}
           active={active.numbered}
           onclick={() => run(toggleNumbered)}
         >
@@ -201,7 +201,7 @@
           <Strikethrough class="size-4" />
         </ToolbarButton>
         <ToolbarButton
-          label={m.editor_inlinecode()}
+          label={m.editor_inline_code()}
           shortcut="Mod-E"
           active={active.code}
           onclick={() => run(toggleInlineCode)}
@@ -209,7 +209,7 @@
           <Code class="size-4" />
         </ToolbarButton>
         <ToolbarButton
-          label={m.editor_codeblock()}
+          label={m.editor_code_block()}
           onclick={() => run(toggleCodeBlock)}
         >
           <SquareCode class="size-4" />

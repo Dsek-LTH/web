@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { listContinuation } from "./typst-commands";
+import { listContinuation } from "./typstCommands";
 
 test("Enter continues -/+ list items with the same marker", () => {
   expect(listContinuation("- äta")).toBe("\n- ");
