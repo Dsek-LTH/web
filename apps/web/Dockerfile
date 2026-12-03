@@ -10,7 +10,6 @@ ENV PATH="${PNPM_HOME}:${PATH}"
 RUN npm install --global pnpm@12.16.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches ./patches
 
 FROM pnpm AS dependencies
 
