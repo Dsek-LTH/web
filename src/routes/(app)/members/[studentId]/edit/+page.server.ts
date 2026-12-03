@@ -90,7 +90,6 @@ const updateSchema = memberSchema
     lastName: true,
     nickname: true,
     birthDate: true,
-    foodPreference: true,
     classProgramme: true,
     classYear: true,
     graduationYear: true,

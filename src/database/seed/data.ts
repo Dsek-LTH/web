@@ -178,10 +178,6 @@ export const models: SeedClientOptions["models"] = {
           ? new Date(year, today.getMonth(), today.getDate())
           : faker.date.birthdate({ min: 18, max: 30, mode: "age" });
       },
-      foodPreference: () =>
-        faker.helpers.maybe(() =>
-          faker.helpers.arrayElement(["Vegetarian", "Vegan"]),
-        ) ?? null,
       visible: true,
       stripeCustomerId: null,
       nollningGroupId: null,

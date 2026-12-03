@@ -173,7 +173,6 @@ const updateSchema = memberSchema
     lastName: true,
     nickname: true,
     birthDate: true,
-    foodPreference: true,
     classProgramme: true,
     classYear: true,
     graduationYear: true,
@@ -291,25 +290,6 @@ export const actions: Actions = {
     });
     return message(form, {
       message: m.members_pictureRemoved(),
-      type: "success",
-    });
-  },
-  updateFoodPreference: async ({ params, locals, request }) => {
-    const { prisma } = locals;
-    const form = await superValidate(
-      request,
-      zod4(z.object({ foodPreference: z.string() })),
-    );
-    if (!form.valid) return fail(400, { form });
-    const { studentId } = params;
-    await prisma.member.update({
-      where: { studentId },
-      data: {
-        foodPreference: form.data.foodPreference,
-      },
-    });
-    return message(form, {
-      message: m.members_memberUpdated(),
       type: "success",
     });
   },
