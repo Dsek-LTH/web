@@ -142,7 +142,8 @@ Backend (`apps/api/`):
   `go test ./... -run TestName`). Tests that need Postgres skip without
   one: the authorization tests (`internal/api/authz_*_test.go`) create,
   migrate and seed their own throwaway database next to `POSTGRES_URL`'s
-  and drop it afterwards; `internal/articles` uses the dev database inside a
+  and drop it afterwards, as does the migration round trip
+  (`cmd/migrate`); `internal/articles` uses the dev database inside a
   rolled-back transaction.
 - `make dev` (air), `make format` (goimports + golines/gofumpt - use this,
   not plain gofmt)
@@ -331,7 +332,10 @@ one, `20261103200000_baseline`, is the schema Prisma's migrations had built
 database Prisma migrated by recording the baseline as applied - only if
 its `_prisma_migrations` lists exactly the migrations the baseline replaced
 (`cmd/migrate/adopt.go`). New migrations get timestamps after the newest
-one. Unused tables from removed features (webshop, expenses) are still in
+one. `TestMigrationsRoundTrip` (`cmd/migrate`) runs every down migration
+and fails unless it restores exactly the schema before its up (columns,
+constraints, indexes, enums, sequences, views, functions, triggers; not
+column order or data). Unused tables from removed features (webshop, expenses) are still in
 the database on purpose.
 
 ### Nollning
