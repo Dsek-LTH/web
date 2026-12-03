@@ -539,9 +539,9 @@ type Querier interface {
 	// first, the caller asks for one row more than it shows to know whether
 	// there are more.
 	ListNotificationsPageForMember(ctx context.Context, arg ListNotificationsPageForMemberParams) ([]Notification, error)
-	// Only elections that haven't expired yet, soonest-closing first - matches
+	// Only elections that haven't closed yet, soonest-closing first - matches
 	// the old /elections page's prisma.election.findMany({where: {expiresAt:
-	// {gte: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
+	// {gt: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
 	// slice of committees columns the election card actually renders (icon +
 	// name), same fields the old page's committee `select` projected.
 	ListOpenElections(ctx context.Context) ([]ListOpenElectionsRow, error)

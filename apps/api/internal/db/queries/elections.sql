@@ -1,7 +1,7 @@
 -- name: ListOpenElections :many
--- Only elections that haven't expired yet, soonest-closing first - matches
+-- Only elections that haven't closed yet, soonest-closing first - matches
 -- the old /elections page's prisma.election.findMany({where: {expiresAt:
--- {gte: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
+-- {gt: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
 -- slice of committees columns the election card actually renders (icon +
 -- name), same fields the old page's committee `select` projected.
 SELECT
@@ -13,7 +13,7 @@ SELECT
     c.mono_image_url AS committee_mono_image_url
 FROM elections e
 JOIN committees c ON c.id = e.committee_id
-WHERE e.expires_at >= now()
+WHERE e.expires_at > now()
 ORDER BY e.expires_at ASC;
 
 -- name: GetElectionByID :one
