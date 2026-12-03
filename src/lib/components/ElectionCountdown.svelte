@@ -88,7 +88,7 @@
 </div>
 
 <style>
-  /* Urgency colour between the theme pink and the lilac (#9966cc, lila-600). */
+  /* Urgency color between the theme pink and the lilac (#9966cc, lila-600). */
   :global(.election-countdown-soon [data-slot="progress-indicator"]) {
     animation: countdown-pulse 1.2s ease-in-out infinite;
   }
