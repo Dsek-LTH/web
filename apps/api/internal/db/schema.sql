@@ -71,7 +71,9 @@ CREATE TABLE nollning_seasons (
     nolla_start_at          TIMESTAMPTZ NOT NULL,
     reveal_at               TIMESTAMPTZ NOT NULL,
     end_at                  TIMESTAMPTZ NOT NULL,
-    organizing_committee_id UUID REFERENCES committees (id)
+    organizing_committee_id UUID REFERENCES committees (id),
+    CONSTRAINT nollning_seasons_dates_ordered
+        CHECK (nolla_start_at <= reveal_at AND reveal_at <= end_at)
 );
 
 CREATE TABLE phadder_groups (
@@ -230,7 +232,9 @@ CREATE TABLE api_access_policies (
     api_name   VARCHAR(255) NOT NULL,
     role       VARCHAR(255),
     student_id VARCHAR(255) REFERENCES members (student_id),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT access_policy_exactly_one_of_role_or_student
+        CHECK ((role IS NOT NULL) <> (student_id IS NOT NULL))
 );
 
 -- Generic named markdown content, keyed by an arbitrary string convention
@@ -417,9 +421,8 @@ CREATE TABLE bookables (
     name_en     VARCHAR(255),
     "isDisabled" BOOLEAN NOT NULL DEFAULT false,
     category_id UUID REFERENCES bookable_categories (id),
-    -- A door name (FK to doors.name since upstream's
-    -- 20260911101936_add_booking_door_access, not modeled here since
-    -- doors is declared further down).
+    -- A door name; its foreign key to doors.name is added after doors,
+    -- which is declared further down.
     door        VARCHAR(255)
 );
 
@@ -546,6 +549,9 @@ CREATE TABLE doors (
     id           VARCHAR(255),
     verbose_name VARCHAR(255) NOT NULL
 );
+
+ALTER TABLE bookables
+    ADD CONSTRAINT bookables_door_name_foreign FOREIGN KEY (door) REFERENCES doors (name);
 
 -- role/student_id: exactly one is set per row (member-scoped or
 -- role/position-prefix-scoped policy), same convention as

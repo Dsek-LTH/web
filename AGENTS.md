@@ -99,7 +99,8 @@ by job.
 Root (`make`, which lists them all):
 
 - `make check` - everything CI checks except the end-to-end tests: `lint`
-  (`lint-api`: go vet, golangci-lint (`apps/api/.golangci.yml`), sqlc diff;
+  (`lint-api`: go vet, golangci-lint (`apps/api/.golangci.yml`), sqlc diff,
+  `check-schema.sh` (see "Database");
   `lint-web`; `lint-ci`: actionlint; `lint-root`: Prettier on the docs,
   workflows, compose files and poppler-server, through `pnpm dlx` at the
   version the web app locks), `test` (`test-api`, `test-web`) and
@@ -314,11 +315,14 @@ with every redesign.
 
 ### Database
 
-pgx + sqlc. `internal/db/schema.sql` is hand-written and describes only
-the tables Go uses (sqlc can't be limited to a subset of the migrations);
-keep it in sync with the real tables (`docker exec dsek-db psql -U postgres
-dsek -c '\d <table>'`) - some columns are camelCase (`"workerId"`,
-`"isDisabled"`). Everything else in `internal/db` is generated.
+pgx + sqlc. `internal/db/schema.sql` is hand-written: the readable
+overview of the tables Go uses, and what sqlc generates from. A schema
+change is a migration plus the same change in `schema.sql`; some columns
+are camelCase (`"workerId"`, `"isDisabled"`). `internal/db/check-schema.sh`
+(in `make lint-api`) generates the code from the migrations too and fails
+if it differs, so the two can't disagree about tables, columns, types or
+nullability; foreign keys, indexes and defaults aren't checked, so review
+those. Everything else in `internal/db` except `pool.go` is generated.
 
 Migrations are `internal/db/migrations/<timestamp>_<name>.up.sql` with a
 real `.down.sql`, applied by golang-migrate (`go tool migrate`). The first

@@ -97,8 +97,9 @@ check: lint test api-types ## Everything CI checks except the end-to-end tests
 
 lint: lint-api lint-web lint-ci lint-root ## All the linters
 
-lint-api: ## go vet, golangci-lint, and sqlc's generated code being current
-	cd $(API) && go vet ./... && $(TOOL) golangci-lint run ./... && go tool sqlc diff
+lint-api: ## go vet, golangci-lint, sqlc's generated code being current, schema.sql matching the migrations
+	cd $(API) && go vet ./... && $(TOOL) golangci-lint run ./... && go tool sqlc diff \
+		&& ./internal/db/check-schema.sh
 
 lint-web: ## eslint, Prettier, svelte-check and the translations
 	cd $(WEB) && pnpm lint --max-warnings 0 && pnpm format \
