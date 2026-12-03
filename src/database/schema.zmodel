@@ -1020,6 +1020,7 @@ model Tag {
     @@allow('create', has(auth().policies, "tags:create"))
     @@allow('read', has(auth().policies, "tags:read"))
     @@allow('update', has(auth().policies, "tags:update"))
+    @@allow('delete', has(auth().policies, "tags:delete"))
     @@map("tags")
 }
 

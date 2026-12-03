@@ -10,11 +10,13 @@
   import { Button, buttonVariants } from "$lib/components/ui/button/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
   import * as Dialog from "$lib/components/ui/dialog/index.js";
+  import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
   import TagChip from "$lib/components/TagChip.svelte";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
   import * as m from "$paraglide/messages.js";
   import Pen from "@lucide/svelte/icons/pen";
   import Plus from "@lucide/svelte/icons/plus";
+  import Trash from "@lucide/svelte/icons/trash";
 
   let { data } = $props();
 
@@ -27,6 +29,13 @@
       if (form.valid) editOpen = false;
     },
   });
+  // svelte-ignore state_referenced_locally
+  const deleteForm = superForm(data.deleteForm, {
+    id: "delete",
+    onUpdated: ({ form }) => {
+      if (form.valid) deleteOpen = false;
+    },
+  });
 
   const { form: createFormData, enhance: createEnhance } = createForm;
   const {
@@ -34,8 +43,11 @@
     enhance: updateEnhance,
     errors: updateErrors,
   } = updateForm;
+  const { enhance: deleteEnhance } = deleteForm;
 
   let editOpen = $state(false);
+  let deleteOpen = $state(false);
+  let tagToDelete = $state<(typeof data.tags)[number] | null>(null);
 
   function startEdit(tag: (typeof data.tags)[number]) {
     $updateFormData.id = tag.id;
@@ -43,6 +55,11 @@
     $updateFormData.nameEn = tag.nameEn;
     $updateFormData.color = tag.color ?? "#888888";
     editOpen = true;
+  }
+
+  function startDelete(tag: (typeof data.tags)[number]) {
+    tagToDelete = tag;
+    deleteOpen = true;
   }
 </script>
 
@@ -87,15 +104,28 @@
       {#each data.tags as tag (tag.id)}
         <div class="flex items-center justify-between gap-4 py-3">
           <TagChip {tag} />
-          <Button
-            variant="ghost"
-            size="sm"
-            class="flex items-center gap-2"
-            onclick={() => startEdit(tag)}
-          >
-            <Pen class="h-4 w-4" />
-            {m.news_tags_edit()}
-          </Button>
+          <div class="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              class="flex items-center gap-2"
+              onclick={() => startEdit(tag)}
+            >
+              <Pen class="h-4 w-4" />
+              {m.news_tags_edit()}
+            </Button>
+            {#if data.canDelete}
+              <Button
+                variant="ghost"
+                size="sm"
+                class="text-destructive flex items-center gap-2"
+                onclick={() => startDelete(tag)}
+              >
+                <Trash class="h-4 w-4" />
+                {m.delete_delete()}
+              </Button>
+            {/if}
+          </div>
         </div>
       {/each}
     </CardContent>
@@ -170,3 +200,31 @@
     </form>
   </Dialog.Content>
 </Dialog.Root>
+
+<AlertDialog.Root bind:open={deleteOpen}>
+  <AlertDialog.Content>
+    <form method="POST" action="?/delete" use:deleteEnhance>
+      <input type="hidden" name="id" value={tagToDelete?.id ?? ""} />
+      <AlertDialog.Header>
+        <AlertDialog.Title>
+          {m.news_tags_deleteConfirm({ name: tagToDelete?.nameSv ?? "" })}
+        </AlertDialog.Title>
+        <AlertDialog.Description>
+          {m.news_tags_deleteConfirmDescription({
+            articles: tagToDelete?._count.articles ?? 0,
+            events: tagToDelete?._count.events ?? 0,
+          })}
+        </AlertDialog.Description>
+      </AlertDialog.Header>
+      <AlertDialog.Footer>
+        <AlertDialog.Cancel type="button">{m.cancel()}</AlertDialog.Cancel>
+        <AlertDialog.Action
+          type="submit"
+          class={buttonVariants({ variant: "destructive" })}
+        >
+          {m.delete_delete()}
+        </AlertDialog.Action>
+      </AlertDialog.Footer>
+    </form>
+  </AlertDialog.Content>
+</AlertDialog.Root>
