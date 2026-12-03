@@ -1,5 +1,6 @@
 <script lang="ts">
   import CommitteeIcon from "$lib/components/images/CommitteeIcon.svelte";
+  import ElectionCountdown from "$lib/components/ElectionCountdown.svelte";
   import MarkdownBody from "$lib/components/MarkdownBody.svelte";
   import { Button } from "$lib/components/ui/button";
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
@@ -9,7 +10,6 @@
   import Pen from "@lucide/svelte/icons/pen";
   import type { AuthUser } from "@zenstackhq/runtime";
   import { breakName } from "$lib/utils/committee";
-  import { toAppTime } from "$lib/utils/datetime";
 
   let {
     election,
@@ -58,11 +58,8 @@
 
   <MarkdownBody class="self-start" body={election.markdown} />
 
-  <div class="mt-auto flex flex-col gap-2">
-    <p>
-      {m.elections_close()}
-      {toAppTime(election.expiresAt).format("YYYY-MM-DD")}
-    </p>
+  <div class="mt-auto flex w-full flex-col gap-4">
+    <ElectionCountdown expiresAt={election.expiresAt} />
     <div>
       <Button
         href={election.link}
