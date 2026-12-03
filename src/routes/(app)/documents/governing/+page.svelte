@@ -83,7 +83,7 @@
   </div>
 
   {#if canCreate || canEdit}
-    <div class="mb-4 flex gap-2">
+    <div class="mb-8 flex gap-2">
       {#if canCreate}
         <Button href="/documents/governing/new" variant="rosa" size="sm">
           + {m.documents_governing_createNew()}
