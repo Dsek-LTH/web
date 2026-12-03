@@ -22,16 +22,14 @@ export const GET = async ({ params, locals, request }) => {
     params.releaseId,
   );
 
-  let csv = "Namn,StilID,Matpreferens,Bekräftad\r\n";
+  let csv = "Namn,StilID,Bekräftad\r\n";
   for (const entry of roster) {
     const name = entry.member
       ? getFullName(entry.member, { hideNickname: true })
       : entry.memberId;
-    const foodPreference = entry.member?.foodPreference ?? "";
     csv += [
       csvField(name),
       csvField(entry.memberId),
-      csvField(foodPreference),
       csvField(
         dayjs(entry.updatedAt).tz(APP_TIMEZONE).format("YYYY-MM-DD HH:mm:ss"),
       ),

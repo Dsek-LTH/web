@@ -15,7 +15,6 @@
   import Save from "@lucide/svelte/icons/save";
   import Book from "@lucide/svelte/icons/book";
   import Calendar from "@lucide/svelte/icons/calendar";
-  import UtensilsCrossed from "@lucide/svelte/icons/utensils-crossed";
   import { Button } from "$lib/components/ui/button";
   import { getLocale, setLocale } from "$paraglide/runtime";
   import Languages from "@lucide/svelte/icons/languages";
@@ -106,18 +105,6 @@
           <Label for="email">{m.onboarding_email()}</Label>
           <Input id="email" disabled readonly value={data.member.email}
             ><Mail /></Input
-          >
-        </div>
-        <div class="grid w-full items-center gap-1.5">
-          <Label for="foodPreference">{m.onboarding_foodPreference()}</Label>
-          <Input
-            id="foodPreference"
-            name="foodPreference"
-            bind:value={$form.foodPreference}
-            {...$constraints.foodPreference}
-            placeholder={m.onboarding_foodPreferencePlaceholder()}
-            aria-errormessage={$errors.foodPreference?.at(0)}
-            ><UtensilsCrossed /></Input
           >
         </div>
         <div class="flex flex-row gap-2">

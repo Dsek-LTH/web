@@ -34,7 +34,6 @@ const submitOnboarding = async (fields: Record<string, string>) => {
 const submittedFields = {
   firstName: "Dennis",
   lastName: "Dsek",
-  foodPreference: "Vegetarian",
   classProgramme: "D",
   classYear: String(new Date().getFullYear()),
   birthDate: "2000-01-15",

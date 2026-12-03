@@ -81,9 +81,6 @@
           <Table.Row>
             <Table.Head>{m.ticketRelease_admin_roster_col_name()}</Table.Head>
             <Table.Head
-              >{m.ticketRelease_admin_roster_col_foodPreference()}</Table.Head
-            >
-            <Table.Head
               >{m.ticketRelease_admin_roster_col_requestedAt()}</Table.Head
             >
           </Table.Row>
@@ -106,7 +103,6 @@
                   </span>
                 </div>
               </Table.Cell>
-              <Table.Cell>{entry.member?.foodPreference ?? ""}</Table.Cell>
               <Table.Cell>
                 {formatTicketDate(entry.requestedAt)}
               </Table.Cell>
