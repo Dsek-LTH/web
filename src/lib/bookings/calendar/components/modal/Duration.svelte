@@ -26,7 +26,7 @@
 
     if (isSameDay) {
       header = dStartDate.format("DD MMMM YYYY");
-      description = `${dStartDate.format("HH:MM")} - ${dEndDate.format("HH:MM")}`;
+      description = `${dStartDate.format("HH:mm")} - ${dEndDate.format("HH:mm")}`;
     } else {
       header = isSameYear
         ? `${dStartDate.format("DD MMMM")} - ${dEndDate.format("DD MMMM YYYY")}`
