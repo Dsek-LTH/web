@@ -142,12 +142,12 @@ WHERE release_id = $1 AND member_id = $2 AND status IN ('pending', 'granted', 'w
 
 -- name: CheckInEntry :execrows
 UPDATE ticket_queue_entry
-SET checked_in_at = now(), checked_in_by = $3, updated_at = now()
+SET checked_in_at = now(), checked_in_by = $3
 WHERE release_id = $1 AND member_id = $2 AND status = 'accepted' AND checked_in_at IS NULL;
 
 -- name: UndoCheckInEntry :execrows
 UPDATE ticket_queue_entry
-SET checked_in_at = NULL, checked_in_by = NULL, updated_at = now()
+SET checked_in_at = NULL, checked_in_by = NULL
 WHERE release_id = $1 AND member_id = $2 AND checked_in_at IS NOT NULL;
 
 -- name: ListExpiredGrantedForUpdate :many
