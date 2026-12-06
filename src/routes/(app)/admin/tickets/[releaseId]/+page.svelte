@@ -212,14 +212,7 @@
                 {formatTicketDate(entry.requestedAt)}
               </Table.Cell>
               <Table.Cell>
-                <div class="flex items-center justify-end gap-3">
-                  {#if entry.checkedInAt}
-                    <span class="text-muted-foreground text-xs">
-                      {m.ticketRelease_admin_roster_checkedInAt({
-                        time: formatTicketDate(entry.checkedInAt),
-                      })}
-                    </span>
-                  {/if}
+                <div class="flex items-center justify-end">
                   <form
                     method="POST"
                     action={entry.checkedInAt ? "?/undoCheckIn" : "?/checkIn"}
@@ -234,6 +227,11 @@
                       type="submit"
                       size="sm"
                       variant={entry.checkedInAt ? "outline" : undefined}
+                      title={entry.checkedInAt
+                        ? m.ticketRelease_admin_roster_checkedInAt({
+                            time: formatTicketDate(entry.checkedInAt),
+                          })
+                        : undefined}
                       disabled={pendingMemberId === entry.memberId}
                     >
                       {#if entry.checkedInAt}
