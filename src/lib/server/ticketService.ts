@@ -79,6 +79,8 @@ export type ReleaseEntry = TicketQueueEntry & {
   memberId: string;
   requestedAt: string;
   updatedAt: string;
+  checkedInAt?: string;
+  checkedInBy?: string;
 };
 
 export const createTicketRelease = (
@@ -173,3 +175,25 @@ export const updateTicketRelease = (
     quantity: input.quantity,
     closesAt: input.closesAt.toISOString(),
   });
+
+export const checkInTicketEntry = (
+  req: Request,
+  releaseId: string,
+  memberId: string,
+) =>
+  request<undefined>(
+    req,
+    "POST",
+    `/releases/${releaseId}/entries/${encodeURIComponent(memberId)}/check-in`,
+  );
+
+export const undoCheckInTicketEntry = (
+  req: Request,
+  releaseId: string,
+  memberId: string,
+) =>
+  request<undefined>(
+    req,
+    "DELETE",
+    `/releases/${releaseId}/entries/${encodeURIComponent(memberId)}/check-in`,
+  );
