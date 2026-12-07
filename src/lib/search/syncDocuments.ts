@@ -12,7 +12,7 @@ import {
 } from "./searchTypes";
 import { addDataToIndex, resetIndex, setRulesForIndex } from "./syncHelpers";
 import { prismaIdToMeiliId } from "./searchHelpers";
-import { fileHandler } from "$lib/files";
+import { fileHandler, logFileFetchError } from "$lib/files";
 import type { AuthUser } from "@zenstackhq/runtime";
 import apiNames from "$lib/utils/apiNames";
 
@@ -105,8 +105,8 @@ export const syncMeetingDocuments = async () => {
 
   const files = await fileHandler
     .getInBucket(fileUser, PUBLIC_BUCKETS_DOCUMENTS, "", true)
-    .catch((err) => {
-      console.error("Error fetching files", err);
+    .catch((fetchError) => {
+      logFileFetchError(fetchError);
       return [];
     });
   const indexName: SearchableIndex = "meetingDocuments";

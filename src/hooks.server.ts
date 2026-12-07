@@ -1,3 +1,6 @@
+// Imported first, so console is routed through the logger before anything else logs.
+import { logger } from "$lib/server/logger";
+
 import "temporal-polyfill/global";
 import { env } from "$env/dynamic/private";
 import { env as envPublic } from "$env/dynamic/public";
@@ -18,16 +21,18 @@ import {
   fetchNewToken,
   decodeAccessToken,
 } from "$lib/utils/auth";
-import { redirect, type Handle, type HandleServerError } from "@sveltejs/kit";
+import {
+  isRedirect,
+  redirect,
+  type Handle,
+  type HandleServerError,
+} from "@sveltejs/kit";
 import { sequence } from "@sveltejs/kit/hooks";
 import { enhance } from "@zenstackhq/runtime";
 import { randomBytes } from "crypto";
 import { getAccessPolicies } from "./hooks.server.helpers";
 import { getDerivedRoles } from "$lib/utils/authorization";
-import {
-  PrismaClientKnownRequestError,
-  PrismaClientValidationError,
-} from "@prisma/client/runtime/library";
+import { PrismaClientValidationError } from "@prisma/client/runtime/library";
 import { getExtendedPrismaClient } from "$lib/server/extendedPrisma";
 import { paraglideMiddleware } from "$paraglide/server";
 import { getRequestEvent } from "$app/server";
@@ -263,22 +268,86 @@ const themeHandle: Handle = async ({ event, resolve }) => {
   });
 };
 
-export const handleError: HandleServerError = ({ error }) => {
-  if (error instanceof PrismaClientKnownRequestError) {
-    const { message, name, code } = error;
-    console.log("prisma known request error", { message, name, code });
-    return {
-      message: message,
-    };
-  } else if (error instanceof PrismaClientValidationError) {
-    console.error("prisma validation error", error.message, error.name);
-    return {
-      message: "Database validation error, see logs for more info",
-    };
+// Prisma error messages can include personal data, so we just summarize them.
+function summarizePrismaValidationError(error: PrismaClientValidationError) {
+  const [query] = error.message.trim().split("\n");
+  const stackFrames = (error.stack ?? "")
+    .split("\n")
+    // ZenStack joins the frames with commas.
+    .map((line) => line.trim().replace(/,$/, ""))
+    .filter((line) => line.startsWith("at "));
+  return { message: query, stack: stackFrames.join("\n") };
+}
+
+export const handleError: HandleServerError = ({
+  error,
+  event,
+  status,
+  message,
+}) => {
+  // Client errors are logged by requestLogHandle along with every other request.
+  if (status < 500) {
+    return { message };
   }
-  return {
-    message: error instanceof Error ? error.message : `${error}`,
+
+  // Only the path is logged, since the query string can hold tokens or personal data.
+  const request = {
+    method: event.request.method,
+    path: event.url.pathname,
+    route: event.route.id ?? "unmatched",
   };
+
+  if (error instanceof PrismaClientValidationError) {
+    logger.error(
+      { ...request, error: summarizePrismaValidationError(error) },
+      "Prisma validation error",
+    );
+  } else {
+    logger.error({ ...request, error }, "Unexpected error");
+  }
+
+  return { message };
+};
+
+// Logs one line per request.
+const requestLogHandle: Handle = async ({ event, resolve }) => {
+  if (env.REQUEST_LOGGING !== "true") {
+    return resolve(event);
+  }
+
+  const start = performance.now();
+  let status = 500;
+
+  try {
+    const response = await resolve(event);
+    status = response.status;
+    return response;
+  } catch (error) {
+    // Redirects thrown by later hooks, such as the one to /onboarding, end up here.
+    if (isRedirect(error)) {
+      status = error.status;
+    }
+    throw error;
+  } finally {
+    const end = performance.now();
+
+    const fields = {
+      method: event.request.method,
+      // Only the path is logged, since the query string can hold tokens or personal data.
+      path: event.url.pathname,
+      route: event.route.id ?? "unmatched",
+      status,
+      durationMilliseconds: Math.round(end - start),
+      memberId: event.locals.user?.memberId,
+      userAgent: event.request.headers.get("user-agent"),
+    };
+
+    if (status >= 500) {
+      logger.error(fields, "request");
+    } else {
+      logger.info(fields, "request");
+    }
+  }
 };
 
 const paraglideHandle: Handle = ({ event, resolve }) =>
@@ -349,6 +418,7 @@ export const handle = sequence(
       inflightRequests.dec();
     }
   },
+  requestLogHandle,
   authHandle,
   paraglideHandle,
   databaseHandle,
