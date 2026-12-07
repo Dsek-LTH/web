@@ -118,7 +118,7 @@ type MeetingDocumentInput struct {
 // under public/kravprofiler/{year}/... - matches
 // documents/requirements/+page.server.ts's filesGroupedByFolder shape.
 type RequirementProfileFolder struct {
-	Name  string       `json:"name"  doc:"Folder path below public/kravprofiler, including the year."`
+	Name  string       `json:"name"  doc:"The folder below public/kravprofiler/{year}, usually the meeting or committee; empty for files right in the year's folder."`
 	Files []StoredFile `json:"files"`
 }
 

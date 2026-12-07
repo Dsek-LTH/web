@@ -206,6 +206,22 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "list-requirement-profile-folders",
+		Method:      http.MethodGet,
+		Path:        "/requirement-profiles/folders",
+		Tags:        tags,
+		Summary:     "List requirement profile folders",
+		Description: "Every folder requirement profiles have been uploaded to, in any year, for the upload " +
+			"form to suggest. Needs fileHandler:files:read.",
+	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []string }, error) {
+		folders, err := svc.ListRequirementFolders(ctx)
+		if err != nil {
+			return nil, humaServiceError(err)
+		}
+		return &struct{ Body []string }{Body: folders}, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "upload-requirement-profile",
 		Method:        http.MethodPost,
 		Path:          "/requirement-profiles",

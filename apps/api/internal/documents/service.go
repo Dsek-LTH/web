@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -107,11 +108,11 @@ func (s *Service) ListMeetings(ctx context.Context, docType string, year int) ([
 	return s.meetingList(ctx, meetings), nil
 }
 
-// ListRequirements ports documents/requirements/+page.server.ts's load
-// function - grouped by folder (path segments 2..len-2, i.e. everything
-// between "public/kravprofiler" and the filename, which includes the year
-// itself, matching the old slice(2, length-1).join("/") exactly despite its
-// comment claiming the year is excluded).
+// ListRequirements lists one year's requirement profiles, grouped by
+// folder: the path between public/kravprofiler/{year} and the file name,
+// usually the guild meeting or committee (main #1516 dropped the year the
+// folder names used to start with). Files right in the year's folder have
+// the folder "".
 func (s *Service) ListRequirements(
 	ctx context.Context,
 	year int,
@@ -128,11 +129,7 @@ func (s *Service) ListRequirements(
 	groups := make(map[string][]storage.Object)
 	var order []string
 	for _, f := range files {
-		parts := strings.Split(f.Key, "/")
-		if len(parts) < 3 {
-			continue
-		}
-		folder := strings.Join(parts[2:len(parts)-1], "/")
+		folder := requirementFolder(f.Key)
 		if _, ok := groups[folder]; !ok {
 			order = append(order, folder)
 		}
@@ -147,6 +144,41 @@ func (s *Service) ListRequirements(
 		}
 		folders = append(folders, RequirementProfileFolder{Name: name, Files: files})
 	}
+	return folders, nil
+}
+
+// requirementFolder is the folder a requirement profile is in below
+// public/kravprofiler/{year}: main's getRequirementProfileFolder.
+func requirementFolder(key string) string {
+	parts := strings.Split(key, "/")
+	if len(parts) <= 4 {
+		return ""
+	}
+	return strings.Join(parts[3:len(parts)-1], "/")
+}
+
+// ListRequirementFolders lists the folders requirement profiles have been
+// uploaded to in any year, one level deep and sorted, for the upload form
+// to suggest (main #1516). Needs fileHandler:files:read.
+func (s *Service) ListRequirementFolders(ctx context.Context) ([]string, error) {
+	if err := auth.Require(ctx, apinames.FileFilesRead); err != nil {
+		return nil, err
+	}
+	files, err := s.store.List(ctx, s.filesBucket, "public/kravprofiler", true)
+	if err != nil {
+		return nil, fmt.Errorf("list requirement profiles: %w", err)
+	}
+	seen := map[string]bool{}
+	folders := []string{}
+	for _, f := range files {
+		folder := requirementFolder(f.Key)
+		if folder == "" || strings.Contains(folder, "/") || seen[folder] {
+			continue
+		}
+		seen[folder] = true
+		folders = append(folders, folder)
+	}
+	slices.Sort(folders)
 	return folders, nil
 }
 

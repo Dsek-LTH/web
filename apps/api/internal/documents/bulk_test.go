@@ -118,3 +118,37 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 		t.Error("upload without fileHandler:documents:create succeeded")
 	}
 }
+
+// Requirement profiles are grouped by the folder below the year (main
+// #1516), and the upload form is offered every one-level folder.
+func TestRequirementFolders(t *testing.T) {
+	store := newMemStore()
+	s := NewService(store, "documents", "files")
+	for _, key := range []string{
+		"public/kravprofiler/2025/cpu/a.pdf",
+		"public/kravprofiler/2026/HTM1/b.pdf",
+		"public/kravprofiler/2026/HTM1/sub/c.pdf",
+		"public/kravprofiler/2026/loose.pdf",
+	} {
+		store.put("files", key, "x")
+	}
+	folders, err := s.ListRequirementFolders(asAdmin())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(folders, []string{"HTM1", "cpu"}) {
+		t.Errorf("folders = %v, want [HTM1 cpu]", folders)
+	}
+	listed, err := s.ListRequirements(asAdmin(), 2026)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range listed {
+		names = append(names, f.Name)
+	}
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"", "HTM1", "HTM1/sub"}) {
+		t.Errorf("2026's folders = %q", names)
+	}
+}

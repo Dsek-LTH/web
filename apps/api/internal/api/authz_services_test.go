@@ -651,6 +651,10 @@ func TestFileAccess(t *testing.T) {
 
 	profiles := fmt.Sprintf("/requirement-profiles?year=%d", year)
 	e.check(t, e.gate(http.MethodGet, profiles, nil, ok, apinames.FileFilesRead))
+	e.check(
+		t,
+		e.gate(http.MethodGet, "/requirement-profiles/folders", nil, ok, apinames.FileFilesRead),
+	)
 	e.check(t, e.gate(http.MethodPost, "/requirement-profiles", form{
 		fields: map[string]string{"year": fmt.Sprint(year), "folder": "cpu", "name": "x"},
 		files:  map[string][]formFile{"file": {pngFile}},

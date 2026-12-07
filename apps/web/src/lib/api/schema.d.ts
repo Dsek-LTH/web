@@ -2284,6 +2284,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/requirement-profiles/folders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List requirement profile folders
+     * @description Every folder requirement profiles have been uploaded to, in any year, for the upload form to suggest. Needs fileHandler:files:read.
+     */
+    get: operations["list-requirement-profile-folders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/search": {
     parameters: {
       query?: never;
@@ -4592,7 +4612,7 @@ export interface components {
     RecurringType: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
     RequirementProfileFolder: {
       files: components["schemas"]["StoredFile"][];
-      /** @description Folder path below public/kravprofiler, including the year. */
+      /** @description The folder below public/kravprofiler/{year}, usually the meeting or committee; empty for files right in the year's folder. */
       name: string;
     };
     /** @description A search result: the index it's from, and the stored document. */
@@ -9990,6 +10010,35 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "list-requirement-profile-folders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string[];
+        };
       };
       /** @description Error */
       default: {
