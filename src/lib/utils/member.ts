@@ -55,6 +55,7 @@ export const getCurrentDoorPoliciesForMember = async (
   prisma: ExtendedPrisma,
   studentId: string,
 ) => {
+  const now = new Date();
   const memberPositionIds = await prisma.position
     .findMany({
       select: {
@@ -68,11 +69,8 @@ export const getCurrentDoorPoliciesForMember = async (
             member: {
               studentId,
             },
-            startDate: {
-              lte: new Date(),
-            },
             endDate: {
-              gte: new Date(),
+              gte: now,
             },
           },
         },
@@ -88,14 +86,11 @@ export const getCurrentDoorPoliciesForMember = async (
           { isBan: false },
           {
             // is active, or indefinite
-            OR: [
-              { startDatetime: null },
-              { startDatetime: { lte: new Date() } },
-            ],
+            OR: [{ startDatetime: null }, { startDatetime: { lte: now } }],
           },
           {
             // is active, or indefinite
-            OR: [{ endDatetime: null }, { endDatetime: { gte: new Date() } }],
+            OR: [{ endDatetime: null }, { endDatetime: { gte: now } }],
           },
           {
             OR: [
