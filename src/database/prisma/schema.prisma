@@ -14,6 +14,13 @@ generator client {
   previewFeatures = ["fullTextSearchPostgres"]
 }
 
+enum Audience {
+  PUBLIC
+  NOLLNING
+  BOARD
+  DCHIP
+}
+
 enum BookingRequestStatus {
   ACCEPTED
   DENIED
@@ -178,6 +185,7 @@ model Article {
   notificationText       String?          @map("notification_text") @db.VarChar(255)
   scheduledId            String?          @map("scheduled_id")
   discordAnnouncedAt     DateTime?        @map("discord_announced_at") @db.Timestamptz(6)
+  audience               Audience         @default(PUBLIC)
 
   @@map("articles")
 }
@@ -431,6 +439,7 @@ model Event {
   ticketReleases       TicketRelease[]
   recurringEventParent RecurringEvent? @relation(fields: [recurringParentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "recurring_event_parent")
   committee            Committee?      @relation(fields: [committeeId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "events_committee_id_foreign")
+  audience             Audience        @default(PUBLIC)
 
   @@map("events")
 }
