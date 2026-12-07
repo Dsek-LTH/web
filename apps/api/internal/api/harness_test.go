@@ -49,6 +49,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/events"
 	"github.com/dsek-lth/web/apps/api/internal/gallery"
 	"github.com/dsek-lth/web/apps/api/internal/governingdocs"
+	"github.com/dsek-lth/web/apps/api/internal/infopages"
 	"github.com/dsek-lth/web/apps/api/internal/links"
 	"github.com/dsek-lth/web/apps/api/internal/markdown"
 	"github.com/dsek-lth/web/apps/api/internal/medals"
@@ -206,6 +207,7 @@ func newEnvironment(ctx context.Context, pool *pgxpool.Pool) (*environment, erro
 		Songs:           songs.NewService(pool),
 		Alerts:          alerts.NewService(pool),
 		Markdown:        markdown.NewService(pool),
+		InfoPages:       infopages.NewService(pool, store, "files"),
 		GoverningDocs:   governingdocs.NewService(pool),
 		Medals:          medals.NewService(pool),
 		Gallery:         gallery.NewService(pool, store, nollningSvc, "albums"),

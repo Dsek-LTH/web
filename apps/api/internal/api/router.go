@@ -31,6 +31,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/events"
 	"github.com/dsek-lth/web/apps/api/internal/gallery"
 	"github.com/dsek-lth/web/apps/api/internal/governingdocs"
+	"github.com/dsek-lth/web/apps/api/internal/infopages"
 	"github.com/dsek-lth/web/apps/api/internal/links"
 	"github.com/dsek-lth/web/apps/api/internal/locale"
 	"github.com/dsek-lth/web/apps/api/internal/markdown"
@@ -58,6 +59,7 @@ type Services struct {
 	Songs           *songs.Service
 	Alerts          *alerts.Service
 	Markdown        *markdown.Service
+	InfoPages       *infopages.Service
 	GoverningDocs   *governingdocs.Service
 	Medals          *medals.Service
 	Gallery         *gallery.Service
@@ -138,6 +140,7 @@ func registerRoutes(mux *http.ServeMux, s Services) huma.API {
 	registerTicketRoutes(api, s.Tickets, s.TicketScheduler)
 	registerAlertRoutes(api, s.Alerts)
 	registerMarkdownRoutes(api, s.Markdown)
+	registerInfoPageRoutes(api, s.InfoPages)
 	registerGoverningDocumentRoutes(api, s.GoverningDocs)
 	registerMedalRoutes(api, s.Medals)
 	registerGalleryRoutes(api, s.Gallery)

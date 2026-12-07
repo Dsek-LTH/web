@@ -26,7 +26,10 @@ var apiTags = []*huma.Tag{
 	{Name: "Nollning", Description: "Nollning seasons, phase, and phadder groups."},
 	{Name: "Songs", Description: "The song archive and the printed songbook's index."},
 	{Name: "Alerts", Description: "Site-wide alert banners."},
-	{Name: "Info pages", Description: "Free-form markdown pages under /info."},
+	{
+		Name:        "Info pages",
+		Description: "The section-based pages under /info, and named markdown documents other pages show.",
+	},
 	{
 		Name:        "Governing documents",
 		Description: "Policies, guidelines and other governing documents.",

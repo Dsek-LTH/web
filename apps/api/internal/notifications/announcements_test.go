@@ -63,7 +63,10 @@ func TestAnnouncementTagAudience(t *testing.T) {
 			VALUES ($1, 'ANNOUNCEMENT', true)`, m)
 	}
 	exec(`INSERT INTO _member_tag_subscriptions ("A", "B") VALUES ($1, $2)`, follower, tag)
-	exec(`INSERT INTO expo_tokens (member_id, expo_token) VALUES ($1, 'ExponentPushToken[t1554]')`, follower)
+	exec(
+		`INSERT INTO expo_tokens (member_id, expo_token) VALUES ($1, 'ExponentPushToken[t1554]')`,
+		follower,
+	)
 
 	q := db.New(tx)
 	all, err := q.CountAnnouncementAudience(ctx, nil)

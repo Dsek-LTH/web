@@ -2064,6 +2064,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a page
+     * @description Starts with an empty hero. Needs info:page:create; the creator is granted info:page:<slug>:update for it. 409 if the slug is taken.
+     */
+    post: operations["create-section-page"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/pages/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a page
+     * @description A section-based page with its sections in order, found by its slug or an alias. Public.
+     */
+    get: operations["get-section-page"];
+    /**
+     * Replace a page
+     * @description The title, aliases and every section at once. 409 if the page was saved since the given version, or an alias is another page's. Needs info:page:update, or info:page:<slug>:update for this page.
+     */
+    put: operations["replace-section-page"];
+    post?: never;
+    /**
+     * Delete a page
+     * @description With its sections. Needs info:page:delete.
+     */
+    delete: operations["delete-section-page"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/pages/{slug}/images": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload an image for a page
+     * @description A JPEG, PNG, WebP or GIF of at most 15 MB, turned upright, scaled down to at most 1920 pixels wide and stored in the files bucket. Needs the same as saving the page.
+     */
+    post: operations["upload-section-page-image"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/positions": {
     parameters: {
       query?: never;
@@ -3677,6 +3745,106 @@ export interface components {
       markdownEn?: string;
       markdownSv: string;
     };
+    InfoSection: {
+      /** @description The body in the caller's language, markdown. */
+      body?: string;
+      /** @description Markdown. */
+      bodyEn?: string;
+      /** @description Markdown. */
+      bodySv?: string;
+      /** @description The heading in the caller's language. */
+      heading?: string;
+      /** @description Heading in English. */
+      headingEn?: string;
+      /** @description Heading in Swedish. */
+      headingSv?: string;
+      id: string;
+      /** @description Image URL. */
+      image?: string;
+      /** @description The image's alt text in the caller's language. */
+      imageAlt?: string;
+      /** @description Alt text in English. */
+      imageAltEn?: string;
+      /** @description Alt text in Swedish. */
+      imageAltSv?: string;
+      /** @description How the section is laid out. */
+      style: components["schemas"]["InfoSectionStyle"];
+    };
+    InfoSectionInput: {
+      /** @description Markdown. */
+      bodyEn?: string;
+      /** @description Markdown. */
+      bodySv?: string;
+      /** @description Heading in English. */
+      headingEn?: string;
+      /** @description Heading in Swedish. */
+      headingSv?: string;
+      /**
+       * Format: uuid
+       * @description The section's id; a new section gets a fresh UUID from the editor.
+       */
+      id: string;
+      /** @description An http(s) URL or a site path. */
+      image?: string;
+      /** @description Alt text in English. */
+      imageAltEn?: string;
+      /** @description Alt text in Swedish. */
+      imageAltSv?: string;
+      /** @description A hero may only be first and a footer only last. */
+      style: components["schemas"]["InfoSectionStyle"];
+    };
+    InfoSectionPage: {
+      /** @description Other slugs that lead to this page. */
+      aliases: string[];
+      /** @description Whether the caller may delete the page. */
+      canDelete: boolean;
+      /** @description Whether the caller may save the page and upload images for it. */
+      canEdit: boolean;
+      id: string;
+      /** @description In order. */
+      sections: components["schemas"]["InfoSection"][];
+      /** @description The page's own slug; it may also be reached through an alias. */
+      slug: string;
+      /** @description The title in the caller's language. */
+      title: string;
+      titleEn?: string;
+      titleSv: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /**
+       * Format: int32
+       * @description Bumped by every save; send it back with PUT.
+       */
+      version: number;
+    };
+    InfoSectionPageCreateInput: {
+      /** @description The page's slug is made from this. */
+      name: string;
+      titleEn?: string;
+      titleSv: string;
+    };
+    InfoSectionPageInput: {
+      /** @description Other slugs that should lead to this page. */
+      aliases: string[];
+      /** @description Every section, in order; sections left out are deleted. */
+      sections: components["schemas"]["InfoSectionInput"][];
+      titleEn?: string;
+      titleSv: string;
+      /**
+       * Format: int32
+       * @description The version the editor loaded; 409 if the page was saved since.
+       */
+      version: number;
+    };
+    /** @enum {string} */
+    InfoSectionStyle:
+      | "hero"
+      | "category"
+      | "image-left"
+      | "image-right"
+      | "image-center"
+      | "text"
+      | "footer";
     /** @enum {string} */
     Language: "sv" | "en";
     LanguageInput: {
@@ -9201,6 +9369,179 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UnreadCount"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "create-section-page": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InfoSectionPageCreateInput"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InfoSectionPage"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "get-section-page": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The page's slug or one of its aliases, e.g. for-foretag. */
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InfoSectionPage"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "replace-section-page": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The page's slug or one of its aliases, e.g. for-foretag. */
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InfoSectionPageInput"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InfoSectionPage"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "delete-section-page": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The page's slug or one of its aliases, e.g. for-foretag. */
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "upload-section-page-image": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The page's slug or one of its aliases, e.g. for-foretag. */
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description The image.
+           */
+          file: Blob;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadedImage"];
         };
       };
       /** @description Error */

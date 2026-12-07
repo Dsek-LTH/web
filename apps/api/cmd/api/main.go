@@ -34,6 +34,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/events"
 	"github.com/dsek-lth/web/apps/api/internal/gallery"
 	"github.com/dsek-lth/web/apps/api/internal/governingdocs"
+	"github.com/dsek-lth/web/apps/api/internal/infopages"
 	"github.com/dsek-lth/web/apps/api/internal/links"
 	"github.com/dsek-lth/web/apps/api/internal/logging"
 	"github.com/dsek-lth/web/apps/api/internal/markdown"
@@ -170,6 +171,7 @@ func main() {
 	songSvc := songs.NewService(pool)
 	alertSvc := alerts.NewService(pool)
 	markdownSvc := markdown.NewService(pool)
+	infoPageSvc := infopages.NewService(pool, store, mustEnv("PUBLIC_BUCKETS_FILES"))
 	governingDocSvc := governingdocs.NewService(pool)
 	medalSvc := medals.NewService(pool)
 	gallerySvc := gallery.NewService(pool, store, nollningSvc, mustEnv("PUBLIC_BUCKETS_ALBUMS"))
@@ -221,6 +223,7 @@ func main() {
 			Songs:           songSvc,
 			Alerts:          alertSvc,
 			Markdown:        markdownSvc,
+			InfoPages:       infoPageSvc,
 			GoverningDocs:   governingDocSvc,
 			Medals:          medalSvc,
 			Gallery:         gallerySvc,

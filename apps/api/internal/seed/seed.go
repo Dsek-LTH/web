@@ -92,6 +92,7 @@ func (s *seeder) run() error {
 		{"bookings", s.bookings},
 		{"governing documents", s.governingDocuments},
 		{"markdowns", s.markdowns},
+		{"info pages", s.infoPages},
 		{"songs", s.songs},
 		{"subscription settings", s.subscriptionSettings},
 		{"elections", s.elections},
@@ -584,6 +585,21 @@ func (s *seeder) governingDocuments() error {
 		}
 	}
 	return nil
+}
+
+// infoPages turns the two companies pages into section-based pages, one
+// text section each, as the migration that added them did.
+func (s *seeder) infoPages() error {
+	if err := s.exec(`
+		INSERT INTO info_pages (slug, title_sv, title_en) VALUES
+			('for-foretag', 'För företag', 'For companies'),
+			('for-companies', 'För företag', 'For companies')`); err != nil {
+		return err
+	}
+	return s.exec(`
+		INSERT INTO info_sections (page_id, position, style, body_sv, body_en)
+		SELECT p.id, 0, 'text', m.markdown_sv, m.markdown_en
+		FROM markdowns m JOIN info_pages p ON p.slug = m.name`)
 }
 
 func (s *seeder) markdowns() error {

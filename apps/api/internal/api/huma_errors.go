@@ -22,6 +22,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/gallery"
 	"github.com/dsek-lth/web/apps/api/internal/governingdocs"
 	"github.com/dsek-lth/web/apps/api/internal/images"
+	"github.com/dsek-lth/web/apps/api/internal/infopages"
 	"github.com/dsek-lth/web/apps/api/internal/links"
 	"github.com/dsek-lth/web/apps/api/internal/markdown"
 	"github.com/dsek-lth/web/apps/api/internal/medals"
@@ -48,6 +49,7 @@ var notFound = []struct {
 	{songs.ErrNotFound, "song or songbook entry"},
 	{alerts.ErrNotFound, "alert"},
 	{markdown.ErrNotFound, "info page"},
+	{infopages.ErrNotFound, "page"},
 	{governingdocs.ErrNotFound, "governing document"},
 	{booking.ErrNotFound, "booking request, bookable or category"},
 	{elections.ErrNotFound, "election"},
@@ -78,6 +80,7 @@ var invalidInput = []error{
 	songs.ErrInvalidInput,
 	alerts.ErrInvalidInput,
 	markdown.ErrInvalidInput,
+	infopages.ErrInvalidInput,
 	governingdocs.ErrInvalidInput,
 	booking.ErrInvalidInput,
 	elections.ErrInvalidInput,
@@ -106,6 +109,8 @@ var conflict = []error{
 	search.ErrSyncRunning,
 	documents.ErrFileExists,
 	nollning.ErrYearTaken,
+	infopages.ErrVersionConflict,
+	infopages.ErrSlugTaken,
 }
 
 // humaServiceError maps a domain-package error to a huma.StatusError (an

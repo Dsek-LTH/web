@@ -97,6 +97,13 @@ const (
 	MarkdownCreate = "markdown:create"
 	MarkdownUpdate = "markdown:update"
 
+	// InfoPageCreate/Update/Delete gate the section-based pages at
+	// /info/{slug} (internal/infopages, main #1543). Each page also has its
+	// own update policy, info:page:<slug>:update (infopages.UpdatePolicy).
+	InfoPageCreate = "info:page:create"
+	InfoPageUpdate = "info:page:update"
+	InfoPageDelete = "info:page:delete"
+
 	// GoverningDocumentRead/Write mirror the old apiNames.GOVERNING_DOCUMENT
 	// exactly - create/update/delete all share Write, only Read is separate.
 	GoverningDocumentRead  = "governing_document:read"
@@ -251,6 +258,9 @@ func All() []string {
 		AlertManage,
 		MarkdownCreate,
 		MarkdownUpdate,
+		InfoPageCreate,
+		InfoPageUpdate,
+		InfoPageDelete,
 		GoverningDocumentRead,
 		GoverningDocumentWrite,
 		GalleryCreate,

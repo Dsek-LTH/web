@@ -99,6 +99,7 @@ type Querier interface {
 	CreateEvent(ctx context.Context, arg CreateEventParams) (CreateEventRow, error)
 	CreateEventComment(ctx context.Context, arg CreateEventCommentParams) (CreateEventCommentRow, error)
 	CreateGoverningDocument(ctx context.Context, arg CreateGoverningDocumentParams) (Document, error)
+	CreateInfoPage(ctx context.Context, arg CreateInfoPageParams) (pgtype.UUID, error)
 	CreateMandate(ctx context.Context, arg CreateMandateParams) (CreateMandateRow, error)
 	// Minimal port of src/lib/utils/member.ts's createMember: just the bare
 	// Member row. Default subscription_settings/tag-subscription seeding
@@ -139,6 +140,8 @@ type Querier interface {
 	DeleteElection(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteEventComment(ctx context.Context, arg DeleteEventCommentParams) error
 	DeleteExpoTokens(ctx context.Context, tokens []string) error
+	DeleteInfoPage(ctx context.Context, id pgtype.UUID) error
+	DeleteInfoSectionsExcept(ctx context.Context, arg DeleteInfoSectionsExceptParams) error
 	DeleteMandate(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteNotifications(ctx context.Context, arg DeleteNotificationsParams) error
 	DeletePhadderGroup(ctx context.Context, id pgtype.UUID) error
@@ -250,6 +253,8 @@ type Querier interface {
 	// Constrained to POLICY/GUIDELINE, matching the old app's edit-lookup
 	// query - the other enum values have no create/edit UI anywhere.
 	GetGoverningDocumentByID(ctx context.Context, id pgtype.UUID) (Document, error)
+	// A page by its slug, or by one of its aliases when no page has that slug.
+	GetInfoPage(ctx context.Context, slug string) (InfoPage, error)
 	// The newest season whose theme has been revealed, current or past: what
 	// the nollning site shows between seasons.
 	GetLatestRevealedSeason(ctx context.Context) (NollningSeason, error)
@@ -317,6 +322,9 @@ type Querier interface {
 	// id), for the booking's window widened by `buffer` on both sides.
 	GrantBookingDoorAccess(ctx context.Context, arg GrantBookingDoorAccessParams) error
 	GrantEntry(ctx context.Context, arg GrantEntryParams) error
+	// Whether any page other than except_id uses one of slugs as its slug or
+	// an alias.
+	InfoSlugsTaken(ctx context.Context, arg InfoSlugsTakenParams) (bool, error)
 	// Idempotent: a repeat request for the same (release, member) just returns
 	// the existing row unchanged instead of erroring - unless that row is
 	// cancelled or expired, in which case it's reset to a fresh pending request
@@ -484,6 +492,7 @@ type Querier interface {
 	ListExpoTokensWithUnreadCount(ctx context.Context, memberIds []pgtype.UUID) ([]ListExpoTokensWithUnreadCountRow, error)
 	ListGoverningDocuments(ctx context.Context) ([]Document, error)
 	ListGoverningDocumentsForSearch(ctx context.Context) ([]ListGoverningDocumentsForSearchRow, error)
+	ListInfoSections(ctx context.Context, pageID pgtype.UUID) ([]InfoSection, error)
 	// Full mandate history (not just currently-active, unlike
 	// ListActiveMandatesForMember) for a member's profile page, joined to
 	// position+committee for display, plus the phadder group a phadder
@@ -688,6 +697,10 @@ type Querier interface {
 	// rule.
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (UpdateEventRow, error)
 	UpdateGoverningDocument(ctx context.Context, arg UpdateGoverningDocumentParams) (Document, error)
+	// Saves the page's own fields and bumps its version, only if it is still
+	// at version: the check and the update are one step, so of two saves from
+	// the same version only one gets through.
+	UpdateInfoPageIfVersion(ctx context.Context, arg UpdateInfoPageIfVersionParams) (int64, error)
 	UpdateMandate(ctx context.Context, arg UpdateMandateParams) (UpdateMandateRow, error)
 	UpdateMemberFoodPreference(ctx context.Context, arg UpdateMemberFoodPreferenceParams) (UpdateMemberFoodPreferenceRow, error)
 	UpdateMemberLanguage(ctx context.Context, arg UpdateMemberLanguageParams) (int64, error)
@@ -704,6 +717,9 @@ type Querier interface {
 	UpsertAdminSetting(ctx context.Context, arg UpsertAdminSettingParams) (AdminSetting, error)
 	UpsertCiabatta(ctx context.Context, arg UpsertCiabattaParams) (CiabattaOfTheWeek, error)
 	UpsertExpoToken(ctx context.Context, arg UpsertExpoTokenParams) error
+	// Creates the section or updates it in place. A section of another page
+	// is left alone (0 rows), so an id can't be used to overwrite it.
+	UpsertInfoSection(ctx context.Context, arg UpsertInfoSectionParams) (int64, error)
 	UpsertMarkdown(ctx context.Context, arg UpsertMarkdownParams) (Markdown, error)
 	WaitlistEntry(ctx context.Context, arg WaitlistEntryParams) error
 }

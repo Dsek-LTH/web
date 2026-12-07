@@ -105,6 +105,134 @@ func TestInfoPageAccess(t *testing.T) {
 	})
 }
 
+// The section-based pages (main #1543): creating needs info:page:create
+// and grants the creator the page's own update policy; saving needs
+// info:page:update or that grant, also through an alias; deleting needs
+// info:page:delete.
+func TestSectionPageAccess(t *testing.T) {
+	e := requireDB(t)
+	ctx := context.Background()
+	t.Cleanup(func() {
+		_, _ = e.pool.Exec(ctx, `DELETE FROM info_pages WHERE slug LIKE 'authz-section%'`)
+		_, _ = e.pool.Exec(
+			ctx,
+			`DELETE FROM api_access_policies WHERE api_name LIKE 'info:page:authz-section%'`,
+		)
+	})
+	create := map[string]any{"name": "Authz section page", "titleSv": "Authz"}
+	e.check(t, e.gate(http.MethodPost, "/pages", create, ok, apinames.InfoPageCreate))
+	const path = "/pages/authz-section-page"
+	if got := e.one(t, `SELECT count(*)::text FROM api_access_policies
+		WHERE api_name = 'info:page:authz-section-page:update' AND student_id IS NOT NULL`); got != "1" {
+		t.Fatalf("creator grants = %s, want 1", got)
+	}
+	// Creating the same page again is a conflict.
+	if res := e.call(
+		t,
+		e.as(1, apinames.InfoPageCreate),
+		http.MethodPost,
+		"/pages",
+		create,
+	); res.status != http.StatusConflict {
+		t.Errorf("creating a taken slug: %d, want 409", res.status)
+	}
+
+	var page struct {
+		Version  int32 `json:"version"`
+		CanEdit  bool  `json:"canEdit"`
+		Sections []struct {
+			ID    string `json:"id"`
+			Style string `json:"style"`
+		} `json:"sections"`
+	}
+	e.mustCall(t, anonymous, http.MethodGet, path, nil).decode(t, &page)
+	if page.CanEdit || len(page.Sections) != 1 || page.Sections[0].Style != "hero" {
+		t.Fatalf("new page as anonymous = %+v, want one hero and no canEdit", page)
+	}
+	hero := page.Sections[0].ID
+	save := func(version int32, aliases ...string) map[string]any {
+		return map[string]any{
+			"version": version, "titleSv": "Authz", "aliases": append([]string{}, aliases...),
+			"sections": []map[string]any{
+				{"id": hero, "style": "hero", "headingSv": "Hej"},
+				{
+					"id":     "6f1e2b4a-0000-4000-8000-000000001543",
+					"style":  "text",
+					"bodySv": "<script>x</script>Text",
+				},
+			},
+		}
+	}
+	e.check(t, []accessCase{
+		{anonymous, http.MethodPut, path, save(0), denied},
+		{e.as(2), http.MethodPut, path, save(0), denied},
+		{e.as(2, "info:page:other:update"), http.MethodPut, path, save(0), denied},
+		{
+			e.as(2, "info:page:authz-section-page:update"),
+			http.MethodPut,
+			path,
+			save(0, "authz-section-alias"),
+			ok,
+		},
+	})
+	// Through the alias, with the page's own grant, from the new version.
+	e.check(t, []accessCase{
+		{
+			e.as(2, "info:page:authz-section-page:update"),
+			http.MethodPut,
+			"/pages/authz-section-alias",
+			save(1, "authz-section-alias"),
+			ok,
+		},
+		{e.as(2, apinames.InfoPageUpdate), http.MethodPut, path, save(2), ok},
+	})
+	// A save from an older version is refused, and the body was sanitized.
+	if res := e.call(
+		t,
+		e.as(2, apinames.InfoPageUpdate),
+		http.MethodPut,
+		path,
+		save(0),
+	); res.status != http.StatusConflict {
+		t.Errorf("stale save: %d, want 409", res.status)
+	}
+	if body := e.one(
+		t,
+		`SELECT body_sv FROM info_sections WHERE id = '6f1e2b4a-0000-4000-8000-000000001543'`,
+	); body != "Text" {
+		t.Errorf("stored body = %q, want the script stripped", body)
+	}
+	// A hero that isn't first is invalid input.
+	bad := save(3)
+	bad["sections"] = []map[string]any{
+		{"id": "6f1e2b4a-0000-4000-8000-000000001543", "style": "text"},
+		{"id": hero, "style": "hero"},
+	}
+	if res := e.call(
+		t,
+		e.as(2, apinames.InfoPageUpdate),
+		http.MethodPut,
+		path,
+		bad,
+	); res.status != http.StatusUnprocessableEntity {
+		t.Errorf("hero second: %d, want 422", res.status)
+	}
+
+	image := form{files: map[string][]formFile{"file": {pngFile}}}
+	e.check(t, []accessCase{
+		{anonymous, http.MethodPost, path + "/images", image, denied},
+		{e.as(2), http.MethodPost, path + "/images", image, denied},
+		{
+			e.as(2, "info:page:authz-section-page:update"),
+			http.MethodPost,
+			path + "/images",
+			image,
+			ok,
+		},
+	})
+	e.check(t, e.gate(http.MethodDelete, path, nil, ok, apinames.InfoPageDelete))
+}
+
 func TestAlertAccess(t *testing.T) {
 	e := requireDB(t)
 	alert := map[string]any{"severity": "info", "messageSv": "Authz", "messageEn": "Authz"}
