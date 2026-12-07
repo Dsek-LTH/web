@@ -72,10 +72,10 @@ ON CONFLICT (release_id, member_id) DO UPDATE SET
     offer_expires_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN NULL ELSE ticket_queue_entry.offer_expires_at END,
     requested_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.requested_at END,
     updated_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.updated_at END
-RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at;
+RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by;
 
 -- name: GetQueueEntry :one
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND member_id = $2;
 
@@ -95,7 +95,7 @@ ORDER BY e.requested_at DESC;
 -- confirmed ticket (pending/waitlisted/granted/expired/cancelled are noise
 -- for "who has a ticket" purposes, and their status would always read the
 -- same anyway).
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'accepted'
 ORDER BY requested_at ASC;
@@ -115,7 +115,7 @@ SELECT count(*) FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'waitlisted';
 
 -- name: ListPendingForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'pending'
 FOR UPDATE;
@@ -140,8 +140,18 @@ UPDATE ticket_queue_entry
 SET status = 'cancelled', queue_position = NULL, updated_at = now()
 WHERE release_id = $1 AND member_id = $2 AND status IN ('pending', 'granted', 'waitlisted');
 
+-- name: CheckInEntry :execrows
+UPDATE ticket_queue_entry
+SET checked_in_at = now(), checked_in_by = $3
+WHERE release_id = $1 AND member_id = $2 AND status = 'accepted' AND checked_in_at IS NULL;
+
+-- name: UndoCheckInEntry :execrows
+UPDATE ticket_queue_entry
+SET checked_in_at = NULL, checked_in_by = NULL
+WHERE release_id = $1 AND member_id = $2 AND checked_in_at IS NOT NULL;
+
 -- name: ListExpiredGrantedForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'granted' AND offer_expires_at <= now()
 FOR UPDATE;
@@ -150,7 +160,7 @@ FOR UPDATE;
 UPDATE ticket_queue_entry SET status = 'expired', updated_at = now() WHERE id = $1;
 
 -- name: ListWaitlistFrontForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'waitlisted'
 ORDER BY queue_position ASC

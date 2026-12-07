@@ -12,6 +12,7 @@ var (
 	ErrClosed         = errors.New("release is no longer accepting requests")
 	ErrOfferNotActive = errors.New("no active offer to accept")
 	ErrInvalidInput   = errors.New("invalid input")
+	ErrNotAccepted    = errors.New("ticket has not been accepted")
 )
 
 const (
@@ -57,6 +58,8 @@ type QueueEntry struct {
 	OfferExpiresAt *time.Time
 	RequestedAt    time.Time
 	UpdatedAt      time.Time
+	CheckedInAt    *time.Time
+	CheckedInBy    *string
 }
 
 // MemberEntry is a QueueEntry annotated with its release's title, for a

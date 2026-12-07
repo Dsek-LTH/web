@@ -11485,6 +11485,34 @@
           "maxLength": null
         },
         {
+          "id": "public.ticket_queue_entry.checked_in_at",
+          "name": "checked_in_at",
+          "columnName": "checked_in_at",
+          "type": "timestamptz",
+          "isRequired": false,
+          "kind": "scalar",
+          "isList": false,
+          "isGenerated": false,
+          "sequence": false,
+          "hasDefaultValue": false,
+          "isId": false,
+          "maxLength": null
+        },
+        {
+          "id": "public.ticket_queue_entry.checked_in_by",
+          "name": "checked_in_by",
+          "columnName": "checked_in_by",
+          "type": "text",
+          "isRequired": false,
+          "kind": "scalar",
+          "isList": false,
+          "isGenerated": false,
+          "sequence": false,
+          "hasDefaultValue": false,
+          "isId": false,
+          "maxLength": null
+        },
+        {
           "name": "ticket_release",
           "type": "ticket_release",
           "isRequired": true,
