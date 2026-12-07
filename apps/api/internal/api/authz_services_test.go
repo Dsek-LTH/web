@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -341,6 +342,31 @@ func TestNotificationAccess(t *testing.T) {
 		})
 	}
 	e.check(t, []accessCase{{anonymous, http.MethodGet, "/me", nil, ok}})
+}
+
+func TestAnnouncementAccess(t *testing.T) {
+	e := requireDB(t)
+	body := map[string]any{"title": "Authz announcement", "link": "/news"}
+	t.Cleanup(func() {
+		_, _ = e.pool.Exec(context.Background(),
+			`DELETE FROM notifications WHERE title = 'Authz announcement'`)
+	})
+	var cases []accessCase
+	cases = append(
+		cases,
+		e.gate(http.MethodPost, "/announcements", body, ok, apinames.NotificationSend)...)
+	cases = append(cases,
+		e.gate(http.MethodGet, "/announcements/audience", nil, ok, apinames.NotificationSend)...)
+	e.check(t, cases)
+
+	// Go decides what a link may be, not the form.
+	for _, link := range []string{"//evil.example", "javascript:alert(1)"} {
+		res := e.call(t, e.as(1, apinames.NotificationSend), http.MethodPost, "/announcements",
+			map[string]any{"title": "Authz announcement", "link": link})
+		if res.status != http.StatusUnprocessableEntity {
+			t.Errorf("announcement linking %q: %d, want 422", link, res.status)
+		}
+	}
 }
 
 // A settings save that fails part-way (here a tag that doesn't exist, which

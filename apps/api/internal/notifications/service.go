@@ -62,8 +62,11 @@ type SendParams struct {
 	Type           NotificationType
 	Link           string
 	MemberIDs      []string
-	FromAuthorID   *string
-	FromMemberID   *string
+	// TagIDs narrows the audience to members following at least one of
+	// these tags (announcements, main #1554).
+	TagIDs       []string
+	FromAuthorID *string
+	FromMemberID *string
 }
 
 // Send mirrors sendNotification: resolves the sending author, computes the
@@ -110,6 +113,15 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 		candidateIDs = ids
 	}
 
+	var tagIDs []pgtype.UUID
+	if len(p.TagIDs) > 0 {
+		ids, err := dbutil.ParseUUIDs(p.TagIDs)
+		if err != nil {
+			return invalidf("invalid tag id: %v", err)
+		}
+		tagIDs = ids
+	}
+
 	var excludeMemberID pgtype.UUID
 	switch {
 	case p.FromMemberID != nil:
@@ -147,6 +159,7 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 				SettingType:     string(settingType),
 				CandidateIds:    candidateIDs,
 				ExcludeMemberID: excludeMemberID,
+				TagIds:          tagIDs,
 				AllowDuplicates: duplicateAllowedTypes[p.Type],
 				NotifType:       string(p.Type),
 				Link:            p.Link,

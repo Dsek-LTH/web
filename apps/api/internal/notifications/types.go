@@ -33,6 +33,9 @@ const (
 	TypeCreateMandate        NotificationType = "CREATE_MANDATE"
 	TypeBookingRequest       NotificationType = "BOOKING_REQUEST"
 	TypePing                 NotificationType = "PING"
+	// TypeAnnouncement is sent by hand from /news/notify (main #1552),
+	// without an article.
+	TypeAnnouncement NotificationType = "ANNOUNCEMENT"
 )
 
 func (NotificationType) Schema(r huma.Registry) *huma.Schema {
@@ -51,6 +54,7 @@ func (NotificationType) Schema(r huma.Registry) *huma.Schema {
 		"CREATE_MANDATE",
 		"BOOKING_REQUEST",
 		"PING",
+		"ANNOUNCEMENT",
 	)
 }
 
@@ -69,6 +73,7 @@ const (
 	SettingCreateMandate  SettingType = "CREATE_MANDATE"
 	SettingBookingRequest SettingType = "BOOKING_REQUEST"
 	SettingPing           SettingType = "PING"
+	SettingAnnouncement   SettingType = "ANNOUNCEMENT"
 
 	alwaysOnSetting SettingType = "DEFAULT"
 )
@@ -85,6 +90,7 @@ func (SettingType) Schema(r huma.Registry) *huma.Schema {
 		"CREATE_MANDATE",
 		"BOOKING_REQUEST",
 		"PING",
+		"ANNOUNCEMENT",
 	)
 }
 
@@ -93,6 +99,7 @@ func (SettingType) Schema(r huma.Registry) *huma.Schema {
 var AllSettingTypes = []SettingType{
 	SettingLike, SettingComment, SettingMention, SettingNewArticle,
 	SettingEventGoing, SettingCreateMandate, SettingBookingRequest, SettingPing,
+	SettingAnnouncement,
 }
 
 // settingTypeFor is the reverse of SUBSCRIPTION_SETTINGS_MAP (a lookup by
@@ -112,6 +119,7 @@ var settingTypeFor = map[NotificationType]SettingType{
 	TypeCreateMandate:        SettingCreateMandate,
 	TypeBookingRequest:       SettingBookingRequest,
 	TypePing:                 SettingPing,
+	TypeAnnouncement:         SettingAnnouncement,
 }
 
 // duplicateAllowedTypes mirrors DUPLICATE_ALLOWED_TYPES - these notification
@@ -121,6 +129,7 @@ var duplicateAllowedTypes = map[NotificationType]bool{
 	TypeCreateMandate:        true,
 	TypeArticleRequestUpdate: true,
 	TypeBookingRequest:       true,
+	TypeAnnouncement:         true,
 }
 
 // shouldMergeNotifications mirrors SHOULD_MERGE_NOTIFICATIONS exactly -
@@ -139,6 +148,7 @@ var shouldMergeNotifications = map[NotificationType]bool{
 	TypeCreateMandate:        false,
 	TypeBookingRequest:       false,
 	TypePing:                 true,
+	TypeAnnouncement:         false,
 }
 
 // SettingDefault is one entry of DEFAULT_SUBSCRIPTION_SETTINGS/
@@ -158,6 +168,7 @@ var DefaultSubscriptionSettings = []SettingDefault{
 	{Type: SettingCreateMandate, Push: true},
 	{Type: SettingBookingRequest, Push: true},
 	{Type: SettingPing, Push: false},
+	{Type: SettingAnnouncement, Push: true},
 }
 
 // NollaDefaultSubscriptionSettings mirrors NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS
@@ -167,6 +178,7 @@ var NollaDefaultSubscriptionSettings = []SettingDefault{
 	{Type: SettingMention, Push: false},
 	{Type: SettingNewArticle, Push: true},
 	{Type: SettingPing, Push: false},
+	{Type: SettingAnnouncement, Push: true},
 }
 
 // NotificationAuthor is a notification's resolved sender, for display in
@@ -226,4 +238,18 @@ type UnreadCount struct {
 // PushTokenInput is a device's Expo push token.
 type PushTokenInput struct {
 	Token string `json:"token" doc:"An Expo push token, ExponentPushToken[...]."`
+}
+
+// AnnouncementInput is a notification sent by hand from /news/notify.
+type AnnouncementInput struct {
+	Title   string   `json:"title"             minLength:"1" maxLength:"255" doc:"The notification's title."`
+	Message string   `json:"message,omitempty"               maxLength:"255" doc:"Its text."`
+	Link    string   `json:"link,omitempty"                  maxLength:"255" doc:"Where it leads: a site path (/news) or an http(s) URL. None when unset."`
+	TagIDs  []string `json:"tagIds,omitempty"                                doc:"Only members subscribed to at least one of these tags. Everyone who gets announcements when unset."`
+}
+
+// AnnouncementAudience is how many members an announcement would reach.
+type AnnouncementAudience struct {
+	RecipientCount int64 `json:"recipientCount" doc:"Members who get announcements (and follow one of the tags, when given)."`
+	PushCount      int64 `json:"pushCount"      doc:"Those of them with push on for announcements and a registered device."`
 }

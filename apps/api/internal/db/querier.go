@@ -63,6 +63,10 @@ type Querier interface {
 	// cancellation) one step forward, keeping positions contiguous.
 	CloseWaitlistGap(ctx context.Context, arg CloseWaitlistGapParams) error
 	CommitteeExists(ctx context.Context, id pgtype.UUID) (bool, error)
+	// Who an announcement would reach: members with the ANNOUNCEMENT setting
+	// (following one of tag_ids, when given), and of those, how many have push
+	// on for it and a registered device.
+	CountAnnouncementAudience(ctx context.Context, tagIds []pgtype.UUID) (CountAnnouncementAudienceRow, error)
 	CountArticleSlugsWithPrefix(ctx context.Context, dollar_1 pgtype.Text) (int64, error)
 	CountArticles(ctx context.Context, arg CountArticlesParams) (int64, error)
 	CountBookablesByID(ctx context.Context, ids []pgtype.UUID) (int64, error)
@@ -521,7 +525,8 @@ type Querier interface {
 	ListMembersForSearch(ctx context.Context) ([]ListMembersForSearchRow, error)
 	ListMembersSubscribedToAnyTag(ctx context.Context, tagIds []pgtype.UUID) ([]pgtype.UUID, error)
 	// Members subscribed to settingType, optionally narrowed to a specific
-	// candidate id list (mirrors sendNotification's memberIds intersection).
+	// candidate id list (mirrors sendNotification's memberIds intersection),
+	// and to members following one of tag_ids when given (announcements).
 	// Excludes fromMemberID (the sender) and any member already notified about
 	// this exact (type, link, fromAuthorId) unless allowDuplicates.
 	// The already-notified members are one uncorrelated NOT IN subquery

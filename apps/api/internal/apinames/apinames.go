@@ -45,6 +45,10 @@ const (
 
 	CommitteeUpdate = "core:committee:update"
 
+	// NotificationSend gates sending an announcement without an article
+	// (/news/notify, main #1552).
+	NotificationSend = "notification:send"
+
 	// MedalsManage gates the medal recipients CSV (GET /medals.csv), which
 	// is for whoever reports medals; the list itself is for every member.
 	MedalsManage = "medals:manage"
@@ -229,6 +233,7 @@ func All() []string {
 		MemberSeeStaben,
 		CommitteeUpdate,
 		MedalsManage,
+		NotificationSend,
 		PositionUpdate,
 		MandateCreate,
 		MandateUpdate,

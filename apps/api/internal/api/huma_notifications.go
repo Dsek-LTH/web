@@ -148,4 +148,45 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		}
 		return &notificationSettingsOutput{Body: *settings}, nil
 	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "send-announcement",
+		Method:        http.MethodPost,
+		Path:          "/announcements",
+		Tags:          tags,
+		Summary:       "Send an announcement",
+		Description:   "A notification without an article, to every member who gets announcements or only to those following one of the given tags. Needs notification:send.",
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, input *struct {
+		Body notifications.AnnouncementInput
+	},
+	) (*struct{}, error) {
+		if err := svc.SendAnnouncement(ctx, input.Body); err != nil {
+			return nil, humaServiceError(err)
+		}
+		return nil, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-announcement-audience",
+		Method:      http.MethodGet,
+		Path:        "/announcements/audience",
+		Tags:        tags,
+		Summary:     "Count an announcement's audience",
+		Description: "How many members an announcement would reach, and how many of them by push. Needs notification:send.",
+	}, func(ctx context.Context, input *struct {
+		TagIDs []string `query:"tagIds,explode" doc:"Only members following at least one of these tags. Everyone who gets announcements when omitted."`
+	},
+	) (*struct {
+		Body notifications.AnnouncementAudience
+	}, error,
+	) {
+		audience, err := svc.AnnouncementAudience(ctx, input.TagIDs)
+		if err != nil {
+			return nil, humaServiceError(err)
+		}
+		return &struct {
+			Body notifications.AnnouncementAudience
+		}{Body: *audience}, nil
+	})
 }

@@ -288,6 +288,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/announcements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send an announcement
+     * @description A notification without an article, to every member who gets announcements or only to those following one of the given tags. Needs notification:send.
+     */
+    post: operations["send-announcement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/announcements/audience": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count an announcement's audience
+     * @description How many members an announcement would reach, and how many of them by push. Needs notification:send.
+     */
+    get: operations["get-announcement-audience"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/articles": {
     parameters: {
       query?: never;
@@ -2675,6 +2715,28 @@ export interface components {
     };
     /** @enum {string} */
     AlertSeverity: "info" | "success" | "warning" | "error";
+    AnnouncementAudience: {
+      /**
+       * Format: int64
+       * @description Those of them with push on for announcements and a registered device.
+       */
+      pushCount: number;
+      /**
+       * Format: int64
+       * @description Members who get announcements (and follow one of the tags, when given).
+       */
+      recipientCount: number;
+    };
+    AnnouncementInput: {
+      /** @description Where it leads: a site path (/news) or an http(s) URL. None when unset. */
+      link?: string;
+      /** @description Its text. */
+      message?: string;
+      /** @description Only members subscribed to at least one of these tags. Everyone who gets announcements when unset. */
+      tagIds?: string[];
+      /** @description The notification's title. */
+      title: string;
+    };
     ArticleAuthor: {
       /** @description Set for a Custom byline. */
       customAuthor?: components["schemas"]["CustomAuthor"];
@@ -3999,7 +4061,8 @@ export interface components {
       | "EVENT_GOING"
       | "CREATE_MANDATE"
       | "BOOKING_REQUEST"
-      | "PING";
+      | "PING"
+      | "ANNOUNCEMENT";
     NotificationSettings: {
       /** @description Which of those to also get as push notifications. */
       pushSubscriptions: components["schemas"]["NotificationSettingType"][];
@@ -4021,7 +4084,8 @@ export interface components {
       | "EVENT_INTERESTED"
       | "CREATE_MANDATE"
       | "BOOKING_REQUEST"
-      | "PING";
+      | "PING"
+      | "ANNOUNCEMENT";
     PhadderGroup: {
       /** Format: date-time */
       createdAt: string;
@@ -5199,6 +5263,69 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "send-announcement": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnnouncementInput"];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "get-announcement-audience": {
+    parameters: {
+      query?: {
+        /** @description Only members following at least one of these tags. Everyone who gets announcements when omitted. */
+        tagIds?: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnnouncementAudience"];
+        };
       };
       /** @description Error */
       default: {

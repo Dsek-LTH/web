@@ -75,7 +75,8 @@ SELECT DISTINCT "A" AS member_id FROM _member_tag_subscriptions WHERE "B" = ANY(
 
 -- name: ListMembersWithSubscriptionSetting :many
 -- Members subscribed to settingType, optionally narrowed to a specific
--- candidate id list (mirrors sendNotification's memberIds intersection).
+-- candidate id list (mirrors sendNotification's memberIds intersection),
+-- and to members following one of tag_ids when given (announcements).
 -- Excludes fromMemberID (the sender) and any member already notified about
 -- this exact (type, link, fromAuthorId) unless allowDuplicates.
 -- The already-notified members are one uncorrelated NOT IN subquery
@@ -89,6 +90,10 @@ FROM members m
 JOIN subscription_settings ss ON ss.member_id = m.id AND ss.type = sqlc.arg(setting_type)
 WHERE (sqlc.narg(candidate_ids)::uuid[] IS NULL OR m.id = ANY(sqlc.narg(candidate_ids)::uuid[]))
   AND (sqlc.narg(exclude_member_id)::uuid IS NULL OR m.id != sqlc.narg(exclude_member_id)::uuid)
+  AND (sqlc.narg(tag_ids)::uuid[] IS NULL OR EXISTS (
+    SELECT 1 FROM _member_tag_subscriptions mts
+    WHERE mts."A" = m.id AND mts."B" = ANY(sqlc.narg(tag_ids)::uuid[])
+  ))
   AND m.id NOT IN (
     SELECT n.member_id FROM notifications n
     WHERE NOT sqlc.arg(allow_duplicates)::bool
@@ -186,3 +191,20 @@ UPDATE articles SET discord_announced_at = NULL WHERE id = $1;
 
 -- name: DeleteExpoTokens :exec
 DELETE FROM expo_tokens WHERE expo_token = ANY(sqlc.arg(tokens)::text[]);
+
+-- name: CountAnnouncementAudience :one
+-- Who an announcement would reach: members with the ANNOUNCEMENT setting
+-- (following one of tag_ids, when given), and of those, how many have push
+-- on for it and a registered device.
+SELECT
+    count(*)::bigint AS recipient_count,
+    count(*) FILTER (
+        WHERE ss.push_notification
+          AND EXISTS (SELECT 1 FROM expo_tokens et WHERE et.member_id = m.id)
+    )::bigint AS push_count
+FROM members m
+JOIN subscription_settings ss ON ss.member_id = m.id AND ss.type = 'ANNOUNCEMENT'
+WHERE sqlc.narg(tag_ids)::uuid[] IS NULL OR EXISTS (
+    SELECT 1 FROM _member_tag_subscriptions mts
+    WHERE mts."A" = m.id AND mts."B" = ANY(sqlc.narg(tag_ids)::uuid[])
+);

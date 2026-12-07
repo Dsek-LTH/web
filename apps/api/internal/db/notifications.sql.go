@@ -26,6 +26,36 @@ func (q *Queries) ClaimArticleDiscordAnnouncement(ctx context.Context, id pgtype
 	return result.RowsAffected(), nil
 }
 
+const countAnnouncementAudience = `-- name: CountAnnouncementAudience :one
+SELECT
+    count(*)::bigint AS recipient_count,
+    count(*) FILTER (
+        WHERE ss.push_notification
+          AND EXISTS (SELECT 1 FROM expo_tokens et WHERE et.member_id = m.id)
+    )::bigint AS push_count
+FROM members m
+JOIN subscription_settings ss ON ss.member_id = m.id AND ss.type = 'ANNOUNCEMENT'
+WHERE $1::uuid[] IS NULL OR EXISTS (
+    SELECT 1 FROM _member_tag_subscriptions mts
+    WHERE mts."A" = m.id AND mts."B" = ANY($1::uuid[])
+)
+`
+
+type CountAnnouncementAudienceRow struct {
+	RecipientCount int64 `json:"recipient_count"`
+	PushCount      int64 `json:"push_count"`
+}
+
+// Who an announcement would reach: members with the ANNOUNCEMENT setting
+// (following one of tag_ids, when given), and of those, how many have push
+// on for it and a registered device.
+func (q *Queries) CountAnnouncementAudience(ctx context.Context, tagIds []pgtype.UUID) (CountAnnouncementAudienceRow, error) {
+	row := q.db.QueryRow(ctx, countAnnouncementAudience, tagIds)
+	var i CountAnnouncementAudienceRow
+	err := row.Scan(&i.RecipientCount, &i.PushCount)
+	return i, err
+}
+
 const countUnreadNotifications = `-- name: CountUnreadNotifications :one
 SELECT count(*) FROM notifications WHERE member_id = $1 AND read_at IS NULL
 `
@@ -431,12 +461,16 @@ FROM members m
 JOIN subscription_settings ss ON ss.member_id = m.id AND ss.type = $1
 WHERE ($2::uuid[] IS NULL OR m.id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR m.id != $3::uuid)
+  AND ($4::uuid[] IS NULL OR EXISTS (
+    SELECT 1 FROM _member_tag_subscriptions mts
+    WHERE mts."A" = m.id AND mts."B" = ANY($4::uuid[])
+  ))
   AND m.id NOT IN (
     SELECT n.member_id FROM notifications n
-    WHERE NOT $4::bool
-      AND n.type = $5
-      AND n.link = $6
-      AND n.from_author_id IS NOT DISTINCT FROM $7::uuid
+    WHERE NOT $5::bool
+      AND n.type = $6
+      AND n.link = $7
+      AND n.from_author_id IS NOT DISTINCT FROM $8::uuid
   )
 `
 
@@ -444,6 +478,7 @@ type ListMembersWithSubscriptionSettingParams struct {
 	SettingType     string        `json:"setting_type"`
 	CandidateIds    []pgtype.UUID `json:"candidate_ids"`
 	ExcludeMemberID pgtype.UUID   `json:"exclude_member_id"`
+	TagIds          []pgtype.UUID `json:"tag_ids"`
 	AllowDuplicates bool          `json:"allow_duplicates"`
 	NotifType       string        `json:"notif_type"`
 	Link            string        `json:"link"`
@@ -451,7 +486,8 @@ type ListMembersWithSubscriptionSettingParams struct {
 }
 
 // Members subscribed to settingType, optionally narrowed to a specific
-// candidate id list (mirrors sendNotification's memberIds intersection).
+// candidate id list (mirrors sendNotification's memberIds intersection),
+// and to members following one of tag_ids when given (announcements).
 // Excludes fromMemberID (the sender) and any member already notified about
 // this exact (type, link, fromAuthorId) unless allowDuplicates.
 // The already-notified members are one uncorrelated NOT IN subquery
@@ -465,6 +501,7 @@ func (q *Queries) ListMembersWithSubscriptionSetting(ctx context.Context, arg Li
 		arg.SettingType,
 		arg.CandidateIds,
 		arg.ExcludeMemberID,
+		arg.TagIds,
 		arg.AllowDuplicates,
 		arg.NotifType,
 		arg.Link,
