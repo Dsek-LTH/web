@@ -30,8 +30,8 @@ SELECT EXISTS (
 );
 
 -- name: ListActivePositionIDsForMember :many
--- The positions the member holds a mandate for today, for the custom
--- author roles (see ListCustomAuthorsForRoles).
+-- The positions the member holds a mandate for that hasn't ended (current
+-- or electus), for the custom author roles (see ListCustomAuthorsForRoles).
 SELECT DISTINCT position_id FROM mandates
 WHERE member_id = sqlc.arg('member_id')::uuid
-  AND start_date <= CURRENT_DATE AND end_date >= CURRENT_DATE;
+  AND end_date >= CURRENT_DATE;

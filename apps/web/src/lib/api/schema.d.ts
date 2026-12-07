@@ -1665,7 +1665,7 @@ export interface paths {
     };
     /**
      * List a member's active mandates
-     * @description Only the mandates running today - the article byline picker. GET /members/{studentId} has the full history.
+     * @description The mandates that haven't ended, future (electus) ones included - the article byline picker. GET /members/{studentId} has the full history.
      */
     get: operations["list-member-active-mandates"];
     put?: never;
@@ -2888,6 +2888,8 @@ export interface components {
     ArticleAuthor: {
       /** @description Set for a Custom byline. */
       customAuthor?: components["schemas"]["CustomAuthor"];
+      /** @description The article was written before the byline's mandate started: show the position as electus. */
+      electus?: boolean;
       id: string;
       /** @description The mandate behind a Mandate byline (what AuthorInput.mandateId takes). */
       mandateId?: string;

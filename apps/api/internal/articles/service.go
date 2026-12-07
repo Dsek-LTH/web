@@ -724,9 +724,9 @@ func toTag(
 	}
 }
 
-// ListActiveMandatesForMember lists a member's currently-active mandates
-// (see ListActiveMandatesForMember's SQL doc comment for "active") - used
-// for the "post as" author picker. Staben mandates are left out for callers
+// ListActiveMandatesForMember lists the mandates a member may post as:
+// those that haven't ended, future (electus) ones included - used for the
+// "post as" author picker. Staben mandates are left out for callers
 // who may not see staben (nollning.StabenView), unless they're the member's.
 func (s *Service) ListActiveMandatesForMember(
 	ctx context.Context,
@@ -745,7 +745,9 @@ func (s *Service) ListActiveMandatesForMember(
 		}
 		nameEn := dbutil.TextPtr(r.PositionNameEn)
 		mandates = append(mandates, Mandate{
-			ID: dbutil.UUIDStr(r.ID),
+			ID:        dbutil.UUIDStr(r.ID),
+			StartDate: dbutil.DatePtr(r.StartDate),
+			EndDate:   dbutil.DatePtr(r.EndDate),
 			Position: &Position{
 				ID:     r.PositionID,
 				Name:   dbutil.ResolveName(r.PositionNameSv, nameEn, loc),
@@ -836,7 +838,8 @@ func (s *Service) UploadImage(
 
 // customAuthorRoles is the roles custom_author_roles is matched against,
 // like the old TS getCustomAuthorOptions: the ids of the positions the
-// member holds a mandate for today, each expanded to its dot-separated
+// member holds a mandate for that hasn't ended (electus included), each
+// expanded to its dot-separated
 // prefixes, plus "*" and "_". The identity's own derived roles (from its
 // Authentik groups, refreshed only with the session) are added too, so
 // neither source can take a custom author away. An anonymous identity gets

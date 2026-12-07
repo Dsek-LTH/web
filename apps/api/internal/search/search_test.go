@@ -178,10 +178,14 @@ func TestSearchPerIndex(t *testing.T) {
 	}
 	if len(got.Queries) != 2 || got.Queries[0].IndexUID != IndexSongs ||
 		got.Queries[0].Limit != 3 || got.Queries[0].Offset != 6 {
-		t.Errorf("signed-out queries = %+v, want songs and articles, limit 3, offset 6", got.Queries)
+		t.Errorf(
+			"signed-out queries = %+v, want songs and articles, limit 3, offset 6",
+			got.Queries,
+		)
 	}
 	if len(res.Results) != 1 || res.Results[0].Type != IndexSongs || res.Results[0].Data["slug"] != "a" ||
-		res.Totals[IndexSongs] != 7 || res.Totals[IndexArticles] != 0 {
+		res.Totals[IndexSongs] != 7 ||
+		res.Totals[IndexArticles] != 0 {
 		t.Errorf("results = %+v", res)
 	}
 }

@@ -33,15 +33,21 @@ func TestNicknamesForHidesThemFromSignedOutCallers(t *testing.T) {
 		Author:   &apitypes.Member{ID: "1", Nickname: nick()},
 		Likers:   []apitypes.Member{{ID: "2", Nickname: nick()}},
 		Comments: []*comment{{Author: apitypes.Member{ID: "3", Nickname: nick()}, Text: "hej"}},
-		Extra:    map[string]any{"nickname": "Nicke", "inner": []any{map[string]any{"nickname": "x"}}},
-		hidden:   ptr("kept"),
+		Extra: map[string]any{
+			"nickname": "Nicke",
+			"inner":    []any{map[string]any{"nickname": "x"}},
+		},
+		hidden: ptr("kept"),
 	}
 	hit := search.Hit{Type: search.IndexArticles, Data: map[string]any{
 		"slug":   "a",
 		"author": map[string]any{"firstName": "Anna", "nickname": "Nicke"},
 	}}
 
-	signedOut := auth.ContextWithIdentity(context.Background(), &auth.Identity{Roles: []string{"*"}})
+	signedOut := auth.ContextWithIdentity(
+		context.Background(),
+		&auth.Identity{Roles: []string{"*"}},
+	)
 	member := auth.ContextWithIdentity(context.Background(), &auth.Identity{MemberID: "m"})
 
 	got := nicknamesFor(signedOut, original).(*article)

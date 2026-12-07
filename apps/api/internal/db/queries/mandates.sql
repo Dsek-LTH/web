@@ -57,14 +57,14 @@ RETURNING id, start_date, end_date;
 DELETE FROM mandates WHERE id = $1;
 
 -- name: ListActiveMandatesForMember :many
--- "Active" mirrors the old TS backend's author-options query: currently
--- within the mandate's start/end date range. $1 is the member's student id.
+-- The mandates a member may post as: those that haven't ended, including
+-- future ones (electus, start_date after today). $1 is the member's
+-- student id.
 SELECT m.id, p.id AS position_id, p.name_sv AS position_name_sv, p.name_en AS position_name_en,
-       mem.id AS member_id
+       mem.id AS member_id, m.start_date, m.end_date
 FROM mandates m
 JOIN positions p ON p.id = m.position_id
 JOIN members mem ON mem.id = m.member_id
 WHERE mem.student_id = $1
-  AND m.start_date <= CURRENT_DATE
   AND m.end_date >= CURRENT_DATE
 ORDER BY p.name_sv;

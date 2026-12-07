@@ -47,6 +47,7 @@ func toArticleSummary(
 			ID:        dbutil.UUIDStr(row.AuthorID),
 			Type:      AuthorType(dbutil.StringOr(dbutil.TextPtr(row.AuthorType), "Member")),
 			MandateID: dbutil.UUIDStrPtr(row.AuthorMandateID),
+			Electus:   row.AuthorElectus,
 			Member: Member{
 				ID:          dbutil.UUIDStr(row.MemberID),
 				StudentID:   dbutil.TextPtr(row.MemberStudentID),

@@ -58,13 +58,14 @@ SELECT EXISTS(SELECT 1 FROM positions WHERE id LIKE sqlc.arg('pattern')::text) A
 SELECT id FROM positions WHERE id LIKE ANY(sqlc.arg('patterns')::text[]);
 
 -- name: ListStudentIDsForActivePositions :many
--- Current (start_date <= today <= end_date) mandate holders of any of the
--- given positions - the role-based half of salto's allowed-student list.
+-- Holders of a mandate that hasn't ended (current or electus) for any of
+-- the given positions - the role-based half of salto's allowed-student
+-- list.
 SELECT DISTINCT m.student_id
 FROM mandates ma
 JOIN members m ON m.id = ma.member_id
 WHERE ma.position_id = ANY(sqlc.arg('position_ids')::text[])
-  AND ma.start_date <= CURRENT_DATE AND ma.end_date >= CURRENT_DATE
+  AND ma.end_date >= CURRENT_DATE
   AND m.student_id IS NOT NULL;
 
 -- name: ListRecentMemberStudentIDs :many
@@ -77,15 +78,16 @@ WHERE class_year >= sqlc.arg('min_class_year')::int AND student_id IS NOT NULL;
 
 -- name: ListActivePositionsForMemberByStudentID :many
 -- Backs the member profile page's own "which doors do I have access to"
--- widget (self-view only) - a member's currently-held positions, used to
--- both derive candidate door-policy roles and to display position names
--- instead of raw role strings in the result.
-SELECT p.id, p.name_sv, p.name_en, p.board_member
+-- widget (self-view only) - the positions a member holds a mandate for
+-- that hasn't ended (current or electus, like salto), used to both derive
+-- candidate door-policy roles and to display position names instead of raw
+-- role strings in the result.
+SELECT DISTINCT p.id, p.name_sv, p.name_en, p.board_member
 FROM positions p
 JOIN mandates ma ON ma.position_id = p.id
 JOIN members m ON m.id = ma.member_id
 WHERE m.student_id = sqlc.arg('student_id')
-  AND ma.start_date <= CURRENT_DATE AND ma.end_date >= CURRENT_DATE;
+  AND ma.end_date >= CURRENT_DATE;
 
 -- name: ListDoorAccessPoliciesForMemberView :many
 -- The self-view widget's own policy read: non-banned policies either

@@ -2,25 +2,33 @@
   import CommitteeSymbol from "$lib/components/images/CommitteeSymbol.svelte";
   import { getPositionLink } from "$lib/utils/positions";
   import type { components } from "$lib/api/schema";
+  import { isElectus } from "$lib/utils/mandates";
+  import * as m from "$paraglide/messages";
 
   let {
     mandate,
     compact = false,
   }: {
-    // Only `.id`, `.phadderIn` and `.position` are read - `startDate`/
-    // `endDate` are deliberately omitted from this type (the caller may hold
-    // real `Date` objects there for its own grouping logic, which would
-    // otherwise clash with the generated schema's `string` dates).
+    // Only `.id`, `.phadderIn`, `.position` and `.startDate` are read -
+    // `startDate` is a Date or the schema's string, since the caller may
+    // hold real `Date` objects for its own grouping logic.
     mandate: Pick<components["schemas"]["Mandate"], "id" | "phadderIn"> & {
       position: components["schemas"]["Position"];
+      startDate?: Date | string;
     };
     compact?: boolean;
   } = $props();
 
-  const title = $derived(
+  const positionName = $derived(
     mandate.phadderIn
       ? `${mandate.position?.name} i ${mandate.phadderIn.name}`
       : mandate.position?.name,
+  );
+  // A mandate that hasn't started yet: elected, not in office.
+  const title = $derived(
+    positionName && isElectus(mandate.startDate)
+      ? `${positionName} ${m.electus()}`
+      : positionName,
   );
 </script>
 

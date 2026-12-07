@@ -12,6 +12,7 @@
   import type { CommitteeOption } from "$lib/news/committees";
   import { buildArticlePreview } from "$lib/news/preview";
   import * as m from "$paraglide/messages";
+  import { isElectus } from "$lib/utils/mandates";
 
   let {
     data,
@@ -77,8 +78,15 @@
     }),
   );
 
+  // Written before the mandate starts: the byline says electus, as Go's
+  // ArticleAuthor.electus will once it's saved.
+  const previewAuthor = $derived({
+    ...$form.author,
+    electus: isElectus($form.author.startDate, createdAt),
+  });
+
   const previewCardArticle = $derived({
-    author: $form.author,
+    author: previewAuthor,
     slug: "",
     imageUrl: preview.cardImageUrl,
     header: preview.article.header,
@@ -96,6 +104,7 @@
     {superform}
     {allTags}
     {committees}
+    {now}
     action={formAction}
   />
   <section class="flex min-w-0 flex-col gap-6">
@@ -105,7 +114,7 @@
         {#snippet byline()}
           <ArticleByline
             links={false}
-            author={$form.author}
+            author={previewAuthor}
             committee={preview.committee}
           />
         {/snippet}

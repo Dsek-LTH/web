@@ -36,11 +36,11 @@ func (q *Queries) CustomAuthorAllowedForRoles(ctx context.Context, arg CustomAut
 const listActivePositionIDsForMember = `-- name: ListActivePositionIDsForMember :many
 SELECT DISTINCT position_id FROM mandates
 WHERE member_id = $1::uuid
-  AND start_date <= CURRENT_DATE AND end_date >= CURRENT_DATE
+  AND end_date >= CURRENT_DATE
 `
 
-// The positions the member holds a mandate for today, for the custom
-// author roles (see ListCustomAuthorsForRoles).
+// The positions the member holds a mandate for that hasn't ended (current
+// or electus), for the custom author roles (see ListCustomAuthorsForRoles).
 func (q *Queries) ListActivePositionIDsForMember(ctx context.Context, memberID pgtype.UUID) ([]string, error) {
 	rows, err := q.db.Query(ctx, listActivePositionIDsForMember, memberID)
 	if err != nil {

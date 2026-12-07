@@ -17,7 +17,13 @@ func TestRequestMetricsUseTheRoute(t *testing.T) {
 	e.call(t, anonymous, http.MethodGet, "/articles/no-such-article", nil)
 	e.call(t, anonymous, http.MethodGet, "/no/such/path", nil)
 	// The harness has no METRICS_TOKEN, so its /metrics is hidden.
-	if got := e.call(t, anonymous, http.MethodGet, "/metrics", nil); got.status != http.StatusNotFound {
+	if got := e.call(
+		t,
+		anonymous,
+		http.MethodGet,
+		"/metrics",
+		nil,
+	); got.status != http.StatusNotFound {
 		t.Errorf("/metrics without a token: got %d, want 404", got.status)
 	}
 

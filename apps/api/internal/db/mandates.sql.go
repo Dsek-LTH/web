@@ -56,12 +56,11 @@ func (q *Queries) DeleteMandate(ctx context.Context, id pgtype.UUID) (int64, err
 
 const listActiveMandatesForMember = `-- name: ListActiveMandatesForMember :many
 SELECT m.id, p.id AS position_id, p.name_sv AS position_name_sv, p.name_en AS position_name_en,
-       mem.id AS member_id
+       mem.id AS member_id, m.start_date, m.end_date
 FROM mandates m
 JOIN positions p ON p.id = m.position_id
 JOIN members mem ON mem.id = m.member_id
 WHERE mem.student_id = $1
-  AND m.start_date <= CURRENT_DATE
   AND m.end_date >= CURRENT_DATE
 ORDER BY p.name_sv
 `
@@ -72,10 +71,13 @@ type ListActiveMandatesForMemberRow struct {
 	PositionNameSv string      `json:"position_name_sv"`
 	PositionNameEn pgtype.Text `json:"position_name_en"`
 	MemberID       pgtype.UUID `json:"member_id"`
+	StartDate      pgtype.Date `json:"start_date"`
+	EndDate        pgtype.Date `json:"end_date"`
 }
 
-// "Active" mirrors the old TS backend's author-options query: currently
-// within the mandate's start/end date range. $1 is the member's student id.
+// The mandates a member may post as: those that haven't ended, including
+// future ones (electus, start_date after today). $1 is the member's
+// student id.
 func (q *Queries) ListActiveMandatesForMember(ctx context.Context, studentID pgtype.Text) ([]ListActiveMandatesForMemberRow, error) {
 	rows, err := q.db.Query(ctx, listActiveMandatesForMember, studentID)
 	if err != nil {
@@ -91,6 +93,8 @@ func (q *Queries) ListActiveMandatesForMember(ctx context.Context, studentID pgt
 			&i.PositionNameSv,
 			&i.PositionNameEn,
 			&i.MemberID,
+			&i.StartDate,
+			&i.EndDate,
 		); err != nil {
 			return nil, err
 		}

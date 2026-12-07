@@ -10,6 +10,7 @@
   import TagSelector from "$lib/components/TagSelector.svelte";
 
   import * as m from "$paraglide/messages";
+  import { isElectus } from "$lib/utils/mandates";
 
   import Pen from "@lucide/svelte/icons/pen";
   import User from "@lucide/svelte/icons/user";
@@ -46,6 +47,7 @@
     authorOptions,
     committees,
     action,
+    now,
   }: {
     allTags: Array<components["schemas"]["Tag"]>;
     activeTab: "sv" | "en";
@@ -53,7 +55,11 @@
     authorOptions: AuthorOptionSchema[];
     committees: Array<Pick<components["schemas"]["Committee"], "id" | "name">>;
     action?: string;
+    now: Date;
   } = $props();
+
+  const electusSuffix = (option: AuthorOptionSchema) =>
+    isElectus(option.startDate, now) ? ` ${m.electus()}` : "";
 
   const { form, errors, enhance, delayed, submitting } = $derived(superform);
 
@@ -186,8 +192,9 @@
         />{#if $form.author.type === "Custom" && $form.author.customAuthor != null}{$form
             .author.customAuthor.name}{:else}{$form.author.member.firstName}
           {$form.author.member.lastName}{#if $form.author.position?.name},
-            {$form.author.position?.name}
-          {/if}{/if}</Select.Trigger
+            {$form.author.position.name}{electusSuffix(
+              $form.author,
+            )}{/if}{/if}</Select.Trigger
       >
       <Select.Content>
         {#each authorOptions as authorOption, i (i)}
@@ -197,7 +204,7 @@
             {:else}
               {authorOption.member.firstName}
               {authorOption.member.lastName}{#if authorOption.position?.name},
-                {authorOption.position?.name}
+                {authorOption.position.name}{electusSuffix(authorOption)}
               {/if}
             {/if}</Select.Item
           >

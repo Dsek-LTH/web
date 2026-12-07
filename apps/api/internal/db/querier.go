@@ -355,16 +355,18 @@ type Querier interface {
 	// not-yet-started policy is excluded here - matches the old +server.ts's
 	// own filter exactly.
 	ListActiveDoorAccessPoliciesForSalto(ctx context.Context, doorName string) ([]ListActiveDoorAccessPoliciesForSaltoRow, error)
-	// "Active" mirrors the old TS backend's author-options query: currently
-	// within the mandate's start/end date range. $1 is the member's student id.
+	// The mandates a member may post as: those that haven't ended, including
+	// future ones (electus, start_date after today). $1 is the member's
+	// student id.
 	ListActiveMandatesForMember(ctx context.Context, studentID pgtype.Text) ([]ListActiveMandatesForMemberRow, error)
-	// The positions the member holds a mandate for today, for the custom
-	// author roles (see ListCustomAuthorsForRoles).
+	// The positions the member holds a mandate for that hasn't ended (current
+	// or electus), for the custom author roles (see ListCustomAuthorsForRoles).
 	ListActivePositionIDsForMember(ctx context.Context, memberID pgtype.UUID) ([]string, error)
 	// Backs the member profile page's own "which doors do I have access to"
-	// widget (self-view only) - a member's currently-held positions, used to
-	// both derive candidate door-policy roles and to display position names
-	// instead of raw role strings in the result.
+	// widget (self-view only) - the positions a member holds a mandate for
+	// that hasn't ended (current or electus, like salto), used to both derive
+	// candidate door-policy roles and to display position names instead of raw
+	// role strings in the result.
 	ListActivePositionsForMemberByStudentID(ctx context.Context, studentID pgtype.Text) ([]ListActivePositionsForMemberByStudentIDRow, error)
 	ListAdminSettings(ctx context.Context) ([]AdminSetting, error)
 	// The photographers and editors of the given albums, by name.
@@ -612,8 +614,9 @@ type Querier interface {
 	// alphabetical when this list was the songbook itself).
 	ListSongs(ctx context.Context, arg ListSongsParams) ([]Song, error)
 	ListSongsForSearch(ctx context.Context) ([]ListSongsForSearchRow, error)
-	// Current (start_date <= today <= end_date) mandate holders of any of the
-	// given positions - the role-based half of salto's allowed-student list.
+	// Holders of a mandate that hasn't ended (current or electus) for any of
+	// the given positions - the role-based half of salto's allowed-student
+	// list.
 	ListStudentIDsForActivePositions(ctx context.Context, positionIds []string) ([]pgtype.Text, error)
 	ListTags(ctx context.Context) ([]Tag, error)
 	// Used by the Discord webhook to check for a NOLLNING-prefixed tag and pick

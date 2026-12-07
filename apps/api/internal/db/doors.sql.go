@@ -147,12 +147,12 @@ func (q *Queries) ListActiveDoorAccessPoliciesForSalto(ctx context.Context, door
 }
 
 const listActivePositionsForMemberByStudentID = `-- name: ListActivePositionsForMemberByStudentID :many
-SELECT p.id, p.name_sv, p.name_en, p.board_member
+SELECT DISTINCT p.id, p.name_sv, p.name_en, p.board_member
 FROM positions p
 JOIN mandates ma ON ma.position_id = p.id
 JOIN members m ON m.id = ma.member_id
 WHERE m.student_id = $1
-  AND ma.start_date <= CURRENT_DATE AND ma.end_date >= CURRENT_DATE
+  AND ma.end_date >= CURRENT_DATE
 `
 
 type ListActivePositionsForMemberByStudentIDRow struct {
@@ -163,9 +163,10 @@ type ListActivePositionsForMemberByStudentIDRow struct {
 }
 
 // Backs the member profile page's own "which doors do I have access to"
-// widget (self-view only) - a member's currently-held positions, used to
-// both derive candidate door-policy roles and to display position names
-// instead of raw role strings in the result.
+// widget (self-view only) - the positions a member holds a mandate for
+// that hasn't ended (current or electus, like salto), used to both derive
+// candidate door-policy roles and to display position names instead of raw
+// role strings in the result.
 func (q *Queries) ListActivePositionsForMemberByStudentID(ctx context.Context, studentID pgtype.Text) ([]ListActivePositionsForMemberByStudentIDRow, error) {
 	rows, err := q.db.Query(ctx, listActivePositionsForMemberByStudentID, studentID)
 	if err != nil {
@@ -406,12 +407,13 @@ SELECT DISTINCT m.student_id
 FROM mandates ma
 JOIN members m ON m.id = ma.member_id
 WHERE ma.position_id = ANY($1::text[])
-  AND ma.start_date <= CURRENT_DATE AND ma.end_date >= CURRENT_DATE
+  AND ma.end_date >= CURRENT_DATE
   AND m.student_id IS NOT NULL
 `
 
-// Current (start_date <= today <= end_date) mandate holders of any of the
-// given positions - the role-based half of salto's allowed-student list.
+// Holders of a mandate that hasn't ended (current or electus) for any of
+// the given positions - the role-based half of salto's allowed-student
+// list.
 func (q *Queries) ListStudentIDsForActivePositions(ctx context.Context, positionIds []string) ([]pgtype.Text, error) {
 	rows, err := q.db.Query(ctx, listStudentIDsForActivePositions, positionIds)
 	if err != nil {

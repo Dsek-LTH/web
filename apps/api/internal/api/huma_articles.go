@@ -327,8 +327,8 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Path:        "/members/{studentId}/mandates",
 		Tags:        []string{"Members"},
 		Summary:     "List a member's active mandates",
-		Description: "Only the mandates running today - the article byline picker. " +
-			"GET /members/{studentId} has the full history.",
+		Description: "The mandates that haven't ended, future (electus) ones included - " +
+			"the article byline picker. GET /members/{studentId} has the full history.",
 	}, func(ctx context.Context, input *struct {
 		StudentID string `path:"studentId"`
 	},

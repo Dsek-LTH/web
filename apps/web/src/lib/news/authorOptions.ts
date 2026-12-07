@@ -7,7 +7,7 @@ type CustomAuthor = components["schemas"]["CustomAuthor"];
 
 /**
  * Which author identities a member can publish as: themselves, one of
- * their currently-active mandates, or a custom byline they manage. Pure
+ * their mandates that haven't ended (electus included), or a custom byline they manage. Pure
  * function of already-fetched data so it can be called from `+page.ts`
  * (both create and edit load their own mandates/custom-authors from the
  * Go API - see backend's `/members/{studentId}/mandates` and `/custom-authors`).
@@ -24,6 +24,7 @@ export function buildAuthorOptions(
       member: self,
       position: mandate.position,
       mandateId: mandate.id,
+      startDate: mandate.startDate,
     })),
     ...customAuthors.map((customAuthor) => ({
       type: "Custom" as const,

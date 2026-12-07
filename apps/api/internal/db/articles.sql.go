@@ -203,6 +203,8 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
+    -- Written before the mandate started: the byline says "electus".
+    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,
@@ -270,6 +272,7 @@ type GetArticleBySlugRow struct {
 	CommitteeSymbolUrl     pgtype.Text        `json:"committee_symbol_url"`
 	AuthorType             pgtype.Text        `json:"author_type"`
 	AuthorMandateID        pgtype.UUID        `json:"author_mandate_id"`
+	AuthorElectus          bool               `json:"author_electus"`
 	MemberID               pgtype.UUID        `json:"member_id"`
 	MemberStudentID        pgtype.Text        `json:"member_student_id"`
 	MemberFirstName        pgtype.Text        `json:"member_first_name"`
@@ -319,6 +322,7 @@ func (q *Queries) GetArticleBySlug(ctx context.Context, slug string) (GetArticle
 		&i.CommitteeSymbolUrl,
 		&i.AuthorType,
 		&i.AuthorMandateID,
+		&i.AuthorElectus,
 		&i.MemberID,
 		&i.MemberStudentID,
 		&i.MemberFirstName,
@@ -360,6 +364,8 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
+    -- Written before the mandate started: the byline says "electus".
+    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,
@@ -424,6 +430,7 @@ type GetArticleRowBySlugRow struct {
 	CommitteeSymbolUrl     pgtype.Text        `json:"committee_symbol_url"`
 	AuthorType             pgtype.Text        `json:"author_type"`
 	AuthorMandateID        pgtype.UUID        `json:"author_mandate_id"`
+	AuthorElectus          bool               `json:"author_electus"`
 	MemberID               pgtype.UUID        `json:"member_id"`
 	MemberStudentID        pgtype.Text        `json:"member_student_id"`
 	MemberFirstName        pgtype.Text        `json:"member_first_name"`
@@ -478,6 +485,7 @@ func (q *Queries) GetArticleRowBySlug(ctx context.Context, slug string) (GetArti
 		&i.CommitteeSymbolUrl,
 		&i.AuthorType,
 		&i.AuthorMandateID,
+		&i.AuthorElectus,
 		&i.MemberID,
 		&i.MemberStudentID,
 		&i.MemberFirstName,
@@ -525,6 +533,8 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
+    -- Written before the mandate started: the byline says "electus".
+    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,
@@ -671,6 +681,7 @@ type ListArticlesRow struct {
 	CommitteeSymbolUrl     pgtype.Text        `json:"committee_symbol_url"`
 	AuthorType             pgtype.Text        `json:"author_type"`
 	AuthorMandateID        pgtype.UUID        `json:"author_mandate_id"`
+	AuthorElectus          bool               `json:"author_electus"`
 	MemberID               pgtype.UUID        `json:"member_id"`
 	MemberStudentID        pgtype.Text        `json:"member_student_id"`
 	MemberFirstName        pgtype.Text        `json:"member_first_name"`
@@ -743,6 +754,7 @@ func (q *Queries) ListArticles(ctx context.Context, arg ListArticlesParams) ([]L
 			&i.CommitteeSymbolUrl,
 			&i.AuthorType,
 			&i.AuthorMandateID,
+			&i.AuthorElectus,
 			&i.MemberID,
 			&i.MemberStudentID,
 			&i.MemberFirstName,
