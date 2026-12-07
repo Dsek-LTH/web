@@ -6,6 +6,7 @@
   import { getFullName } from "$lib/utils/client/member";
   import { getPositionLink } from "$lib/utils/positions";
   import { twMerge } from "tailwind-merge";
+  import * as m from "$paraglide/messages";
 
   let {
     class: klass,
@@ -15,6 +16,7 @@
     type = "Member",
     links = true,
     lazy = false,
+    isElectus = false,
   }: {
     class?: string;
     member: Pick<
@@ -29,6 +31,7 @@
     position: Pick<ExtendedPrismaModel<"Position">, "id" | "name"> | undefined;
     links?: boolean;
     lazy?: boolean;
+    isElectus?: boolean;
   } = $props();
 </script>
 
@@ -75,7 +78,7 @@
           ? ''
           : 'pointer-events-none'}"
       >
-        {position.name}
+        {position.name}{isElectus ? ` ${m.electus()}` : ""}
       </a>
     {/if}
   </div>

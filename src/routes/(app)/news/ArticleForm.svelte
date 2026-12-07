@@ -10,6 +10,7 @@
   import TagSelector from "$lib/components/TagSelector.svelte";
 
   import * as m from "$paraglide/messages";
+  import { isElectus } from "$lib/utils/authorization";
 
   import Pen from "@lucide/svelte/icons/pen";
   import User from "@lucide/svelte/icons/user";
@@ -46,6 +47,7 @@
     authorOptions,
     committees,
     action,
+    now,
   }: {
     allTags: Array<ExtendedPrismaModel<"Tag">>;
     activeTab: "sv" | "en";
@@ -53,6 +55,7 @@
     authorOptions: AuthorOption[];
     committees: Array<Pick<ExtendedPrismaModel<"Committee">, "id" | "name">>;
     action?: string;
+    now: Date;
   } = $props();
 
   const { form, errors, enhance, delayed, submitting } = $derived(superform);
@@ -110,6 +113,10 @@
     const author = authorOptions.find((option) => option.id === id);
     if (author) $form.author = author;
   }
+
+  const authorElectusSuffix = (
+    mandate: { startDate: Date } | null | undefined,
+  ) => (mandate && isElectus(mandate, now) ? ` ${m.electus()}` : "");
 </script>
 
 <form
@@ -191,10 +198,10 @@
         ><User
         />{#if $form.author.type === "Custom" && $form.author.customAuthor != null}{$form
             .author.customAuthor.name}{:else}{$form.author.member.firstName}
-          {$form.author.member
-            .lastName}{#if $form.author.mandate?.position.name},
-            {$form.author.mandate?.position.name}
-          {/if}{/if}</Select.Trigger
+          {$form.author.member.lastName}{#if $form.author.mandate},
+            {$form.author.mandate.position.name}{authorElectusSuffix(
+              $form.author.mandate,
+            )}{/if}{/if}</Select.Trigger
       >
       <Select.Content>
         {#each authorOptions as authorOption (authorOption.id)}
@@ -203,10 +210,10 @@
               {authorOption.customAuthor.name}
             {:else}
               {authorOption.member.firstName}
-              {authorOption.member
-                .lastName}{#if authorOption.mandate?.position.name},
-                {authorOption.mandate?.position.name}
-              {/if}
+              {authorOption.member.lastName}{#if authorOption.mandate},
+                {authorOption.mandate.position.name}{authorElectusSuffix(
+                  authorOption.mandate,
+                )}{/if}
             {/if}</Select.Item
           >
         {/each}
