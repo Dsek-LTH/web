@@ -2,14 +2,10 @@ import { z } from "zod";
 import { form, getRequestEvent } from "$app/server";
 import { NotificationSettingType } from "$lib/utils/notifications/types";
 
-// Create a schema for notification settings dynamically
-// Optional because unchecked switches aren't part of the submitted form. Typed
-// as a boolean since form() doesn't accept undefined in an index signature.
-const switchField = z
-  .string()
-  .optional()
-  .transform(Boolean) as unknown as z.ZodBoolean;
-const schemaFields: Record<string, z.ZodBoolean> = {};
+// Create a schema for notification settings dynamically.
+// Optional because unchecked switches aren't part of the submitted form.
+const switchField = z.string().optional().transform(Boolean);
+const schemaFields: Record<string, typeof switchField> = {};
 
 Object.values(NotificationSettingType).forEach((settingType) => {
   schemaFields[`subscription_${settingType}`] = switchField;
