@@ -14,6 +14,11 @@
   let { data } = $props();
 
   let showN0llning = $state(false);
+
+  let canManageTags = $derived(
+    isAuthorized(apiNames.TAGS.CREATE, data.user) ||
+      isAuthorized(apiNames.TAGS.UPDATE, data.user),
+  );
 </script>
 
 <SetPageTitle title={m.news()} />
@@ -31,7 +36,7 @@
   <div class="flex-1 gap-2 md:flex-row md:items-end">
     <NewsSearch />
   </div>
-  {#if isAuthorized(apiNames.TAGS.READ, data.user)}
+  {#if canManageTags}
     <a href="/news/tags"><Button variant="outline">{m.news_tags()}</Button></a>
   {/if}
   {#if isAuthorized(apiNames.NEWS.CREATE, data.user)}

@@ -26,6 +26,7 @@ import UserPlus from "@lucide/svelte/icons/user-plus";
 import Users from "@lucide/svelte/icons/users";
 import Vote from "@lucide/svelte/icons/vote";
 import BookImage from "@lucide/svelte/icons/book-image";
+import Gavel from "@lucide/svelte/icons/gavel";
 import type { Component } from "svelte";
 
 // bottom-nav: Show in the bottom navigation bar
@@ -149,7 +150,7 @@ export const getRoutes = (): Route[] =>
           accessRequired: null,
           appBehaviour: "none",
           path: "/documents",
-          icon: FileText,
+          icon: Gavel,
         },
         {
           title: m.documents_governing(),

@@ -1,0 +1,26 @@
+diff --git a/src/operations.js b/src/operations.js
+index eb9eee93e28fa89acd1422933ee3b0415d953a5e..a0a44f3d1402c4e4fe1719b531175b7263f753f0 100644
+--- a/src/operations.js
++++ b/src/operations.js
+@@ -101,7 +101,6 @@ const stringify_operations = {
+ 
+ 	shapeOf: (value) => {
+ 		if (!is_plain_object(value)) return NOT_PLAIN;
+-		if (enumerable_symbols(value).length > 0) return SYMBOL_KEYS;
+ 
+ 		return {
+ 			kind: Object.getPrototypeOf(value) === null ? 'null-proto' : 'plain',
+diff --git a/src/uneval.js b/src/uneval.js
+index 455966e4fbb2e549cfdd2f3ea9b6031ae2cbf16a..fa2d65634f2864a82868ab21aebe3182df48eecc 100644
+--- a/src/uneval.js
++++ b/src/uneval.js
+@@ -155,9 +155,6 @@ export function uneval(value, replacer) {
+ 						throw new DevalueError(`Cannot stringify arbitrary non-POJOs`, keys, thing, value);
+ 					}
+ 
+-					if (enumerable_symbols(thing).length > 0) {
+-						throw new DevalueError(`Cannot stringify POJOs with symbolic keys`, keys, thing, value);
+-					}
+ 
+ 					for (const key of Object.keys(thing)) {
+ 						if (key === '__proto__') {

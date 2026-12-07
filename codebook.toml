@@ -917,7 +917,7 @@ extra_words = [
 ]
 
 [[overrides]]
-paths = [ 'patches/devalue@5.8.1.patch' ]
+paths = [ 'patches/devalue@5.9.4.patch' ]
 extra_ignore_patterns = [
     'POJO', # "Plain Old Java Object"
 ]
