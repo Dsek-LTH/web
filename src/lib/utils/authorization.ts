@@ -33,6 +33,15 @@ export const authorize = (
 };
 
 /**
+ * A mandate that has not started yet: the holder is elected but not in office.
+ * A future mandate is treated as electus.
+ */
+export const isElectus = (
+  mandate: { startDate: Date },
+  at: Date = new Date(),
+): boolean => at < mandate.startDate;
+
+/**
  * Derive all roles from the group list.
  * @param groupList e.g. `["dsek.infu.mdlm", "dsek.ordf"]`
  * @param signedIn Whether the user is signed in. If `groupList` contains groups, the user is assumed to be signed in.
