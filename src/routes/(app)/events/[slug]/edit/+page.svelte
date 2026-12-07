@@ -24,6 +24,7 @@
   superform={superform as unknown as SuperForm<EventFormSchema>}
   allTags={data.allTags}
   committees={data.committees}
+  audiences={data.audiences}
   isRecurringEvent={data.recurringParentId !== null}
   cancelHref="/events/{data.event.slug}"
 />

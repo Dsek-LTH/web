@@ -22,15 +22,46 @@ export const AUDIENCES = {
 /** Anything with roles, e.g. `locals.user`. Undefined means signed out. */
 export type AudienceUser = { roles: readonly string[] } | undefined;
 
-const audiences = Object.keys(AUDIENCES) as Audience[];
+/**
+ * All audience keys, as a non-empty tuple so it can go straight into `z.enum`.
+ * Taken from `AUDIENCES` (not the Prisma enum) so client code can use it.
+ */
+export const AUDIENCE_VALUES = Object.keys(AUDIENCES) as [
+  Audience,
+  ...Audience[],
+];
 
 /** The audiences this user is allowed to read. */
 export const readableAudiences = (user: AudienceUser): Audience[] => {
   const roles = user?.roles ?? ["*"];
-  return audiences.filter((audience) =>
+  return AUDIENCE_VALUES.filter((audience) =>
     AUDIENCES[audience].roles.some((role) => roles.includes(role)),
   );
 };
+
+/**
+ * Whether `user` may give something `audience`: either they can read it, or it
+ * is the value the item already has (`current`). The second part lets someone
+ * without the role, e.g. an event admin who is not on the board, still edit
+ * a restricted item as long as they leave its audience alone.
+ */
+export const canUseAudience = (
+  user: AudienceUser,
+  audience: Audience,
+  current?: Audience,
+): boolean =>
+  audience === current || readableAudiences(user).includes(audience);
+
+/**
+ * The audiences to offer in a form's select: everything the user can use, in
+ * the order of `AUDIENCES`. `current` is the item's saved audience when
+ * editing, which stays in the list even if the user could not pick it anew.
+ */
+export const selectableAudiences = (
+  user: AudienceUser,
+  current?: Audience,
+): Audience[] =>
+  AUDIENCE_VALUES.filter((audience) => canUseAudience(user, audience, current));
 
 /**
  * Prisma `where` fragment for events and articles: only the audiences the user

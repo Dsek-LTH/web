@@ -1,4 +1,11 @@
-import { audienceWhere, readableAudiences } from "./audience";
+import { describe, expect, test } from "vitest";
+import {
+  AUDIENCE_VALUES,
+  audienceWhere,
+  canUseAudience,
+  readableAudiences,
+  selectableAudiences,
+} from "./audience";
 
 const loggedOut = { roles: ["*"] };
 const member = { roles: ["*", "_"] };
@@ -73,5 +80,62 @@ describe("audienceWhere", () => {
     expect(audienceWhere("main", { roles: [] })).toEqual({
       audience: { in: [] },
     });
+  });
+});
+
+describe("AUDIENCE_VALUES", () => {
+  test("lists every audience in order", () => {
+    expect(AUDIENCE_VALUES).toEqual(["PUBLIC", "NOLLNING", "BOARD", "DCHIP"]);
+  });
+});
+
+describe("canUseAudience", () => {
+  test("anyone can use the open audiences", () => {
+    expect(canUseAudience(loggedOut, "PUBLIC")).toBe(true);
+    expect(canUseAudience(member, "NOLLNING")).toBe(true);
+  });
+
+  test("restricted audiences need the role", () => {
+    expect(canUseAudience(member, "BOARD")).toBe(false);
+    expect(canUseAudience(member, "DCHIP")).toBe(false);
+    expect(canUseAudience(board, "BOARD")).toBe(true);
+    expect(canUseAudience(board, "DCHIP")).toBe(false);
+    expect(canUseAudience(dchip, "DCHIP")).toBe(true);
+  });
+
+  test("keeping the current audience is always allowed", () => {
+    expect(canUseAudience(member, "BOARD", "BOARD")).toBe(true);
+  });
+
+  test("the current audience does not unlock other ones", () => {
+    expect(canUseAudience(member, "DCHIP", "BOARD")).toBe(false);
+  });
+});
+
+describe("selectableAudiences", () => {
+  test("offers what the user can read, in order", () => {
+    expect(selectableAudiences(member)).toEqual(["PUBLIC", "NOLLNING"]);
+    expect(selectableAudiences(both)).toEqual([
+      "PUBLIC",
+      "NOLLNING",
+      "BOARD",
+      "DCHIP",
+    ]);
+  });
+
+  test("keeps the current audience in the list when editing", () => {
+    expect(selectableAudiences(member, "BOARD")).toEqual([
+      "PUBLIC",
+      "NOLLNING",
+      "BOARD",
+    ]);
+  });
+
+  test("does not duplicate a current audience the user can read", () => {
+    expect(selectableAudiences(board, "BOARD")).toEqual([
+      "PUBLIC",
+      "NOLLNING",
+      "BOARD",
+    ]);
   });
 });

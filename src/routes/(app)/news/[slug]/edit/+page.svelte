@@ -24,6 +24,7 @@
   data={data.form}
   superform={superform as unknown as SuperForm<ArticleSchema>}
   committees={data.committees}
+  audiences={data.audiences}
   createdAt={data.createdAt}
   now={data.now}
   isEditing

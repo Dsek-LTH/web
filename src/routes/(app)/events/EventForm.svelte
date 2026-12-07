@@ -12,6 +12,7 @@
   import DateTimeSelector from "$lib/components/datetime-selector/DateTimeSelector.svelte";
   import Editor from "$lib/components/Editor.svelte";
   import FileUpload from "$lib/components/FileUpload.svelte";
+  import AudienceSelect from "$lib/components/AudienceSelect.svelte";
   import TagSelector from "$lib/components/TagSelector.svelte";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button, buttonVariants } from "$lib/components/ui/button";
@@ -24,6 +25,7 @@
   import { Spinner } from "$lib/components/ui/spinner";
   import type { ActionType, EventFormSchema } from "$lib/events/schema";
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
+  import type { Audience } from "@prisma/client";
   import { recurringTypes, type RecurringType } from "$lib/utils/events";
   import * as m from "$paraglide/messages";
 
@@ -39,6 +41,7 @@
     superform,
     allTags,
     committees,
+    audiences,
     activeTab = $bindable(),
     creating = false,
     isRecurringEvent = false,
@@ -47,6 +50,7 @@
     superform: SuperForm<EventFormSchema>;
     allTags: Array<ExtendedPrismaModel<"Tag">>;
     committees: EventCommittee[];
+    audiences: Audience[];
     activeTab: "sv" | "en";
     /** Whether this is the create page (as opposed to editing an existing event). */
     creating?: boolean;
@@ -271,6 +275,14 @@
         placeholder="https://..."><Link /></Input
       >
     </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <AudienceSelect
+      bind:value={$form.audience}
+      {audiences}
+      error={$errors.audience?.at(0)}
+    />
   </div>
 
   <div class="flex flex-col gap-1.5">

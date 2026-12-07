@@ -1,3 +1,4 @@
+import { selectableAudiences } from "$lib/audience/audience";
 import { actionType, eventSchema } from "$lib/events/schema";
 import { createEvent } from "$lib/events/server/actions";
 import { error } from "@sveltejs/kit";
@@ -22,6 +23,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     allTags,
     committees,
+    audiences: selectableAudiences(user),
     form: await superValidate(
       zod4(eventSchema.and(z.object({ editType: actionType }))),
     ),

@@ -7,6 +7,7 @@
 
   import ImagePicker from "./ImagePicker.svelte";
   import Editor from "$lib/components/Editor.svelte";
+  import AudienceSelect from "$lib/components/AudienceSelect.svelte";
   import TagSelector from "$lib/components/TagSelector.svelte";
 
   import * as m from "$paraglide/messages";
@@ -31,6 +32,7 @@
   import { type SuperForm } from "sveltekit-superforms";
 
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
+  import type { Audience } from "@prisma/client";
   import type { ArticleSchema } from "$lib/news/schema";
   import type { AuthorOption } from "$lib/news/getArticles";
   import { Spinner } from "$lib/components/ui/spinner";
@@ -45,6 +47,7 @@
     activeTab = $bindable(),
     authorOptions,
     committees,
+    audiences,
     action,
   }: {
     allTags: Array<ExtendedPrismaModel<"Tag">>;
@@ -52,6 +55,7 @@
     superform: SuperForm<ArticleSchema>;
     authorOptions: AuthorOption[];
     committees: Array<Pick<ExtendedPrismaModel<"Committee">, "id" | "name">>;
+    audiences: Audience[];
     action?: string;
   } = $props();
 
@@ -243,6 +247,13 @@
       </Select.Content>
     </Select.Root>
   </div>
+
+  <AudienceSelect
+    class="w-full"
+    bind:value={$form.audience}
+    {audiences}
+    error={$errors.audience?.at(0)}
+  />
 
   <ImagePicker
     bind:existing={$form.imageUrls}

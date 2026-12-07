@@ -1,3 +1,4 @@
+import { AUDIENCE_VALUES } from "$lib/audience/audience";
 import { isFileImage } from "$lib/files/utils";
 import { authorSchema, tagSchema } from "$lib/zod/schemas";
 import type { Infer } from "sveltekit-superforms";
@@ -40,6 +41,8 @@ export const articleSchema = z.object({
     .array()
     .default([]),
   committeeId: z.uuid().nullable(),
+  /** Who the article is listed for. Whether the user may pick it is checked in the action. */
+  audience: z.enum(AUDIENCE_VALUES).default("PUBLIC"),
   notificationText: z.string().max(255).optional().nullable(),
   sendNotification: z.boolean(),
 });

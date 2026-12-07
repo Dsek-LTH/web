@@ -3,6 +3,7 @@
 
   import type { EventFormSchema } from "$lib/events/schema";
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
+  import type { Audience } from "@prisma/client";
   import * as m from "$paraglide/messages";
 
   import Event, { type EventCommittee } from "./Event.svelte";
@@ -12,6 +13,7 @@
     superform,
     allTags,
     committees,
+    audiences,
     creating = false,
     isRecurringEvent = false,
     cancelHref,
@@ -19,6 +21,7 @@
     superform: SuperForm<EventFormSchema>;
     allTags: Array<ExtendedPrismaModel<"Tag">>;
     committees: EventCommittee[];
+    audiences: Audience[];
     creating?: boolean;
     isRecurringEvent?: boolean;
     cancelHref: string;
@@ -57,6 +60,7 @@
     {superform}
     {allTags}
     {committees}
+    {audiences}
     {creating}
     {isRecurringEvent}
     {cancelHref}
