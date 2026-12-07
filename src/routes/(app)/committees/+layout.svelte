@@ -155,40 +155,44 @@
   </div>
   <div class="flex flex-col sm:flex-row">
     <aside
-      class="bg-muted-background flex flex-col gap-4 border-r-[1px] border-b-[1px] border-l-[1px] p-8 sm:sticky sm:top-20 sm:max-h-[calc(100vh-6rem)] sm:w-64 sm:self-start sm:overflow-y-auto sm:border-r-0 sm:border-b-0"
+      class="bg-muted-background flex flex-col border-r-[1px] border-b-[1px] border-l-[1px] sm:w-64 sm:border-r-0 sm:border-b-0"
     >
-      <a
-        class="flex flex-row items-center gap-1 font-medium"
-        href="/about#committees"><ArrowLeft class="size-4" />{m.back()}</a
-      >
       <div
-        class="[&_a]:text-muted-foreground [&_a]:hover:text-foreground flex flex-col gap-1 leading-normal [&_a]:transition-all [&_strong]:font-medium"
+        class="flex flex-col gap-4 p-8 sm:sticky sm:top-20 sm:max-h-[calc(100vh-6rem)] sm:overflow-y-auto"
       >
-        <span class="font-medium">{committee.name}</span>
         <a
-          href="/committees/{committee.shortName}"
-          aria-current={activeSection === "about" ? "location" : undefined}
-          class="aria-[current=location]:text-foreground"
-          >{m.committees_about()}</a
+          class="flex flex-row items-center gap-1 font-medium"
+          href="/about#committees"><ArrowLeft class="size-4" />{m.back()}</a
         >
-        <a
-          href="/committees/{committee.shortName}#members"
-          aria-current={activeSection === "members" ? "location" : undefined}
-          class="aria-[current=location]:text-foreground"
-          >{m.committees_members()}</a
+        <div
+          class="[&_a]:text-muted-foreground [&_a]:hover:text-foreground flex flex-col gap-1 leading-normal [&_a]:transition-all [&_strong]:font-medium"
         >
-        <a
-          href="/committees/{committee.shortName}#news"
-          aria-current={activeSection === "news" ? "location" : undefined}
-          class="aria-[current=location]:text-foreground"
-          >{m.committees_news()}</a
-        >
-        <!-- eslint-disable-next-line svelte/no-at-html-tags Already sanitized -->
-        {@html breakMarked.parseInline(data.links?.markdown ?? "")}
+          <span class="font-medium">{committee.name}</span>
+          <a
+            href="/committees/{committee.shortName}"
+            aria-current={activeSection === "about" ? "location" : undefined}
+            class="aria-[current=location]:text-foreground"
+            >{m.committees_about()}</a
+          >
+          <a
+            href="/committees/{committee.shortName}#members"
+            aria-current={activeSection === "members" ? "location" : undefined}
+            class="aria-[current=location]:text-foreground"
+            >{m.committees_members()}</a
+          >
+          <a
+            href="/committees/{committee.shortName}#news"
+            aria-current={activeSection === "news" ? "location" : undefined}
+            class="aria-[current=location]:text-foreground"
+            >{m.committees_news()}</a
+          >
+          <!-- eslint-disable-next-line svelte/no-at-html-tags Already sanitized -->
+          {@html breakMarked.parseInline(data.links?.markdown ?? "")}
+        </div>
+        {#if canEdit}
+          <LinksDialog {data} />
+        {/if}
       </div>
-      {#if canEdit}
-        <LinksDialog {data} />
-      {/if}
     </aside>
     <main class="w-full min-w-0 flex-1 border-x-[1px] p-8">
       {@render children?.()}
