@@ -116,6 +116,7 @@
     "@myriaddreamin/typst.ts": "0.8.0-rc3",
     "@opentelemetry/auto-instrumentations-node": "^0.82.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
+    "@opentelemetry/instrumentation": "^0.300.0",
     "@opentelemetry/sdk-node": "^0.300.0",
     "@preact/signals": "^2.8.2",
     "@prisma/client": "^6.0.1",
