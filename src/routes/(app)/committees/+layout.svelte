@@ -2,6 +2,7 @@
   import CommitteeIcon from "$lib/components/images/CommitteeIcon.svelte";
   import CommitteePlaceholder from "$lib/components/images/CommitteePlaceholder.svelte";
   import type { Snippet } from "svelte";
+  import { onMount } from "svelte";
   import type { CommitteeLoadData } from "./committee.server";
 
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -18,6 +19,7 @@
   import { isAuthorized } from "$lib/utils/authorization";
   import apiNames from "$lib/utils/apiNames";
   import { page } from "$app/state";
+  import { afterNavigate } from "$app/navigation";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
 
   let { data, children }: { data: CommitteeLoadData; children: Snippet } =
@@ -42,6 +44,41 @@
   const breakMarked = new Marked();
 
   breakMarked.use({ renderer });
+
+  const sectionIds = ["members", "news"] as const;
+  type Section = "about" | (typeof sectionIds)[number];
+
+  let activeSection = $state<Section>("about");
+
+  // Highlights the sidebar link for the section at the top of the viewport.
+  function updateActiveSection() {
+    const sections = sectionIds.flatMap((id) => {
+      const el = document.getElementById(id);
+      return el ? [[id, el] as const] : [];
+    });
+
+    let current: Section = "about";
+    for (const [id, el] of sections) {
+      if (el.getBoundingClientRect().top <= 80) current = id;
+    }
+    // A short last section can never reach the top, so at page bottom it's active.
+    const last = sections.at(-1);
+    if (
+      last &&
+      window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2
+    ) {
+      current = last[0];
+    }
+    activeSection = current;
+  }
+
+  onMount(() => {
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    return () => window.removeEventListener("scroll", updateActiveSection);
+  });
+
+  afterNavigate(updateActiveSection);
 </script>
 
 <SetPageTitle title={committee.name} />
@@ -118,7 +155,7 @@
   </div>
   <div class="flex flex-col sm:flex-row">
     <aside
-      class="bg-muted-background flex flex-col gap-4 border-r-[1px] border-b-[1px] border-l-[1px] p-8 sm:w-64 sm:border-r-0 sm:border-b-0"
+      class="bg-muted-background flex flex-col gap-4 border-r-[1px] border-b-[1px] border-l-[1px] p-8 sm:sticky sm:top-20 sm:max-h-[calc(100vh-6rem)] sm:w-64 sm:self-start sm:overflow-y-auto sm:border-r-0 sm:border-b-0"
     >
       <a
         class="flex flex-row items-center gap-1 font-medium"
@@ -128,11 +165,22 @@
         class="[&_a]:text-muted-foreground [&_a]:hover:text-foreground flex flex-col gap-1 leading-normal [&_a]:transition-all [&_strong]:font-medium"
       >
         <span class="font-medium">{committee.name}</span>
-        <a href="/committees/{committee.shortName}">{m.committees_about()}</a>
-        <a href="/committees/{committee.shortName}#members"
+        <a
+          href="/committees/{committee.shortName}"
+          aria-current={activeSection === "about" ? "location" : undefined}
+          class="aria-[current=location]:text-foreground"
+          >{m.committees_about()}</a
+        >
+        <a
+          href="/committees/{committee.shortName}#members"
+          aria-current={activeSection === "members" ? "location" : undefined}
+          class="aria-[current=location]:text-foreground"
           >{m.committees_members()}</a
         >
-        <a href="/committees/{committee.shortName}#news"
+        <a
+          href="/committees/{committee.shortName}#news"
+          aria-current={activeSection === "news" ? "location" : undefined}
+          class="aria-[current=location]:text-foreground"
           >{m.committees_news()}</a
         >
         <!-- eslint-disable-next-line svelte/no-at-html-tags Already sanitized -->
