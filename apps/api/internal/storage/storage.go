@@ -18,11 +18,13 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"net/url"
 	"path"
 	"regexp"
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/dsek-lth/web/apps/api/internal/tracing"
 	"github.com/google/uuid"
@@ -114,8 +116,15 @@ type Object struct {
 	URL   string
 }
 
+// objectURL is the object's public URL, each path segment escaped so names
+// with spaces or other characters a URL can't hold still link (main's
+// getBucketUrl, #1541).
 func (s *Store) objectURL(bucket, key string) string {
-	return s.cfg.BaseURL + "/" + bucket + "/" + key
+	segments := strings.Split(key, "/")
+	for i, segment := range segments {
+		segments[i] = url.PathEscape(segment)
+	}
+	return s.cfg.BaseURL + "/" + url.PathEscape(bucket) + "/" + strings.Join(segments, "/")
 }
 
 // List mirrors src/lib/files/fileHandler.ts's getFilesInFolder: lists
@@ -249,19 +258,26 @@ func (s *Store) Upload(ctx context.Context, filename string, data io.Reader) (st
 	return s.Put(ctx, s.cfg.ArticleImageBucket, key, data, -1)
 }
 
-var (
-	unsafeFilenameChars     = regexp.MustCompile(`[^a-zA-Z0-9_åäöÅÄÖ]`)
-	unsafeFullFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9_åäöÅÄÖ.]`)
-)
+var unsafeFullFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9_åäöÅÄÖ.]`)
 
-// sanitizeNamePart mirrors the "name" half of
-// src/lib/files/utils.ts's prepareNameForFilesystem: replaces whitespace
-// with "_" and strips everything outside the same allow-list of
-// characters - notably not ".", so a dot anywhere in name is dropped just
-// like the original.
+// sanitizeNamePart mirrors the "name" half of main's
+// prepareNameForFilesystem (src/lib/files/utils.ts, #1541): the name is
+// kept as typed, unicode, spaces and dots included, except for path
+// separators (they change where the object is stored), control characters
+// and bidi controls (they hide or spoof how a name is displayed), and
+// surrounding whitespace. A name that would be "." or ".." becomes "_".
 func sanitizeNamePart(name string) string {
-	name = strings.Join(strings.Fields(name), "_")
-	return unsafeFilenameChars.ReplaceAllString(name, "")
+	name = strings.Map(func(r rune) rune {
+		if r == '/' || r == '\\' || unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+			return -1
+		}
+		return r
+	}, name)
+	name = strings.TrimSpace(name)
+	if name == "." || name == ".." {
+		return "_"
+	}
+	return name
 }
 
 // ExtensionOf mirrors src/lib/files/utils.ts's getExtensionOfFile - the
