@@ -268,6 +268,17 @@ const themeHandle: Handle = async ({ event, resolve }) => {
   });
 };
 
+// Prisma error messages can include personal data, so we just summarize them.
+function summarizePrismaValidationError(error: PrismaClientValidationError) {
+  const [query] = error.message.trim().split("\n");
+  const stackFrames = (error.stack ?? "")
+    .split("\n")
+    // ZenStack joins the frames with commas.
+    .map((line) => line.trim().replace(/,$/, ""))
+    .filter((line) => line.startsWith("at "));
+  return { message: query, stack: stackFrames.join("\n") };
+}
+
 export const handleError: HandleServerError = ({
   error,
   event,
@@ -287,7 +298,10 @@ export const handleError: HandleServerError = ({
   };
 
   if (error instanceof PrismaClientValidationError) {
-    logger.error(request, "Prisma validation error");
+    logger.error(
+      { ...request, error: summarizePrismaValidationError(error) },
+      "Prisma validation error",
+    );
   } else {
     logger.error({ ...request, error }, "Unexpected error");
   }
