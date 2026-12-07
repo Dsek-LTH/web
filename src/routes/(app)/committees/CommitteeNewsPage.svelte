@@ -1,11 +1,10 @@
 <script lang="ts">
-  import type { CommitteeLoadData } from "../../committee.server";
-  import type { PageData } from "./$types";
+  import type { CommitteeLoadData } from "./committee.server";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
 
   import * as m from "$paraglide/messages";
 
-  let { data }: { data: CommitteeLoadData & PageData } = $props();
+  let { data }: { data: CommitteeLoadData } = $props();
 </script>
 
 <h2>{m.committees_news()}</h2>

@@ -129,10 +129,10 @@
       >
         <span class="font-medium">{committee.name}</span>
         <a href="/committees/{committee.shortName}">{m.committees_about()}</a>
-        <a href="/committees/{committee.shortName}/members"
+        <a href="/committees/{committee.shortName}#members"
           >{m.committees_members()}</a
         >
-        <a href="/committees/{committee.shortName}/news"
+        <a href="/committees/{committee.shortName}#news"
           >{m.committees_news()}</a
         >
         <!-- eslint-disable-next-line svelte/no-at-html-tags Already sanitized -->

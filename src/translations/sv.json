@@ -967,6 +967,7 @@
   "committees_committeeImage_mono": "Utskottsbild (mono)",
   "committees_committeeImage_symbol": "Utskottsbild (symbol)",
   "committees_errors_fetchMembers": "Kunde inte hämta antalet unika funktionärer i utskottet",
+  "committees_errors_fetchArticles": "Kunde inte hämta utskottets nyheter",
   "songbook_errors_missingID": "ID saknas",
   "nollning_landing_policy_header": "Nollningspolicy",
   "nollning_landing_policy_subtitle": "Alla som deltar i Nollningen ska följa denna nollepolicy:",
