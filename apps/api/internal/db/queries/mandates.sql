@@ -17,8 +17,8 @@ WHERE m.member_id = $1
 ORDER BY m.start_date DESC;
 
 -- name: ListMandatesForPosition :many
--- Year-scoped (overlapping [year-01-01, year-12-31]), joined to member -
--- mirrors the committee detail page's year filter (GET /committees/{shortName}?year=).
+-- The mandates overlapping one year, with their members, for the
+-- committee page's year (GET /committees/{shortName}?year=).
 SELECT m.id, m.start_date, m.end_date, mem.id AS member_id, mem.student_id,
        mem.first_name, mem.nickname, mem.last_name, mem.picture_path
 FROM mandates m

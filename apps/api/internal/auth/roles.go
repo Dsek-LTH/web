@@ -5,17 +5,14 @@ import (
 	"strings"
 )
 
-// DerivedRoles ports src/lib/utils/authorization.ts's getDerivedRoles:
-// expands the caller's flat Authentik group list (e.g. "dsek.infu.mdlm")
+// DerivedRoles expands the caller's Authentik groups (e.g. "dsek.infu.mdlm")
 // into every dot-separated prefix, in first-seen order, plus "*" (everyone),
-// "_" (signed in), and year/programme-based pseudo-roles that access
-// policies (see ListPoliciesForRolesOrStudentID) can be granted against.
+// "_" (signed in), and year/programme-based roles, which access policies
+// (see ListPoliciesForRolesOrStudentID) can be granted to.
 //
-// nollaYear replaces the TS original's bare time.Now().Year() for the
-// "nolla" role - callers pass internal/nollning.Service.NollaYear(ctx) so a
-// nollning season crossing a calendar year (e.g. starting in August)
-// resolves consistently with every other nollning date check, instead of each call site
-// computing the calendar year independently.
+// nollaYear is the class year that counts as "nolla":
+// internal/nollning.Service.NollaYear, so it agrees with the nollning
+// season even when that crosses a new year.
 func DerivedRoles(
 	groupList []string,
 	signedIn bool,
@@ -48,10 +45,9 @@ func DerivedRoles(
 		add("nolla")
 	}
 	if classYear != nil {
-		// The TS original concatenates classProgramme (possibly undefined)
-		// + shortYear with no nil-check; replicated literally here rather
-		// than special-cased, same treatment as this codebase's byte-for-byte
-		// slugify port.
+		// Without a programme this is "undefined" plus the year, which
+		// is what the old TypeScript app derived; kept so grants naming
+		// such a role keep working.
 		programme := "undefined"
 		if classProgramme != nil {
 			programme = *classProgramme

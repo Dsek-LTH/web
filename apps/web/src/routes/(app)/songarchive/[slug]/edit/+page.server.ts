@@ -8,13 +8,9 @@ import type { Actions } from "./$types";
 import { serverApi } from "$lib/server/apiClient";
 import { goError } from "$lib/utils/access";
 
-// Only the update action stays a SvelteKit action (a real authoring form)
-// - delete/restore are pure-proxy mutations
-// now called directly from the client (see +page.svelte and
-// [slug]/+page.svelte), matching RemoveArticleDialog.svelte's pattern. No
-// `load` here: song/existingCategories/existingMelodies/updateForm all
-// come from the parent +layout.ts, and song:update is enforced by Go
-// itself on save, not gated again here.
+// Only saving is a SvelteKit action; delete and restore call Go directly
+// from the browser (see +page.svelte and [slug]/+page.svelte). The data
+// comes from the parent +layout.ts, and Go checks song:update on save.
 export const actions: Actions = {
   update: async (event) => {
     const { request, params } = event;

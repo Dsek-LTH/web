@@ -15,10 +15,9 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   ...committeeActions("cafe"),
 
-  // One weekday's opening hours - a plain form action now, it used to be a
-  // remote function (upstream's times.remote.ts). Goes through the generic
-  // /info-pages/{slug} markdown endpoint, which enforces markdown:update, with
-  // the same text for both languages like upstream did.
+  // Saves one weekday's opening hours, through the markdown page endpoint
+  // (/info-pages/{slug}, which needs markdown:update or the page's own
+  // policy), with the same text in both languages.
   updateHours: async (event) => {
     const formData = Object.fromEntries(await event.request.formData());
     const parsed = updateTimeSchema.safeParse(formData);

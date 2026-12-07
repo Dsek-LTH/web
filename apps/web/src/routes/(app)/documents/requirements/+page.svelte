@@ -34,8 +34,7 @@
     ),
   );
 
-  // Pure-proxy mutation straight to Go, like
-  // Meeting.svelte's file delete.
+  // Calls Go directly, like the meeting documents' delete.
   async function removeFile(id: string) {
     const res = await api.DELETE("/requirement-profiles", {
       params: { query: { key: id } },

@@ -8,14 +8,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 )
 
-// Member/Tag/Comment/Committee/Position/Mandate are aliased from
-// internal/apitypes rather than defined here - see that package's doc
-// comment for why (huma's OpenAPI schema registry panics on two
-// same-named-but-distinct Go structs once both internal/articles and
-// another domain package register routes on one huma.API). Committee/
-// Position/Mandate originally were defined here as minimal author-picker-only
-// structs; internal/committees now owns the full-featured versions in
-// apitypes, and this package just uses a subset of their fields.
+// Shared DTOs, aliased from internal/apitypes (see its doc comment for
+// why).
 type (
 	Member    = apitypes.Member
 	Tag       = apitypes.Tag
@@ -25,12 +19,9 @@ type (
 	Mandate   = apitypes.Mandate
 )
 
-// Name fields throughout this file come in pairs: NameSv/NameEn are the raw
-// stored values (needed by bilingual edit forms), and Name is NameEn if the
-// resolved request locale is "en" and it's set, NameSv otherwise -
-// replicating the old Prisma `translationExtension`'s fallback rule, but
-// resolved server-side now (see internal/locale) instead of by the
-// frontend. Display code should read Name; edit forms read the Sv/En pair.
+// Name fields come in pairs: NameSv/NameEn are the stored values (for the
+// edit forms), and Name is NameEn if the request's locale is "en" and it's
+// set, NameSv otherwise (see internal/locale). Display code reads Name.
 
 type CustomAuthor struct {
 	ID       string  `json:"id"`
@@ -98,9 +89,8 @@ type ArticleSummary struct {
 	ShouldSendNotification bool    `json:"sendNotification"           doc:"Whether subscribers are notified when it goes live."`
 	NotificationText       *string `json:"notificationText,omitempty" doc:"Custom notification text; the header is used if unset."`
 	// NollningSeasonID associates this article with a nollning season.
-	// Setting/changing it to a non-null
-	// value requires apinames.NollningContentAssociate (see Service.Create/
-	// Update); leaving it unset or resubmitting the current value doesn't.
+	// Setting or changing it needs apinames.NollningContentAssociate;
+	// leaving it unset or sending the current value doesn't.
 	NollningSeasonID *string `json:"nollningSeasonId,omitempty" doc:"The nollning season the article belongs to."`
 }
 
@@ -110,16 +100,12 @@ type ArticleDetail struct {
 	// TaggedMembers are the members @mentioned in Comments - see
 	// events.EventDetail's identical field.
 	TaggedMembers []Member `json:"taggedMembers" doc:"Members @mentioned in the comments, with their current names."`
-	// Likers is everyone who liked the article - the like button reads
-	// whether the viewer is among them, and the likers list names them
-	// (upstream #1390 restored both on the article page).
+	// Likers is everyone who liked the article: the like button checks
+	// whether the viewer is among them, and the likers list names them.
 	Likers []Member `json:"likers" doc:"Everyone who liked the article."`
-	// CanEdit/CanDelete are the acting identity's own permissions on this
-	// article, computed server-side from the exact same author-or-policy
-	// checks Update/Delete themselves enforce (see Service.detail) - the
-	// frontend reads these instead of recomputing authorization itself: Go is
-	// the sole source of truth for authorization, even client-side-only
-	// reads of a policy array count as a forbidden reimplementation.
+	// CanEdit/CanDelete are whether the caller may edit or delete this
+	// article, from the same checks Update and Delete make. The frontend
+	// reads these rather than deciding itself.
 	CanEdit   bool `json:"canEdit"   doc:"Whether the caller may edit the article (its author, or news:article:update)."`
 	CanDelete bool `json:"canDelete" doc:"Whether the caller may delete the article (news:article:delete)."`
 	// AnnouncementFailed is only set on a create/update response: the
@@ -134,21 +120,17 @@ type ArticleList struct {
 	PageCount int              `json:"pageCount" doc:"Number of pages at this pageSize."`
 }
 
-// AuthorInput identifies which byline to attach, on top of the acting
-// member (taken from the request's auth.Identity, not client input - see
-// Service.resolveAuthor). Set MandateID to post as a mandate the acting
-// member holds (verified against the DB), or CustomID to post as a shared
-// custom byline (e.g. "Styrelsen") granted to one of the caller's roles
-// (see GET /custom-authors). Leave both unset to post as the member
-// themselves.
+// AuthorInput picks the byline. The member is always the caller. Set
+// MandateID to post as one of the caller's mandates, or CustomID to post
+// as a custom byline (e.g. "Styrelsen") granted to one of the caller's
+// roles (see GET /custom-authors). Leave both unset to post as the member.
 type AuthorInput struct {
 	MandateID *string `json:"mandateId,omitempty" doc:"Post as this mandate, which the caller must hold."`
 	CustomID  *string `json:"customId,omitempty"  doc:"Post as this custom author, one GET /custom-authors lists for the caller (an edit may keep the article's current one)."`
 }
 
-// ArticleInput is the writable shape of an article, shared by create and
-// update (update is full-replace / PUT semantics - it does not support
-// partial patches).
+// ArticleInput is an article's writable fields, for create and update
+// (which replaces every field).
 type ArticleInput struct {
 	HeaderSv               string      `json:"headerSv"`
 	HeaderEn               *string     `json:"headerEn"`

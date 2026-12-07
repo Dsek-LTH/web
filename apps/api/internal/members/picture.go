@@ -21,7 +21,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// MaxPictureSize matches the old upload form's 8 MB limit.
+// MaxPictureSize is the largest profile picture accepted.
 const MaxPictureSize = 8_000_000
 
 // maxPictureSide is the largest width/height accepted. The browser crops
@@ -36,9 +36,6 @@ func pictureKeyPrefix(studentID string) string {
 // UploadPicture stores data as the member's profile picture and makes it
 // their avatar (members.picture_path), removing the picture it replaces.
 // Self or core:member:update, like the rest of the profile.
-//
-// Fixes the old app, whose upload stored the file but never set
-// picture_path, so a new picture was never shown.
 func (s *Service) UploadPicture(
 	ctx context.Context,
 	studentID string,

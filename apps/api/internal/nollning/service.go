@@ -29,9 +29,8 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx), sanitizer: sanitize.UGC()}
 }
 
-// sanitizeDescription cleans a phadder group's description, which is
-// HTML-capable user input - the SvelteKit action used to DOMPurify it
-// before writing; Go owns that now.
+// sanitizeDescription cleans a phadder group's description, which may
+// contain HTML.
 func (s *Service) sanitizeDescription(d *string) *string {
 	if d == nil {
 		return nil
@@ -143,11 +142,8 @@ func (s *Service) GetCurrent(ctx context.Context) (*NollningStatus, error) {
 	return &NollningStatus{Phase: phaseFor(season), Season: season, LatestRevealed: latest}, nil
 }
 
-// NollaYear is the year auth.DerivedRoles' "nolla" pseudo-role should
-// compare a member's classYear against: the current season's year if one
-// is active, else the calendar year (a season boundary crossing a calendar year, e.g. starting in August,
-// should resolve consistently with every other nollning date check rather
-// than each caller computing time.Now().Year() independently).
+// NollaYear is the class year auth.DerivedRoles' "nolla" role is for: the
+// current season's year if one is active, else the calendar year.
 func (s *Service) NollaYear(ctx context.Context) (int, error) {
 	season, err := s.Current(ctx)
 	if err != nil {
@@ -159,13 +155,9 @@ func (s *Service) NollaYear(ctx context.Context) (int, error) {
 	return season.Year, nil
 }
 
-// InjectStabenPolicy implements auth.StabenInjector: outside any active
-// season, everyone gets apinames.MemberSeeStaben by default (there's
-// nothing to hide); during one, only identities that already earned it via
-// a real access-policy row keep it. Mirrors the old
-// hooks.server.helpers.ts fetchAccessPolicies behavior exactly, just named
-// and independently callable instead of a side effect buried inside a
-// generic policy fetch.
+// InjectStabenPolicy implements auth.StabenInjector: outside a season
+// everyone gets apinames.MemberSeeStaben, since there's nothing to hide;
+// during one, only those granted it keep it.
 func (s *Service) InjectStabenPolicy(ctx context.Context, policies []string) ([]string, error) {
 	season, err := s.Current(ctx)
 	if err != nil {
@@ -185,8 +177,7 @@ func (s *Service) InjectStabenPolicy(ctx context.Context, policies []string) ([]
 // IsStaben reports whether memberID holds a mandate active today on a
 // position belonging to the current season's organizing committee. No
 // active season, or no organizing committee configured for it, means
-// vacuously false - consistent with InjectStabenPolicy already granting
-// everyone MemberSeeStaben outside a season, so nothing needs hiding then.
+// false: nothing is hidden then.
 func (s *Service) IsStaben(ctx context.Context, memberID string) (bool, error) {
 	season, err := s.Current(ctx)
 	if err != nil {
@@ -225,14 +216,11 @@ func requireSignedIn(ctx context.Context) error {
 }
 
 // PhadderRoleFor reports studentID's PhadderRole and, if any, the group
-// they hold it in - collapsing the old dual-path lookup (members.
-// nollning_group_id for "nolla", a mandate-based scan for "phadder") into
-// one answer. Only the season of NollaYear counts (the active season, else
-// this calendar year's), like the old class-year check: a nolla or phadder
-// from an earlier season is neither now. A member can in principle be
-// both; nolla takes precedence since that's the more common case this
-// endpoint exists for (the nolla's own layout looking up their own group).
-// Signed-in members only.
+// they hold it in: "nolla" from members.nollning_group_id, "phadder" from
+// their mandates. Only the season of NollaYear counts (the active season,
+// else this calendar year's), so a nolla or phadder of an earlier season
+// is neither now. Someone who is both is reported as a nolla, which is
+// what the nolla pages ask about. Signed-in members only.
 func (s *Service) PhadderRoleFor(
 	ctx context.Context,
 	studentID string,
@@ -278,9 +266,8 @@ func (s *Service) PhadderRoleFor(
 	return PhadderRolePhadder, &id, nil
 }
 
-// ListSeasons/CreateSeason/UpdateSeason: admin CRUD for nollning_seasons,
-// gated on apinames.NollningSeasonManage - replaces the old AdminSetting-
-// backed nollning_start/nollning_end keys.
+// ListSeasons/CreateSeason/UpdateSeason manage the seasons, gated on
+// apinames.NollningSeasonManage.
 
 func (s *Service) ListSeasons(ctx context.Context) ([]NollningSeason, error) {
 	rows, err := s.queries.ListSeasons(ctx)
@@ -295,8 +282,7 @@ func (s *Service) ListSeasons(ctx context.Context) ([]NollningSeason, error) {
 }
 
 // CreateSeason resolves OrganizingCommitteeID from the committee whose
-// short_name is "nollu" when the caller doesn't supply one - a per-season,
-// overridable FK rather than a hardcoded package constant.
+// short_name is "nollu" when the caller doesn't supply one.
 func (s *Service) CreateSeason(
 	ctx context.Context,
 	in NollningSeasonInput,
@@ -473,9 +459,9 @@ func (s *Service) resolveOrganizingCommittee(
 	return nollu.ID, nil
 }
 
-// ListGroups/GetGroup/CreateGroup/UpdateGroup/DeleteGroup and the nolla/
-// phadder membership methods below mirror
-// committees/nollu/groups/manage/+page.server.ts's six actions exactly.
+// ListGroups/GetGroup/CreateGroup/UpdateGroup/DeleteGroup and the nolla
+// and phadder membership methods below back the phadder group pages
+// (committees/nollu/groups).
 
 func (s *Service) ListGroups(ctx context.Context, seasonID *string) ([]PhadderGroup, error) {
 	seasonUUID, err := dbutil.ParseUUIDPtr(seasonID)
@@ -626,11 +612,10 @@ func (s *Service) DeleteGroup(ctx context.Context, id string) error {
 	return nil
 }
 
-// AddNollor/RemoveNolla set/clear members.nollning_group_id - the
-// direct-relation half of the old dual-path model. Members are addressed
-// by student id (the manage page's member picker gives those, upstream
-// #1291), and adding takes several at once: every student id must exist
-// or nothing is added.
+// AddNollor/RemoveNolla set/clear members.nollning_group_id. Members are
+// addressed by student id (what the manage page's member picker gives),
+// and adding takes several at once: every student id must exist or
+// nothing is added.
 
 func (s *Service) AddNollor(ctx context.Context, groupID string, studentIDs []string) error {
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
@@ -682,8 +667,7 @@ func (s *Service) RemoveNolla(ctx context.Context, groupID, studentID string) er
 
 // SetMemberGroup puts studentID in phadder group groupID, or takes them
 // out of whichever group they're in when groupID is nil or empty. The
-// member themselves may do this (the old Member model let a member update
-// their own nollningGroupId), as may NollningPhadderGroupsManage. Only
+// member themselves may do this, as may NollningPhadderGroupsManage. Only
 // groups of the current season can be picked: last year's groups are
 // history, and outside a season there's nothing to join.
 func (s *Service) SetMemberGroup(ctx context.Context, studentID string, groupID *string) error {
@@ -734,11 +718,9 @@ func (s *Service) SetMemberGroup(ctx context.Context, studentID string, groupID 
 }
 
 // AddPhaddrar/RemovePhadder set/clear mandates.phadderInId on the members'
-// phadder/uppdrag mandate(s), scoped to the group's season window (Decision
-// #5: this uses the season's real nolla_start_at/end_at instead of the old
-// hardcoded Aug 1 - Oct 1 guess phadderMandateFilter used). Adding is
-// all-or-nothing like AddNollor; members without such a mandate are named
-// in a NotPhadderError.
+// phadder/uppdrag mandates during the group's season (nolla_start_at to
+// end_at). Adding is all-or-nothing like AddNollor; members without such
+// a mandate are named in a NotPhadderError.
 
 // NotPhadderError lists the members AddPhaddrar refused because they hold
 // no phadder/uppdrag mandate during the group's season.

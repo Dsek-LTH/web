@@ -53,8 +53,7 @@ SELECT EXISTS (
 );
 
 -- name: ListPhadderGroups :many
--- Nolla/phadder counts alongside each group, mirroring
--- ListCommitteesWithCounts' count-subquery pattern.
+-- Every group with its nolla and phadder counts.
 SELECT g.id, g.name, g.description, g.image_url, g."createdAt", g.season_id,
        count(DISTINCT nolla.id) AS nolla_count,
        count(DISTINCT phadder_mandate.id) AS phadder_count
@@ -103,16 +102,13 @@ ORDER BY mem.last_name, mem.first_name;
 UPDATE members SET nollning_group_id = $2 WHERE id = $1;
 
 -- name: ClearMemberPhadderGroup :exec
--- Only clears if the member is currently in exactly this group - mirrors
--- the old Prisma `disconnect`, which is a no-op unless the relation
--- actually exists.
+-- Only clears it if the member is in this group.
 UPDATE members SET nollning_group_id = NULL WHERE id = $1 AND nollning_group_id = $2;
 
 -- name: FindActivePhadderMandate :one
--- The member's phadder/uppdrag mandate overlapping the group's season
--- window, ordered like the old getPhadderMandates (position id asc, i.e.
--- "phadder" before "uppdrag", then start_date asc) so the first row is the
--- same one the old TS picked with `mandates?.[0]`.
+-- The member's phadder/uppdrag mandates overlapping the group's season,
+-- "phadder" before "uppdrag", then oldest first; the caller takes the
+-- first.
 SELECT id, position_id, start_date, end_date
 FROM mandates
 WHERE member_id = $1
@@ -126,10 +122,8 @@ LIMIT 1;
 UPDATE mandates SET "phadderInId" = $2 WHERE id = $1;
 
 -- name: ClearMandatePhadderGroupForMember :exec
--- Mirrors the old removePhadder action: clears every one of this member's
--- mandates currently tagged to this group (not just the single "active"
--- one FindActivePhadderMandate would pick), matching the old code's
--- `mandates.map(...)` bulk-disconnect over every matching mandate.
+-- Removes a phadder from a group: unlinks every one of the member's
+-- mandates linked to it, not just the one FindActivePhadderMandate picks.
 UPDATE mandates
 SET "phadderInId" = NULL
 WHERE member_id = $1

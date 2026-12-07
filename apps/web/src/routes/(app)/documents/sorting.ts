@@ -1,4 +1,4 @@
-// Display order of the meeting list (upstream #1593). Meeting folders are
+// Display order of the meeting list. Meeting folders are
 // hand-named, so names are normalized for case and separators.
 
 type NamedMeeting = { name: string };

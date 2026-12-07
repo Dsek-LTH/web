@@ -11,11 +11,9 @@ import type { components } from "$lib/api/schema";
 
 type EventInput = components["schemas"]["EventInput"];
 
-// Slug generation (including the sequential per-occurrence suffixing for a
-// recurring series), recurring-series expansion, DST-safe wall-clock
-// reconstruction, author resolution, and body sanitization all now happen
-// server-side in the Go API (apps/api/internal/events) - this file just
-// validates the form, uploads the image, and forwards the result.
+// The event form's actions: they validate the form, upload the image and
+// pass the event to Go (apps/api/internal/events), which makes the slugs
+// and recurring occurrences, sets the author and sanitizes the text.
 
 async function uploadImage(
   api: ReturnType<typeof serverApi>,
@@ -85,8 +83,7 @@ export const createEvent: Action = async (event) => {
   throw redirect(
     `/events/${created.data.slug}`,
     {
-      // No dedicated paraglide message for this exists yet - matches the
-      // old code, which also hardcoded this string untranslated.
+      // Not translated: there's no message for this yet.
       message: "Evenemang skapat",
       type: "success",
     },

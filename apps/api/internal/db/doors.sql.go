@@ -86,9 +86,6 @@ SELECT EXISTS(SELECT 1 FROM positions WHERE id LIKE $1::text) AS exists
 
 // pattern is built by the caller as "{prefix}%", with prefix's own LIKE
 // wildcards escaped (dbutil.EscapeLike), so this is a literal prefix match.
-// The old TS's Prisma `startsWith(`${p}%`)` sent the prefix unescaped
-// (LIKE 'dsek.infu%%'), so "_" or "%" in a role acted as wildcards; real
-// role names match the same positions either way.
 func (q *Queries) ExistsPositionWithPrefix(ctx context.Context, pattern string) (bool, error) {
 	row := q.db.QueryRow(ctx, existsPositionWithPrefix, pattern)
 	var exists bool
@@ -121,11 +118,8 @@ type ListActiveDoorAccessPoliciesForSaltoRow struct {
 	IsBan     bool        `json:"is_ban"`
 }
 
-// The real security-relevant read: policies currently in their active
-// window (both start and end), for GET /salto/{door} to resolve into an
-// allowed-student list. Unlike ListDoorAccessPoliciesForAdmin, a
-// not-yet-started policy is excluded here - matches the old +server.ts's
-// own filter exactly.
+// The policies in effect right now (started and not ended), which
+// GET /salto/{door} resolves into the students allowed through.
 func (q *Queries) ListActiveDoorAccessPoliciesForSalto(ctx context.Context, doorName string) ([]ListActiveDoorAccessPoliciesForSaltoRow, error) {
 	rows, err := q.db.Query(ctx, listActiveDoorAccessPoliciesForSalto, doorName)
 	if err != nil {
@@ -162,11 +156,10 @@ type ListActivePositionsForMemberByStudentIDRow struct {
 	BoardMember bool        `json:"board_member"`
 }
 
-// Backs the member profile page's own "which doors do I have access to"
-// widget (self-view only) - the positions a member holds a mandate for
-// that hasn't ended (current or electus, like salto), used to both derive
-// candidate door-policy roles and to display position names instead of raw
-// role strings in the result.
+// For the "your door access" list on a member's own profile: the
+// positions they hold a mandate for that hasn't ended (current or
+// electus, as for Salto). Their ids give the roles to look up, and their
+// names are shown instead of the raw roles.
 func (q *Queries) ListActivePositionsForMemberByStudentID(ctx context.Context, studentID pgtype.Text) ([]ListActivePositionsForMemberByStudentIDRow, error) {
 	rows, err := q.db.Query(ctx, listActivePositionsForMemberByStudentID, studentID)
 	if err != nil {
@@ -219,12 +212,9 @@ type ListDoorAccessPoliciesForAdminRow struct {
 	MemberNickname  pgtype.Text        `json:"member_nickname"`
 }
 
-// The admin edit-door page's own list: every non-expired policy for a
-// door (start in the future is fine, still shown - only end in the past
-// is excluded), joined to the member it names if it's a studentId-scoped
-// row. Deliberately not filtered by start_datetime, unlike
-// ListActiveDoorAccessPoliciesForSalto below - mirrors the old
-// edit/[slug]/+page.server.ts load exactly.
+// The admin edit-door page's list: every policy for a door that hasn't
+// ended (including ones that haven't started), with the member it names
+// if any.
 func (q *Queries) ListDoorAccessPoliciesForAdmin(ctx context.Context, doorName string) ([]ListDoorAccessPoliciesForAdminRow, error) {
 	rows, err := q.db.Query(ctx, listDoorAccessPoliciesForAdmin, doorName)
 	if err != nil {
@@ -286,14 +276,11 @@ type ListDoorAccessPoliciesForMemberViewRow struct {
 	EndDatetime   pgtype.Timestamptz `json:"end_datetime"`
 }
 
-// The self-view widget's own policy read: non-banned policies either
-// naming this member's studentId directly, or naming one of their
-// candidate derived roles (every dot-prefix of each held position id, plus
-// "*"/"_"/"dsek.styr" as applicable - computed in Go, mirroring
-// getDerivedRoles - and passed in as roles). Exact role equality, not a
-// prefix LIKE - this is the opposite direction from salto's own matching
-// (there, a stored role is a prefix of a position id; here, a candidate
-// role is checked for exact membership).
+// The door policies on a member's own profile: those that aren't bans and
+// name the member's student id or one of roles (computed in Go: every
+// dot-prefix of each position they hold, plus "*", "_" and "dsek.styr" as
+// they apply). The roles are matched exactly; Salto instead matches a
+// stored role as a prefix of position ids.
 func (q *Queries) ListDoorAccessPoliciesForMemberView(ctx context.Context, arg ListDoorAccessPoliciesForMemberViewParams) ([]ListDoorAccessPoliciesForMemberViewRow, error) {
 	rows, err := q.db.Query(ctx, listDoorAccessPoliciesForMemberView, arg.StudentID, arg.Roles)
 	if err != nil {
@@ -351,8 +338,8 @@ SELECT id FROM positions WHERE id LIKE ANY($1::text[])
 
 // patterns are caller-built "{role}%" LIKE patterns, one per non-wildcard
 // role a door policy names, escaped as in ExistsPositionWithPrefix. The
-// exception is the virtual role "_", which the caller passes as "%": the
-// old app's unescaped '_%%' matched every position, and Go keeps that.
+// exception is the role "_" (signed in), which the caller passes as "%" so
+// it matches every position.
 func (q *Queries) ListPositionIDsMatchingPrefixes(ctx context.Context, patterns []string) ([]string, error) {
 	rows, err := q.db.Query(ctx, listPositionIDsMatchingPrefixes, patterns)
 	if err != nil {
@@ -378,10 +365,8 @@ SELECT student_id FROM members
 WHERE class_year >= $1::int AND student_id IS NOT NULL
 `
 
-// Backs the "*" wildcard role (see 2024-11-25's "Added support for
-// wildcard roles in door access policies") - every member whose class year
-// is within the last ~10 years, matching the old app's
-// `classYear: {gte: currentYear - 10}` exactly.
+// The members a door policy for the "*" role lets in: every member whose
+// class year is within the last ten years.
 func (q *Queries) ListRecentMemberStudentIDs(ctx context.Context, minClassYear int32) ([]pgtype.Text, error) {
 	rows, err := q.db.Query(ctx, listRecentMemberStudentIDs, minClassYear)
 	if err != nil {

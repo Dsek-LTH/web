@@ -42,8 +42,7 @@
     debounceTimer = setTimeout(async () => {
       isFetching = true;
       try {
-        // Straight to Go's song list (song:read is enforced there) - this
-        // used to be a remote function wrapping the same Prisma query.
+        // Straight to Go's song list, which needs song:read.
         const res = await api.GET("/songs", {
           params: {
             query: {

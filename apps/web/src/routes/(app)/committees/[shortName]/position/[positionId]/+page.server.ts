@@ -260,10 +260,8 @@ export const actions: Actions = {
         { status: res.response.status as ErrorStatus },
       );
 
-    // Unlike the old Prisma version, this doesn't personalize the flash
-    // message with the member's name - Go has no "get a single mandate"
-    // lookup, and fetching the whole position again just for a display
-    // string wasn't worth the extra round-trip.
+    // The message doesn't name the member: that would take fetching the
+    // position again.
     throw redirect(
       getPositionLink(searchId),
       {

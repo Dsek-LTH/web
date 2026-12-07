@@ -1,8 +1,5 @@
--- One row per nollning year, replacing the AdminSetting-backed
--- nollning_start/nollning_end keys (src/lib/utils/adminSettings/nollning.ts)
--- plus every hardcoded per-year date scattered across the old TS app
--- (REVEAL_LAUNCH_DATE, nolla's CUTOFF_DATE, the nollning-events page's
--- weekStarts array).
+-- One row per nollning year, replacing the old app's nollning_start/
+-- nollning_end admin settings and the per-year dates it had hardcoded.
 --
 -- organizing_committee_id names which committee's mandates count as
 -- "staben" for IsStaben/SEE_STABEN purposes (see internal/nollning) -

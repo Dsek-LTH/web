@@ -12,10 +12,10 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// SendAnnouncement sends a notification without an article (main #1552,
+// SendAnnouncement sends a notification without an article (from
 // /news/notify) to every member who gets announcements, or only to those
-// following one of in.TagIDs (#1554). It comes from no one, so the sender
-// gets it too. Needs notification:send.
+// following one of in.TagIDs. It comes from no one, so the sender gets it
+// too. Needs notification:send.
 func (s *Service) SendAnnouncement(ctx context.Context, in AnnouncementInput) error {
 	if err := auth.Require(ctx, apinames.NotificationSend); err != nil {
 		return err
@@ -60,8 +60,8 @@ func (s *Service) AnnouncementAudience(
 	return &AnnouncementAudience{RecipientCount: row.RecipientCount, PushCount: row.PushCount}, nil
 }
 
-// validAnnouncementLink mirrors main's linkSchema: empty, a site path (not
-// a protocol-relative "//host"), or an http(s) URL.
+// validAnnouncementLink accepts an empty link, a site path (not a
+// protocol-relative "//host"), or an http(s) URL.
 func validAnnouncementLink(link string) bool {
 	switch {
 	case link == "":

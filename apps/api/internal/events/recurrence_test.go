@@ -5,10 +5,9 @@ import (
 	"time"
 )
 
-// Ported from upstream's src/lib/events/recurrence.test.ts (#1322). Inputs
-// are given as RFC 3339 instants with an explicit offset, and results are
-// read back as Stockholm wall-clock strings, so the tests don't depend on
-// the DST math they check.
+// Inputs are given as RFC 3339 instants with an explicit offset, and
+// results are read back as Stockholm wall-clock strings, so the tests
+// don't depend on the DST math they check.
 
 func at(t *testing.T, s string) time.Time {
 	t.Helper()
@@ -148,8 +147,7 @@ func TestLastDayIsStockholmDate(t *testing.T) {
 	assertWall(t, starts(occ), []string{"2026-10-05 00:30", "2026-10-12 00:30"})
 }
 
-// Not in upstream's test file: pins down the dayjs-style end-of-month
-// clamping addMonths exists for.
+// The end-of-month clamping addMonths exists for.
 func TestMonthlyClampsToMonthEnd(t *testing.T) {
 	occ := expand(t,
 		"2026-01-31T18:00:00+01:00", "2026-01-31T19:00:00+01:00",

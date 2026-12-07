@@ -1,6 +1,6 @@
-// Package slug ports ../../../web/src/lib/utils/slugify.ts's slug generation -
-// shared by internal/articles and internal/events, since both features
-// need the same "slugify, then suffix with a count on collision" pattern.
+// Package slug makes URL slugs, for internal/articles, internal/events and
+// others: slugify, then append a count on collision. It makes the same
+// slugs as the frontend's src/lib/utils/slugify.ts.
 package slug
 
 import (
@@ -21,14 +21,14 @@ var (
 	edgeHyphenPattern = regexp.MustCompile(`^-+|-+$`)
 )
 
-// Slugify mirrors ../../../web/src/lib/utils/slugify.ts: NFKD-normalize, strip
-// diacritics and quotes, collapse everything else into hyphens, truncate,
-// then trim stray edge hyphens left by truncation.
+// Slugify NFKD-normalizes s, strips diacritics and quotes, collapses
+// everything else into hyphens, truncates, then trims stray edge hyphens
+// left by truncation.
 func Slugify(s string) string {
 	return slugifyMax(s, defaultSlugMaxLength)
 }
 
-// WithYear mirrors slugifyWithYear: the slug of s with "-<year>" appended
+// WithYear is the slug of s with "-<year>" appended
 // (not twice if it already ends with it), 50 characters in all.
 func WithYear(s string, year int) string {
 	suffix := fmt.Sprintf("-%d", year)
@@ -65,8 +65,8 @@ func stripMarks(s string) string {
 	return b.String()
 }
 
-// SlugWithCount mirrors slugWithCount from the same file: appended only
-// once a plain slug collides with an existing one.
+// SlugWithCount appends a count to a slug, for when the plain slug is
+// taken.
 func SlugWithCount(slug string, count int) string {
 	if count > 0 {
 		return fmt.Sprintf("%s-%d", slug, count+1)

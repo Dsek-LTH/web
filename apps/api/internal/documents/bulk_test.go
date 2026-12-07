@@ -20,7 +20,7 @@ func bulkFiles(contents ...string) []BulkUploadFile {
 	return files
 }
 
-// Main's planBulkUpload rules (#1542).
+// How a bulk upload's paths are checked and placed.
 func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
 	s := NewService(newMemStore(), "documents", "files")
 	year := time.Now().Year()
@@ -128,8 +128,8 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 	}
 }
 
-// Requirement profiles are grouped by the folder below the year (main
-// #1516), and the upload form is offered every one-level folder.
+// Requirement profiles are grouped by the folder below the year, and the
+// upload form is offered every one-level folder.
 func TestRequirementFolders(t *testing.T) {
 	store := newMemStore()
 	s := NewService(store, "documents", "files")

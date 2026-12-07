@@ -550,7 +550,7 @@ func TestMemberPhadderGroupAccess(t *testing.T) {
 }
 
 // TestNollningValidation: bad season and phadder-group input answers 4xx,
-// not the 500 a foreign key, unique or ordering violation used to give.
+// not a 500 from a foreign key, unique or ordering violation.
 func TestNollningValidation(t *testing.T) {
 	e := requireDB(t)
 	year := time.Now().Year() + 7

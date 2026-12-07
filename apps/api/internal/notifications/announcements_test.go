@@ -12,8 +12,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// An announcement to some tags reaches only members following one of them
-// (main #1554), and one to everyone reaches every member who gets
+// An announcement to some tags reaches only members following one of them,
+// and one to everyone reaches every member who gets
 // announcements. Runs against the dev database inside a rolled-back
 // transaction; skipped without one.
 func TestAnnouncementTagAudience(t *testing.T) {

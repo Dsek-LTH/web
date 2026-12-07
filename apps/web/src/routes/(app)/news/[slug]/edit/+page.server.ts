@@ -4,8 +4,7 @@ import * as m from "$paraglide/messages";
 import { redirect } from "sveltekit-flash-message/server";
 import type { Actions } from "./$types";
 
-// No SvelteKit-side authorize() gate here - the Go API enforces this
-// itself.
+// Go decides who may edit the article.
 export const actions: Actions = {
   update: updateArticle,
   removeArticle: async (event) => {

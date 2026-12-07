@@ -8,8 +8,8 @@ SELECT id, name_sv, name_en, image_url FROM custom_authors ORDER BY name_sv;
 -- custom_author_roles row naming one of them. The roles are built by
 -- articles.Service.customAuthorRoles: the ids of the positions the caller
 -- holds a mandate for today, each expanded to its dot-separated prefixes,
--- plus "*" and "_" (like the old TS getCustomAuthorOptions), together with
--- the identity's own derived roles. So a row for "dsek.infu" matches
+-- plus "*" and "_", together with the identity's own roles. So a row for
+-- "dsek.infu" matches
 -- everyone in "dsek.infu.mdlm".
 SELECT ca.id, ca.name_sv, ca.name_en, ca.image_url
 FROM custom_authors ca

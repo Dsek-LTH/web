@@ -1,6 +1,5 @@
-// Package locale resolves which language a response should be shown in,
-// replacing the old Prisma `translationExtension`'s job. The site only
-// ever supports "sv"/"en" (matching paraglide's locale set), so this is a
+// Package locale resolves which language a response should be shown in.
+// The site only supports "sv" and "en" (paraglide's locales), so this is a
 // coarse Accept-Language check, not full RFC 4647 language negotiation -
 // the frontend is expected to send Accept-Language set to its own resolved
 // locale (from paraglide's getLocale()), not left to the browser's
@@ -17,8 +16,8 @@ import (
 type ctxKey struct{}
 
 // Middleware extracts the locale from the request's Accept-Language header
-// and attaches it to the request context for internal/articles' response
-// builders to read via FromContext.
+// and attaches it to the request context, for the domains to read with
+// FromContext.
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), ctxKey{}, resolve(r.Header.Get("Accept-Language")))

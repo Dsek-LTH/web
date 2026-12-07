@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// The checks the old app's forms made, now in Go (T36). Each request is
-// made by someone allowed to make it, so the status is the validation's.
+// Input validation for the authoring forms. Each request is made by
+// someone allowed to make it, so the status is the validation's.
 func TestInputValidation(t *testing.T) {
 	e := requireDB(t)
 	admin := e.admin()
@@ -29,7 +29,7 @@ func TestInputValidation(t *testing.T) {
 		}
 	}
 
-	article := articleBody("T36 article", nil)
+	article := articleBody("Validation article", nil)
 	expect(
 		"article without header",
 		http.MethodPost,
@@ -60,7 +60,7 @@ func TestInputValidation(t *testing.T) {
 	expect("article with a 255-character header", http.MethodPost, "/articles",
 		with(article, "headerSv", strings.Repeat("å", 255)), 201)
 
-	event := eventBody("T36 event")
+	event := eventBody("Validation event")
 	start := event["startAt"].(time.Time)
 	expect("event without title", http.MethodPost, "/events", with(event, "titleSv", ""), 422)
 	expect(
@@ -84,7 +84,7 @@ func TestInputValidation(t *testing.T) {
 			"type": "WEEKLY", "separationCount": 0, "endAt": start.Add(-24 * time.Hour),
 		}), 422)
 	expect("event", http.MethodPost, "/events", event, 201)
-	slug := e.one(t, `SELECT slug FROM events WHERE title_sv = 'T36 event'`)
+	slug := e.one(t, `SELECT slug FROM events WHERE title_sv = 'Validation event'`)
 	expect("event edited to end before it starts", http.MethodPut, "/events/"+slug,
 		with(event, "endAt", start.Add(-time.Hour)), 422)
 

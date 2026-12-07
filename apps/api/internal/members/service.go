@@ -1,6 +1,5 @@
-// Package members is the directory-foundation member domain: the member
-// list/profile/update endpoints, profile pictures (picture.go) and
-// birthdays (birthday.go).
+// Package members is the member directory and profiles, profile pictures
+// (picture.go) and birthdays (birthday.go).
 package members
 
 import (
@@ -51,10 +50,7 @@ func NewService(dbtx db.DBTX, store storage.Backend, membersBucket string) *Serv
 }
 
 // requireMember returns the acting identity, or ErrUnauthenticated if the
-// caller is anonymous - mirrors the old TS members routes' `if
-// (!user?.memberId) error(401)` check. Unlike auth.Require, this isn't
-// gating a specific policy - any real member may browse the directory, the
-// same "must simply be logged in" bar TS used.
+// caller is anonymous: any signed-in member may browse the directory.
 func requireMember(ctx context.Context) (*auth.Identity, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -137,7 +133,7 @@ func (s *Service) listBirthdays(
 // Profile fetches a member's full profile, including mandate history.
 // Email is only resolved if the caller is viewing their own profile or
 // holds MemberSeeEmail, and the food preference for themselves or
-// MemberUpdate - matching the old TS behavior exactly. The phadder group
+// MemberUpdate. The phadder group
 // is for themselves or NollningPhadderGroupsManage, who may change it.
 // During a nollning season, a caller without member:see_staben gets
 // neither the member's staben mandates nor, while they are in staben,
@@ -245,8 +241,8 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 		!staben.HidesMember(memberID, isStaben) {
 		member.Email = dbutil.TextPtr(row.Email)
 	}
-	// Food preferences (allergies) were only readable by the member
-	// themselves and those who may edit members.
+	// Food preferences (allergies) are only for the member themselves
+	// and those who may edit members.
 	if identity.StudentID == studentID || identity.Has(apinames.MemberUpdate) {
 		member.FoodPreference = dbutil.TextPtr(row.FoodPreference)
 	}
@@ -263,11 +259,9 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 	return &member, nil
 }
 
-// UpdateProfile full-replaces the profile fields (not food preference, not
-// email, not nollningGroupId - see UpdateFoodPreference and
-// internal/nollning's phadder-group membership). Authorized as self or
-// MemberUpdate - the old TS actions had no server-side check at all here,
-// only client-side button-hiding; this is a real fix, not a replicated gap.
+// UpdateProfile replaces the profile fields (not the food preference,
+// email or phadder group - see UpdateFoodPreference and internal/nollning).
+// Self or MemberUpdate.
 func (s *Service) UpdateProfile(
 	ctx context.Context,
 	studentID string,

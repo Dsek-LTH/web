@@ -24,10 +24,10 @@ import {
   inflightRequests,
 } from "$lib/server/metrics";
 
-// Identity/session resolution (login, refresh, roles/policies) is owned
-// entirely by the Go backend (apps/api/internal/auth). This handle asks Go who the caller is (via the shared
-// dsek_session cookie) and sets locals.user/locals.member from the answer.
-// Go's /auth/callback creates the member row on first login.
+// The Go backend owns login, sessions, roles and policies
+// (apps/api/internal/auth). This handle asks Go who the caller is (with
+// the shared dsek_session cookie) and sets locals.user/locals.member from
+// the answer.
 const identityHandle: Handle = async ({ event, resolve }) => {
   if (skipsIdentity(event.url)) {
     event.locals.user = { policies: [], roles: [] };
@@ -208,19 +208,13 @@ export const handle = sequence(
     inflightRequests.inc();
     const endTimer = httpRequestDurationMs.startTimer({ method, route });
     try {
-      // openapi-fetch reads the Content-Length response header on every
-      // call (see openapi-fetch/src/index.js) to decide whether to parse
-      // an empty body - during SSR, SvelteKit patches Response.headers.get
-      // to throw on any header not explicitly allow-listed here (so
-      // sensitive headers from a server-side fetch() don't leak into the
-      // hydration payload). Go's responses sometimes carry a real
-      // Content-Length (buffered) and sometimes don't (chunked), so which
-      // pages 500 here is incidental to Go's transfer encoding, not to
-      // which load function runs - allow-listing this one non-sensitive
-      // header is the actual fix, not a per-route workaround. Per
-      // sequence()'s doc comment, filterSerializedResponseHeaders uses
-      // whichever handle defines it first in the chain, so it has to live
-      // on this outermost handle to take effect at all.
+      // openapi-fetch reads every response's Content-Length to decide
+      // whether to parse an empty body, and during SSR SvelteKit throws on
+      // reading any header not allowed here (so sensitive headers don't
+      // leak into the hydration payload). Go sends Content-Length on some
+      // responses and not others, so without this, pages fail at random.
+      // sequence() uses the first handle's filterSerializedResponseHeaders,
+      // so it has to be on this outermost one.
       const response = await resolve(event, {
         filterSerializedResponseHeaders: (name) => name === "content-length",
       });

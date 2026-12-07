@@ -11,12 +11,10 @@ import (
 	"net/http"
 )
 
-// Identity is who a request is acting as: a member id, their student id
-// (kept mainly for logging/debugging), the policy strings they hold, and
-// the derived roles those policies came from (see DerivedRoles). Roles is
-// exposed (via GET /me) because some SvelteKit features - the shop's
-// shoppableAccessPolicyFilter - filter directly on role, not just resolved
-// policy strings, mirroring src/database/schema.zmodel's own User.roles.
+// Identity is who a request is acting as: a member id, their student id,
+// the policy strings they hold, and the roles those policies were granted
+// through (see DerivedRoles). GET /me returns the roles too, for the few
+// UI decisions made on a role rather than a policy.
 type Identity struct {
 	MemberID  string
 	StudentID string
@@ -59,9 +57,8 @@ func FromContext(ctx context.Context) (*Identity, bool) {
 }
 
 // Require returns ErrUnauthenticated if ctx has no Identity, or
-// ErrForbidden if it has one that lacks policy. Callers (typically
-// internal/articles service methods) should map these to 401/403 the same
-// way internal/api already maps articles.ErrNotFound etc.
+// ErrForbidden if it has one that lacks policy. internal/api answers these
+// with 401 and 403.
 func Require(ctx context.Context, policy string) error {
 	id, ok := FromContext(ctx)
 	if !ok {
@@ -73,14 +70,11 @@ func Require(ctx context.Context, policy string) error {
 	return nil
 }
 
-// Authenticator resolves a request to an Identity. w is passed through so a
-// real implementation can rewrite the session cookie mid-request (e.g.
-// RealAuthenticator re-issuing it after a silent token refresh) without
-// every caller needing its own cookie-mutation path. MockAuthenticator
-// ignores it. A request with no credentials at all is not an error here -
-// RealAuthenticator resolves it to an anonymous Identity (public GETs must
-// keep working logged-out) - Authenticate only errors for a request that
-// actively can't be resolved.
+// Authenticator resolves a request to an Identity. It gets w so it can
+// re-issue the session cookie, as RealAuthenticator does after refreshing
+// an expired session. A request without a session is an anonymous
+// Identity, not an error; Authenticate only errors for a request that
+// can't be resolved at all.
 type Authenticator interface {
 	Authenticate(w http.ResponseWriter, r *http.Request) (*Identity, error)
 }

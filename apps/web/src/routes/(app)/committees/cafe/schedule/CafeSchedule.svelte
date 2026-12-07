@@ -263,7 +263,7 @@
         </article>
       </div>
       <div class="flex w-full flex-row flex-wrap justify-between">
-        <!-- NOTE: The amount of weeks you can see when logged in is checked server-side in the page.server.ts file in the getWeek function -->
+        <!-- Which weeks someone may see is checked by Go too (GET /cafe/schedule). -->
         {@render WeekSelector()}
         {#if canEditWorkers}
           {@render EditModal()}

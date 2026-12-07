@@ -1,12 +1,10 @@
 // Package images turns uploaded pictures into what the site stores: it
 // accepts only JPEG, PNG, WebP and GIF (by content, not by file name),
 // applies the EXIF orientation, scales down to a maximum width and
-// re-encodes, which also strips metadata such as GPS positions. It
-// replaces the old app's sharp `.rotate().resize().webp()`.
+// re-encodes, which also strips metadata such as GPS positions.
 //
 // There is no pure-Go WebP encoder, so the result is a JPEG, or a PNG when
-// the picture has transparency. GIFs keep only their first frame, as with
-// sharp.
+// the picture has transparency. GIFs keep only their first frame.
 package images
 
 import (
@@ -26,8 +24,7 @@ import (
 	"golang.org/x/image/webp"
 )
 
-// MaxWidth is the width uploads are scaled down to, like the old app's
-// resize({ width: 1920 }).
+// MaxWidth is the width uploads are scaled down to.
 const MaxWidth = 1920
 
 // MaxPixels is the largest picture decoded (width times height): 40

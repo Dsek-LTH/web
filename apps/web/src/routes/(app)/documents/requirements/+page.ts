@@ -3,12 +3,9 @@ import { error } from "@sveltejs/kit";
 import { getYearOrThrowSvelteError } from "$lib/utils/url";
 import type { PageLoad } from "./$types";
 
-// A universal load calling the Go backend
-// (apps/api/internal/documents.Service.ListRequirements). The page (upstream #1291) deletes
-// a file by calling DELETE /requirement-profiles directly from the
-// client - no SvelteKit action - rather than the old
-// deleteFile form action, which also had the wrong-bucket bug Go fixes
-// (see apps/api/internal/documents.Service.DeleteRequirement).
+// The requirement profiles, grouped by folder
+// (documents.Service.ListRequirements). The page deletes a file by
+// calling Go directly.
 export const load: PageLoad = async ({ fetch, url }) => {
   const year = getYearOrThrowSvelteError(url);
 

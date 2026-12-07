@@ -17,11 +17,10 @@ func toBookableCategory(row db.BookableCategory) BookableCategory {
 	}
 }
 
-// bookableRow is a small adapter every joined-with-category sqlc row type
-// (ListBookablesRow, GetBookableByIDRow) copies into, same pattern as
-// internal/committees' committeeRow/positionRow - the two queries share an
-// identical SELECT list/column order so the conversion is one plain field
-// copy at each call site.
+// bookableRow is the shape of the sqlc rows that join a bookable with its
+// category (ListBookablesRow, GetBookableByIDRow). Both queries select the
+// same columns in the same order, so each converts with a plain type
+// conversion.
 type bookableRow struct {
 	ID               pgtype.UUID
 	NameSv           string
@@ -55,10 +54,8 @@ func toBookable(row bookableRow) Bookable {
 	return b
 }
 
-// bookableNoCategoryRow adapts the plain (non-joined) bookable row shape
-// used by Create/Update's own RETURNING and by the booking-request join
-// query - no category sub-object, matching the "nested object only where
-// a real consumer needs it" precedent noted on Bookable.Category above.
+// bookableNoCategoryRow is a bookable row without its category, as
+// Create/Update return it and the booking-request join selects it.
 type bookableNoCategoryRow struct {
 	ID         pgtype.UUID
 	NameSv     string
@@ -80,10 +77,9 @@ func toBookableNoCategory(row bookableNoCategoryRow) Bookable {
 	}
 }
 
-// bookerRow adapts the booker-member columns shared by every joined
-// booking-request row type (Get/List/ListConflicting) - member.id is only
-// valid when booker_id is set (the LEFT JOIN produces all-NULL columns for
-// an unset booker), so a nil *apitypes.Member is the honest result then.
+// bookerRow is the booker's columns in every joined booking-request row
+// (Get/List/ListConflicting). They're all NULL when there's no booker
+// (a LEFT JOIN), which converts to a nil member.
 type bookerRow struct {
 	BookerMemberID    pgtype.UUID
 	BookerStudentID   pgtype.Text

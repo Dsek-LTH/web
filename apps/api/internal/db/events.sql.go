@@ -45,8 +45,7 @@ WHERE (
   -- Every listing is a time window: upcoming (after=now), past
   -- (before=now), or an explicit range (both set, the events page's
   -- week/month views). An event is in the window if any part of it
-  -- overlaps, so an ongoing event shows up in both upcoming and past -
-  -- same rule as upstream's getEvents (#1198).
+  -- overlaps, so an ongoing event shows up in both upcoming and past.
   AND (
     $2::timestamptz IS NULL
     OR e.end_datetime > $2::timestamptz
@@ -284,9 +283,7 @@ type GetEventBySlugRow struct {
 	InterestedCount    int32              `json:"interested_count"`
 }
 
-// Public lookup: hides soft-removed events, same visibility rule as
-// ListEvents. The old TS getEvent() applied no such filter at all - fixed
-// here rather than replicated.
+// Public lookup: hides removed events, like ListEvents.
 func (q *Queries) GetEventBySlug(ctx context.Context, slug pgtype.Text) (GetEventBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getEventBySlug, slug)
 	var i GetEventBySlugRow
@@ -341,10 +338,9 @@ type GetEventForAttendanceRow struct {
 	AuthorID pgtype.UUID `json:"author_id"`
 }
 
-// Phase 9: setAttendance needs the organizer/title/slug to notify on
-// going/interested (see integrations.EventNotification), not just the id
-// GetEventIDBySlug returns.
-// Removed events take no RSVPs, as the old app couldn't even read them.
+// What setAttendance needs to notify the organizer about a going or
+// interested (see integrations.EventNotification).
+// Removed events take no RSVPs.
 func (q *Queries) GetEventForAttendance(ctx context.Context, slug pgtype.Text) (GetEventForAttendanceRow, error) {
 	row := q.db.QueryRow(ctx, getEventForAttendance, slug)
 	var i GetEventForAttendanceRow
@@ -618,8 +614,7 @@ WHERE (
   -- Every listing is a time window: upcoming (after=now), past
   -- (before=now), or an explicit range (both set, the events page's
   -- week/month views). An event is in the window if any part of it
-  -- overlaps, so an ongoing event shows up in both upcoming and past -
-  -- same rule as upstream's getEvents (#1198).
+  -- overlaps, so an ongoing event shows up in both upcoming and past.
   AND (
     $2::timestamptz IS NULL
     OR e.end_datetime > $2::timestamptz
@@ -712,10 +707,10 @@ type ListEventsRow struct {
 }
 
 // Shared column list for the "joined event" shape: event + author (plain
-// member - events have no mandate/custom-author byline, see internal/events
-// doc comments) + comment/going/interested counts. Duplicated across
+// member - events have no mandate/custom-author byline) +
+// comment/going/interested counts. Duplicated across
 // ListEvents/GetEventBySlug/GetEventRowBySlug because sqlc has no
-// macro/fragment support (same situation as articles.sql).
+// macro/fragment support.
 // Ordering direction depends on 'descending' (set for past events, which
 // sort most-recent-first; everything else sorts soonest-first). sqlc can't
 // parameterize ORDER BY directly, so both directions are expressed as
@@ -824,7 +819,7 @@ type ListEventsForCalendarRow struct {
 // The ICS subscribe feeds: non-removed events starting after starts_after
 // (and, if given, ending before ends_before). nollning_season_id narrows
 // to one season's events; exclude_nollning drops every season's events
-// (the general feed - what BASIC_EVENT_FILTER(false) did with tags).
+// (the general feed).
 func (q *Queries) ListEventsForCalendar(ctx context.Context, arg ListEventsForCalendarParams) ([]ListEventsForCalendarRow, error) {
 	rows, err := q.db.Query(ctx, listEventsForCalendar,
 		arg.StartsAfter,
@@ -952,11 +947,9 @@ type UpdateEventRow struct {
 	Slug pgtype.Text `json:"slug"`
 }
 
-// Full-replace of content fields (same PUT-not-PATCH convention as
-// articles), plus this occurrence's own start/end datetime. author_id is
-// deliberately never reassigned here - see internal/events doc comments on
-// why events diverge from articles' "always re-attribute to the editor"
-// rule.
+// Replaces every content field and this occurrence's start and end.
+// author_id is never changed: editing an event doesn't make the editor its
+// author.
 func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (UpdateEventRow, error) {
 	row := q.db.QueryRow(ctx, updateEvent,
 		arg.ID,

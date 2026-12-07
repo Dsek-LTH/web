@@ -107,7 +107,7 @@ type GetCommitteeForYearRow struct {
 }
 
 // A committee with the mandates and unique members it had during a year
-// (mandates overlapping it), like the old committee page counted them.
+// (mandates overlapping it).
 func (q *Queries) GetCommitteeForYear(ctx context.Context, arg GetCommitteeForYearParams) (GetCommitteeForYearRow, error) {
 	row := q.db.QueryRow(ctx, getCommitteeForYear, arg.Year, arg.ShortName)
 	var i GetCommitteeForYearRow
@@ -163,8 +163,8 @@ type ListCommitteesWithCountsRow struct {
 	MemberCount       int64       `json:"member_count"`
 }
 
-// Full fields + currently-active mandate/unique-member counts, for the
-// committee overview page (mirrors the old "about" page's query).
+// Every committee with its current mandate and member counts, for the
+// committee overview page.
 func (q *Queries) ListCommitteesWithCounts(ctx context.Context) ([]ListCommitteesWithCountsRow, error) {
 	rows, err := q.db.Query(ctx, listCommitteesWithCounts)
 	if err != nil {

@@ -8,22 +8,15 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 )
 
-// Door is deliberately missing the live table's own "id" column - a
-// nullable, unused-by-any-real-code legacy field (see schema.sql's door
-// comment) - no DTO here exposes it, same as several other domains'
-// db-only-junk-column omissions.
+// Door leaves out the table's unused "id" column.
 type Door struct {
 	Name        string `json:"name"        doc:"Internal name; the key door routes use and what Salto polls."`
 	VerboseName string `json:"verboseName" doc:"Display name."`
 }
 
-// DoorAccessPolicy is the admin edit-door page's own view of one rule -
-// named with the Door prefix (not just AccessPolicy) to avoid colliding
-// with internal/accesspolicies.AccessPolicy in huma's schema registry,
-// which names schemas after the bare Go type and panics on a duplicate. Member is populated
-// only for a studentId-scoped row (nil for a role-scoped one), same
-// "sub-object only where a real consumer renders it" convention as
-// apitypes.Mandate.member/Position.committee.
+// DoorAccessPolicy is one rule of a door, for the admin page. (Not
+// AccessPolicy: that's internal/accesspolicies', and huma schema names
+// must be unique.) Member is only set for a rule naming a student.
 type DoorAccessPolicy struct {
 	ID            string           `json:"id"`
 	DoorName      string           `json:"doorName"`
@@ -36,10 +29,8 @@ type DoorAccessPolicy struct {
 	Information   *string          `json:"information,omitempty"   doc:"The reason given."`
 }
 
-// DoorAccessPolicyInput mirrors the old admin create form's zod schema
-// (createSchema in edit/[slug]/+page.server.ts) field-for-field - see
-// Service.CreateAccessPolicy for the refinement checks ported from its
-// .refine() chain.
+// DoorAccessPolicyInput is a new door rule (see
+// Service.CreateAccessPolicy for its checks).
 type DoorAccessPolicyInput struct {
 	// Subject is a studentId (Type == "member") or a position-id prefix /
 	// "*" (Type == "role").
@@ -65,10 +56,8 @@ func (DoorPolicyMode) Schema(r huma.Registry) *huma.Schema {
 	return apitypes.EnumSchema(r, "DoorPolicyMode", "allow", "deny")
 }
 
-// MemberDoorAccess is one row of the member profile page's self-view "which
-// doors do I have access to" widget - Name is the door's internal (raw)
-// name, kept even though only VerboseName renders client-side, for parity
-// with the old MemberDoorPolicies shape.
+// MemberDoorAccess is one door on a member's own profile. Name is the
+// door's internal name; VerboseName is what's shown.
 type MemberDoorAccess struct {
 	Name          string     `json:"name"                    doc:"The door's internal name."`
 	VerboseName   string     `json:"verboseName"             doc:"The door's display name."`

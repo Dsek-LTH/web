@@ -1,12 +1,8 @@
-// Package documents is the MinIO-backed meeting-document/requirement-profile
-// file-browsing feature (src/routes/(app)/documents/*,
-// /documents/requirements, /documents/upload). Deliberately
-// not named governingdocs and unrelated to it: that package is the
-// Document-Prisma-model-backed "governing documents" (styrdokument)
-// feature, ported in Phase 3, which happens to share the /documents URL
-// prefix and nothing else. Like gallery, there's
-// no backing DB table at all - pure MinIO folder listings, exactly as
-// before.
+// Package documents is the meeting documents and requirement profiles
+// stored in MinIO (/documents, /documents/requirements, /documents/upload).
+// There's no table: the listings are MinIO folder listings. It's unrelated
+// to internal/governingdocs (styrdokument), which shares only the URL
+// prefix.
 package documents
 
 import (
@@ -20,9 +16,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 )
 
-// Document type constants - values match the old
-// src/routes/(app)/documents/types.ts DocumentTypes enum exactly (the
-// frontend sends these as-is).
+// The meeting types, as the frontend sends them.
 const (
 	TypeBoardMeeting = "board-meeting"
 	TypeGuildMeeting = "guild-meeting"
@@ -51,8 +45,7 @@ func (MeetingUploadType) Schema(r huma.Registry) *huma.Schema {
 	return apitypes.EnumSchema(r, "MeetingUploadType", UploadMeeting, UploadSRD)
 }
 
-// Upload type constants - match the old
-// src/routes/(app)/documents/upload/types.ts uploadSchema's `type` enum.
+// The upload types.
 const (
 	UploadMeeting     = "meeting"
 	UploadSRD         = "srd"
@@ -69,8 +62,7 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// StoredFile is one object in a meeting/requirement folder - the port of
-// src/lib/files/fileHandler.ts's FileData as used by this feature.
+// StoredFile is one object in a meeting or requirement folder.
 type StoredFile struct {
 	// ID is the object's full key within its bucket.
 	ID           string    `json:"id"                    doc:"The object's key in its bucket; what delete takes."`
@@ -114,9 +106,8 @@ type MeetingDocumentInput struct {
 	Group string `json:"group,omitempty" doc:"The group; empty for none."                       maxLength:"80"`
 }
 
-// RequirementProfileFolder is one position/committee's requirement-profile folder
-// under public/kravprofiler/{year}/... - matches
-// documents/requirements/+page.server.ts's filesGroupedByFolder shape.
+// RequirementProfileFolder is one requirement-profile folder (usually a
+// position or committee) under public/kravprofiler/{year}/.
 type RequirementProfileFolder struct {
 	Name  string       `json:"name"  doc:"The folder below public/kravprofiler/{year}, usually the meeting or committee; empty for files right in the year's folder."`
 	Files []StoredFile `json:"files"`

@@ -54,10 +54,8 @@
   let { icon, foreground, background } = $derived(data[severity])!;
   const Icon = $derived(icon);
 
-  // Pure-proxy mutation - calls Go directly,
-  // no SvelteKit endpoint in between. Go's Service.Close is the only real
-  // gate (just "must be authenticated"), matching the old /api/closeAlert
-  // route's actual behavior exactly.
+  // Dismissing calls Go directly; any signed-in member may dismiss an
+  // alert for themselves.
   let closeAlert = () =>
     api
       .POST("/alerts/{id}/dismiss", { params: { path: { id } } })

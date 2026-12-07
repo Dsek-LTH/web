@@ -26,8 +26,7 @@ func IsStabenPosition(positionID string) bool {
 // positions is hidden during a season from callers without
 // apinames.MemberSeeStaben, except a member's own. Outside a season
 // InjectStabenPolicy grants everyone that policy, so the view hides
-// nothing then. It replaces the old schema.zmodel rules on Mandate,
-// Author and Member.email.
+// nothing then.
 type StabenView struct {
 	hide     bool
 	viewerID string

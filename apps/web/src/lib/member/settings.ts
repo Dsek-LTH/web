@@ -7,13 +7,9 @@ import {
 import { serverApi } from "$lib/server/apiClient";
 import { isNotificationSettingType } from "$lib/notifications/settingTypes";
 
-// Both settingsLoad and settingsActions now call Go's
-// GET/PUT /notification-settings and GET /tags (apps/api/internal/api/
-// huma_notifications.go) instead of prisma.subscriptionSetting/
-// prisma.member.subscribedTags directly. subscribedTags's old shape
-// ({ subscribedTags: Tag[] }) is gone - the Go settings response only
-// carries subscribedTagIds, so +page.svelte checks tag.id membership
-// against that list instead of matching by name.
+// The notification settings page's load and action, through Go's
+// GET/PUT /notification-settings and GET /tags. The settings carry the
+// followed tags as subscribedTagIds.
 export const settingsLoad = async (event: ServerLoadEvent) => {
   const { locals } = event;
   if (!locals.user.memberId) {

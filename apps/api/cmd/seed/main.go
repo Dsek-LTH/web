@@ -3,7 +3,7 @@
 // anything but a local database, or while an SSH tunnel to a PostgreSQL
 // port is open (which would make a remote database look local).
 //
-// Usage, from backend/ (after `go tool migrate up`):
+// Usage, from apps/api (after `go tool migrate up`):
 //
 //	go tool seed
 package main
@@ -55,9 +55,9 @@ var localHosts = map[string]bool{
 }
 
 // checkLocal makes sure dsn points at a local database, and that the local
-// port isn't an SSH tunnel to some other machine's database (the old seed's
-// check). Lima/colima's own SSH port forwarding into its Docker VM looks
-// the same from here, so that one is allowed.
+// port isn't an SSH tunnel to some other machine's database. Lima/colima's
+// own SSH port forwarding into its Docker VM looks the same from here, so
+// that one is allowed.
 func checkLocal(dsn string) error {
 	u, err := url.Parse(dsn)
 	if err != nil {

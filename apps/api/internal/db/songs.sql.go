@@ -117,11 +117,8 @@ type GetSongBySlugParams struct {
 	IncludeDeleted pgtype.Bool `json:"include_deleted"`
 }
 
-// include_deleted here means "also visible if deleted" (a union, unlike
-// ListSongs' show_deleted above, which is an exclusive toggle) - mirrors the
-// old app's detail-page load, which bypasses the deletedAt filter entirely
-// for a caller holding song:delete rather than requiring a separate
-// "viewing the trash" mode.
+// include_deleted finds the song whether it's deleted or not (unlike
+// ListSongs' show_deleted), for callers who may see deleted songs.
 func (q *Queries) GetSongBySlug(ctx context.Context, arg GetSongBySlugParams) (Song, error) {
 	row := q.db.QueryRow(ctx, getSongBySlug, arg.Slug, arg.IncludeDeleted)
 	var i Song
@@ -231,13 +228,10 @@ type ListSongsParams struct {
 	Categories  []string    `json:"categories"`
 }
 
-// show_deleted toggles between two mutually exclusive views (mirroring the
-// old app's "show-deleted" query param on the songbook list page): the
-// normal active-songs list (false/unset) or the trash view of only
-// soft-deleted songs (true) - never both at once, unlike GetSongBySlug's
-// include_deleted below, which unions.
-// Newest first - the song archive's order since upstream #1283 (it was
-// alphabetical when this list was the songbook itself).
+// show_deleted picks one of two views: the songs that aren't deleted
+// (false/unset), or only the deleted ones (true). Unlike GetSongBySlug's
+// include_deleted, it never lists both.
+// Newest first, the song archive's order.
 func (q *Queries) ListSongs(ctx context.Context, arg ListSongsParams) ([]Song, error) {
 	rows, err := q.db.Query(ctx, listSongs,
 		arg.Limit,

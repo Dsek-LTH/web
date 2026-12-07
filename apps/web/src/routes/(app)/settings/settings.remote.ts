@@ -28,9 +28,8 @@ const settingsSchema = z.object(schemaFields).and(
   }),
 );
 
-// Now a thin proxy to Go's PUT /notification-settings (full-replace,
-// apps/api/internal/api/huma_notifications.go) instead of a
-// prisma.$transaction + prisma.member.update pair.
+// Saves through Go's PUT /notification-settings, which replaces all of
+// them.
 export const updateSettings = form(settingsSchema, async (data) => {
   const event = getRequestEvent();
   if (!event.locals.user) {

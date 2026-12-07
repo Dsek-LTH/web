@@ -22,8 +22,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/db"
 )
 
-// AuthentikProfile is the subset of Authentik's ID token claims this
-// backend reads, mirroring hooks.server.ts's Authentik `profile` mapping.
+// AuthentikProfile is the part of Authentik's ID token claims this API
+// reads.
 type AuthentikProfile struct {
 	Sub               string   `json:"sub"`
 	PreferredUsername string   `json:"preferred_username"`
@@ -50,9 +50,7 @@ func init() {
 }
 
 // OIDCClient owns the OAuth2/OIDC handshake with Authentik: login,
-// callback, logout. It replaces @auth/sveltekit's SvelteKitAuth setup in
-// hooks.server.ts - Go is now the OIDC
-// client and session authority, not SvelteKit.
+// callback, logout.
 type OIDCClient struct {
 	oauth2Config  oauth2.Config
 	verifier      *oidc.IDTokenVerifier
@@ -75,28 +73,19 @@ type recentRefresh struct {
 	at      time.Time
 }
 
-// MemberSeeder is the one piece of internal/notifications CallbackHandler
-// needs: giving a newly-created member its default subscription settings +
-// default tag subscriptions (Phase 9 - see resolveOrCreateMember and
-// notifications.Service.SeedDefaults). Declared here rather than OIDCClient
-// taking a *notifications.Service directly for the same import-cycle reason
-// as StabenInjector above: internal/notifications' own Service methods use
-// auth.FromContext/auth.ErrUnauthenticated like every other domain service,
-// so importing it back from here would cycle. cmd/api wires the concrete
-// value in.
+// MemberSeeder gives a new member its default notification settings and
+// tag subscriptions (notifications.Service.SeedDefaults). It's an
+// interface because internal/notifications imports this package, so this
+// one can't import it back; cmd/api passes the service in.
 type MemberSeeder interface {
 	SeedDefaults(ctx context.Context, memberID string) error
 }
 
-// NewOIDCClient discovers the issuer's endpoints/JWKS via OIDC discovery.
-// clientSecret is empty for the dev Authentik provider (registered as a
-// public PKCE client - see .env's AUTH_AUTHENTIK_CLIENT_SECRET comment),
-// which Authentik signs ID tokens for with RS256, verified via its JWKS the
-// normal way. A real deployment's provider is confidential (has a secret)
-// and Authentik signs those with HS256 instead - verified here via
-// hmacKeySet using that same secret as the HMAC key, since go-oidc's JWKS
-// verifier can't check a symmetric signature at all. Either way the token
-// is genuinely cryptographically verified - never skipped.
+// NewOIDCClient discovers the issuer's endpoints and keys. clientSecret is
+// empty for the dev provider, a public PKCE client whose ID tokens are
+// RS256, checked against the issuer's JWKS. A deployment's provider is a
+// confidential client whose tokens Authentik signs with HS256, checked by
+// hmacKeySet with the secret. Either way every ID token is verified.
 func NewOIDCClient(
 	ctx context.Context,
 	issuer, clientID, clientSecret, callbackURL, endSessionURL, frontendURL string,
@@ -128,9 +117,8 @@ func NewOIDCClient(
 			ClientSecret: clientSecret,
 			Endpoint:     provider.Endpoint(),
 			RedirectURL:  callbackURL,
-			// Matches hooks.server.ts's authorization.params.scope exactly,
-			// including Authentik's custom "splitname" scope (splits the
-			// profile name into given_name/family_name claims).
+			// "splitname" is Authentik's custom scope that splits the
+			// profile name into given_name/family_name claims.
 			Scopes: []string{"openid", "profile", "email", "offline_access", "splitname"},
 		},
 		verifier:      verifier,
@@ -261,13 +249,9 @@ func (c *OIDCClient) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // Refresh exchanges session's refresh token for a new access token,
-// returning an updated SessionData. Unlike hooks.server.ts's jwt callback
-// (which decodes the refreshed access token's JWT payload unverified to
-// read updated groups), this verifies the refreshed ID token the same way
-// CallbackHandler verifies the initial one - a deliberate improvement, not
-// a fidelity requirement, since auth is exactly the place not to copy a
-// known-hacky shortcut. If Authentik doesn't return a new id_token on
-// refresh, the group list carries over unchanged.
+// returning an updated SessionData. The groups come from the refreshed ID
+// token, verified like CallbackHandler verifies the first one; if Authentik
+// returns no new ID token, the groups stay as they were.
 //
 // Concurrent calls sharing the same refresh token (e.g. several requests
 // from the same browser arriving right as the session expires) are
@@ -277,8 +261,7 @@ func (c *OIDCClient) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 // consume the same (single-use) token, and the loser's request would see
 // a hard refresh failure and get treated as logged out - a spurious,
 // user-visible logout under nothing worse than two concurrent tabs/
-// requests. The old TS code (lib/utils/auth.ts's fetchNewToken) avoided
-// this the same way, with a hand-rolled map instead of singleflight.
+// requests.
 //
 // The exchange itself deliberately runs on a detached context (bounded by
 // refreshTimeout) rather than ctx: singleflight.Do runs the function once
@@ -374,16 +357,15 @@ func (c *OIDCClient) rememberRefresh(refreshToken string, session SessionData) {
 }
 
 // LogoutHandler clears the session cookie and redirects to Authentik's
-// end-session endpoint - matches lib/utils/auth.ts's signOut() exactly,
-// including not passing a post-logout redirect back to Authentik.
+// end-session endpoint, without a redirect back afterwards.
 func (c *OIDCClient) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	ClearSessionCookie(w)
 	http.Redirect(w, r, c.endSessionURL, http.StatusFound)
 }
 
-// resolveOrCreateMember mirrors src/lib/utils/member.ts's
-// getOrCreate-on-login flow in hooks.server.ts's databaseHandle - see
-// CreateMember's doc comment for what's deliberately not ported.
+// resolveOrCreateMember creates the member logging in if they don't exist
+// yet, from their Authentik profile, and gives them the default
+// notification settings.
 func resolveOrCreateMember(
 	ctx context.Context,
 	queries *db.Queries,
@@ -410,9 +392,8 @@ func resolveOrCreateMember(
 	if err != nil {
 		return err
 	}
-	// Best-effort, matching this project's other "seed defaults" call sites
-	// (e.g. booking's notifyNewBookingRequest) - a seeding failure shouldn't
-	// block the member from ever logging in.
+	// Best-effort: failing to set up notifications mustn't stop the
+	// member from logging in.
 	if err := seeder.SeedDefaults(ctx, uuid.UUID(created.ID.Bytes).String()); err != nil {
 		slog.Error("auth: seed default subscription settings for new member", "err", err)
 	}

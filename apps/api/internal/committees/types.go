@@ -2,10 +2,8 @@ package committees
 
 import "github.com/dsek-lth/web/apps/api/internal/apitypes"
 
-// Committee/Position/Mandate are aliased from internal/apitypes, same
-// reasoning as internal/articles' aliases - see that package's doc comment.
-// This package is the one that populates their full field set; articles
-// only ever populates a subset for its author-picker.
+// Committee/Position/Mandate are aliased from internal/apitypes (see its
+// doc comment for why). This package fills in all their fields.
 type (
 	Committee = apitypes.Committee
 	Position  = apitypes.Position
@@ -13,11 +11,9 @@ type (
 	Member    = apitypes.Member
 )
 
-// CommitteeMarkdown is a piece of named markdown content (see
-// internal/db/schema.sql's markdowns table doc comment). Markdown is
-// MarkdownEn if resolved-locale is "en" and set, MarkdownSv otherwise -
-// same resolution rule as Name/Description elsewhere in this package;
-// display code reads Markdown, edit forms read the Sv/En pair.
+// CommitteeMarkdown is a named markdown page (the markdowns table).
+// Markdown is the resolved language for display; edit forms read the
+// Sv/En pair.
 type CommitteeMarkdown struct {
 	Markdown   string  `json:"markdown"             doc:"markdownEn or markdownSv, resolved from Accept-Language."`
 	MarkdownSv string  `json:"markdownSv"`
@@ -45,10 +41,9 @@ type PositionDetail struct {
 	Mandates []Mandate `json:"mandates"       doc:"Mandates, each with its member. In a committee, that year's; from GET /positions/{id}, every one."`
 }
 
-// CommitteeInput is the full-replace body for PUT
-// /committees/{shortName} - the committee-details form specifically, one of
-// three independently-submitted forms on the old committee page (see
-// UpdateMarkdownInput/UpdateLinksInput for the other two).
+// CommitteeInput is PUT /committees/{shortName}'s body: the committee's
+// own details. Its about text and links are saved separately (see
+// UpdateMarkdownInput/UpdateLinksInput).
 type CommitteeInput struct {
 	NameSv            string  `json:"nameSv"`
 	NameEn            *string `json:"nameEn,omitempty"`
@@ -68,10 +63,8 @@ type CommitteeMarkdownInput struct {
 	MarkdownEn *string `json:"markdownEn,omitempty"`
 }
 
-// PositionInput is the full-replace body for PUT /positions/{id} -
-// deliberately combines the old TS app's two separate actions (field edits;
-// active/boardMember toggles) into one endpoint, since positions have few
-// fields.
+// PositionInput is PUT /positions/{id}'s body: every editable field,
+// including the active and board-member flags.
 type PositionInput struct {
 	NameSv            string  `json:"nameSv"`
 	NameEn            *string `json:"nameEn,omitempty"`
@@ -84,8 +77,7 @@ type PositionInput struct {
 	BoardMember       bool    `json:"boardMember"                 doc:"Whether the position is on the board."`
 }
 
-// MandatesInput supports multiple memberIds at once (one mandate row
-// created per member), matching the old TS addMandate action.
+// MandatesInput adds a mandate for each of several members at once.
 type MandatesInput struct {
 	MemberIDs []string `json:"memberIds" doc:"Member ids (UUIDs); one mandate is created per member."`
 	StartDate string   `json:"startDate" doc:"First day, YYYY-MM-DD."`
@@ -97,12 +89,8 @@ type MandateDatesInput struct {
 	EndDate   string `json:"endDate"   doc:"Last day, YYYY-MM-DD."`
 }
 
-// BoardPosition is one board-flagged, active position with its current
-// holder (Member nil means vacant) - backs GET /board, replacing the old
-// board/+page.server.ts's own Prisma query + merge loop. Sorted per
-// ordering.SortBoardPositions and redacted per Service.ListBoard's doc
-// comment before being returned - a row present here has already passed
-// both.
+// BoardPosition is an active board position with its current holder
+// (Member nil means vacant), for GET /board (see Service.ListBoard).
 type BoardPosition struct {
 	Position Position `json:"position"`
 	Member   *Member  `json:"member,omitempty" doc:"The current holder. Omitted when vacant."`

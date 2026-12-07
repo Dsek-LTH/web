@@ -236,7 +236,7 @@ func (s *Service) meetingList(ctx context.Context, meetings map[string]*meetingF
 			) {
 				continue
 			}
-			// On a tie the later file wins, as in the old app.
+			// On a tie the later file wins.
 			if best == nil || !files[i].LastModified.Before(best.LastModified) {
 				best = &files[i]
 			}

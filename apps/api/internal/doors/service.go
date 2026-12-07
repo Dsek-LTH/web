@@ -1,9 +1,7 @@
-// Package doors is the physical-access-control domain. Ported from src/routes/(app)/admin/doors
-// (management UI), src/routes/(app)/salto/[door] (the public endpoint the
-// university's Salto door-lock system itself polls - see its own README.md:
-// "this URL must not be changed"), and src/lib/utils/member.ts's
-// getCurrentDoorPoliciesForMember (a member's own profile-page "which doors
-// do I have access to" widget).
+// Package doors is door access: the rules managed at /admin/doors, the
+// list of who may open each door that the university's Salto door system
+// polls (GET /salto/{door}, whose URL and output must not change), and the
+// door access shown on a member's own profile.
 package doors
 
 import (
@@ -36,8 +34,7 @@ func invalidf(format string, args ...any) error {
 
 // ErrEmptyAccessList is returned when a door resolves to nobody. Salto
 // keeps using the last list it got as long as it isn't handed an empty
-// one, so GET /salto/{door} answers 503 instead (main #1589, which
-// replaced the old backup list of student ids).
+// one, so GET /salto/{door} answers 503 instead.
 var ErrEmptyAccessList = errors.New("doors: door access list is empty")
 
 type Service struct {
@@ -107,10 +104,8 @@ func (s *Service) ListAccessPolicies(
 	return out, nil
 }
 
-// CreateAccessPolicy ports edit/[slug]/+page.server.ts's createSchema
-// .refine() chain verbatim, including the "banning groups is not
-// implemented" restriction (TODO in the original) and the member-rule
-// require-end/require-reason rules.
+// CreateAccessPolicy adds a rule to a door. A rule for a member needs an
+// end and a reason, a ban needs a reason, and roles can't be banned.
 func (s *Service) CreateAccessPolicy(
 	ctx context.Context,
 	doorName string,
@@ -229,20 +224,17 @@ func (s *Service) DeleteAccessPolicy(ctx context.Context, door, id string) error
 	return nil
 }
 
-// ResolveAllowedStudentIDs is the actual security-relevant logic behind
-// GET /salto/{door} - a public, unauthenticated read (the university's
-// Salto system polls it directly, with no session of its own - see the
-// package doc comment), so this deliberately never calls auth.Require.
+// ResolveAllowedStudentIDs works out who may open a door, for
+// GET /salto/{door}. It has no auth check: Salto polls it without a
+// session.
 //
-// Ported from +server.ts's GET handler: split active (non-expired,
-// already-started) policies into per-student and per-role/position grants,
-// resolve the "*" wildcard (members active within the last ~10 class
-// years), resolve role-based grants to their current mandate holders (see
-// ListPositionIDsMatchingPrefixes's doc comment for the real-prefix-match
-// fix, user-confirmed 2026-09-03), subtract banned students,
-// and return ErrEmptyAccessList if nobody is left. Any error along the way
-// is returned too; the handler answers 503 for both, so Salto keeps the
-// list it had rather than locking everyone out.
+// It takes the door's policies in effect now: student ids are let in
+// directly; "*" lets in every member of the last ten class years; other
+// roles let in the current holders of the positions they're a prefix of
+// (see ListPositionIDsMatchingPrefixes). Banned students are then taken
+// out. If nobody is left it returns ErrEmptyAccessList; the handler
+// answers 503 for that and any other error, so Salto keeps the list it
+// had rather than locking everyone out.
 func (s *Service) ResolveAllowedStudentIDs(ctx context.Context, doorName string) ([]string, error) {
 	allowed, err := s.resolveAllowedStudentIDs(ctx, doorName)
 	if err != nil {
@@ -260,18 +252,11 @@ func (s *Service) resolveAllowedStudentIDs(ctx context.Context, doorName string)
 		return nil, fmt.Errorf("list active door access policies: %w", err)
 	}
 
-	// Mirrors parseDoorPolicies/parseDoorBanPolicies exactly: studentId and
-	// role are read independently per row, not as a mutually-exclusive
-	// switch - a row's studentId (if set) always feeds studentIDs and a
-	// row's role (if set) always feeds roles, regardless of the other field
-	// or of isBan. Only a banned row's own studentId is collected into
-	// bannedStudentIDs - a banned row's role is still used for position
-	// matching below (the old app's parseDoorBanPolicies comment: "for now
-	// we are only interested in the studentIds that are banned"), and a row
-	// with both fields set contributes to both lists. This is a faithful,
-	// mechanical port, not a redesign - real door_access_policies rows only
-	// ever have one of the two fields set (enforced by the admin create
-	// form), so this only matters for malformed/legacy data.
+	// A row's student id and role are each used if set, whatever the
+	// other field or is_ban says. Only a ban's student id is banned; a
+	// ban's role still lets people in, since role bans aren't supported
+	// (CreateAccessPolicy refuses them). Rows have only one of the two
+	// set, so this only matters for malformed old data.
 	var studentIDs, roles, bannedStudentIDs []string
 	for _, p := range policies {
 		if p.StudentID.Valid {
@@ -301,10 +286,8 @@ func (s *Service) resolveAllowedStudentIDs(ctx context.Context, doorName string)
 			continue
 		}
 		if role == "_" {
-			// "_" (every logged-in member) names no position; as an
-			// unescaped LIKE pattern it has always matched every
-			// position id, i.e. every current mandate holder. Keep that
-			// explicitly so escaping doesn't change the door's list.
+			// "_" (every signed-in member) names no position; it lets in
+			// every current mandate holder, so it matches every position.
 			rolePatterns = append(rolePatterns, "%")
 			continue
 		}
@@ -347,14 +330,9 @@ func (s *Service) resolveAllowedStudentIDs(ctx context.Context, doorName string)
 	return allowed, nil
 }
 
-// MemberAccess ports src/lib/utils/member.ts's
-// getCurrentDoorPoliciesForMember - the member profile page's self-view
-// "which doors do you have access to" widget. Self-scoped only, exactly
-// like the old app (members/[studentId]/+page.server.ts only ever called
-// it when member.id === user?.memberId): an anonymous caller or a caller
-// asking about someone else's studentId silently gets an empty list back,
-// never an error - matches the old ternary's `: []` branch exactly, not a
-// 403 (this is a display widget, not the access-granting mechanism itself).
+// MemberAccess lists the doors a member may open, for their own profile.
+// Anyone else asking (or an anonymous caller) gets an empty list, not an
+// error.
 func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberDoorAccess, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.StudentID == "" || identity.StudentID != studentID {
@@ -480,14 +458,13 @@ func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberD
 // auth.DerivedRoles): everyone, signed-in, this year's nollor, the board.
 var virtualRoles = map[string]bool{"*": true, "_": true, "nolla": true, "dsek.styr": true}
 
-// programmeIDs mirrors src/lib/utils/programmes.ts's ids - a role starting
-// with one is a programme(+year) role like "D24", also not a position.
+// programmeIDs are the study programmes. A role starting with one is a
+// programme(+year) role like "D24", also not a position.
 var programmeIDs = []string{"D", "C", "VR/AR", "E", "BME", "Dokt", "?"}
 
 // isVirtualRole reports whether role is one that RoleSelector offers but
 // no position backs, so the "does this role exist" check must not look it
-// up among positions - upstream's #1291 fix to the same check in the old
-// create form.
+// up among positions.
 func isVirtualRole(role string) bool {
 	if virtualRoles[role] {
 		return true

@@ -1,28 +1,17 @@
--- Schema for the subset of the site's Postgres database that the Go backend
--- currently owns: articles and events, and everything they depend on
--- (authors, members, committees, positions, mandates, tags, phadder
--- groups); plus the directory-foundation domain (members/committees/
--- positions/mandates in full, email_aliases, markdowns, api_access_policies);
--- plus Phase 3's simple standalone CRUD domains (songs, alerts, documents/
--- governing documents - markdowns already covered above, reused for the
--- generic /info pages too).
+-- The tables the API uses, written by hand: the readable overview of the
+-- database, and what sqlc generates its code from. The migrations
+-- (internal/db/migrations) build the real database; a schema change is a
+-- migration plus the same change here, and check-schema.sh fails if the
+-- two disagree about tables, columns, types or nullability.
 --
--- songs/documents/alerts/_alerts_closed_by all pre-date this Go port (they
--- were created by Prisma's own migration history, already applied to the
--- live DB and already carried forward into internal/db/migrations as part
--- of that baseline copy). No new migration was needed to add them here; they're just newly
--- described in this file so sqlc can generate code against them.
+-- The database was first built by the old Prisma-based app. That is why
+-- some columns are camelCase and the many-to-many tables are Prisma's
+-- implicit ones, with "A" and "B" columns (A is the model whose name sorts
+-- first). Tables of removed features (webshop, expenses) are still in the
+-- database but aren't described here.
 --
--- This mirrors tables that already exist in the shared database (previously
--- managed by ../../src/database/schema.zmodel / Prisma migrations) — column
--- order, names, and constraints were checked against a live dev DB
--- (`\d <table>` in psql), not just transcribed from schema.prisma. It is not
--- run as a migration against that database; it exists so sqlc can
--- type-check queries against it.
---
--- Column order matters here: it must match the live table for `SELECT *`/
--- `RETURNING *` to scan into the right struct fields. Prefer writing
--- explicit column lists in queries/*.sql over `*` so this stops mattering.
+-- Columns are listed in the real tables' order. Queries name their
+-- columns instead of using `*`, so the order doesn't affect them.
 
 CREATE TABLE committees (
     id                    UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -62,9 +51,8 @@ CREATE TABLE email_aliases (
     email        VARCHAR(255) NOT NULL
 );
 
--- Go-owned from creation (migration 20261103200002_add_nollning_seasons) -
--- one row per nollning year, replacing the old AdminSetting-backed time
--- window plus every hardcoded per-year date scattered across the TS app.
+-- One row per nollning: its dates and organizing committee (see
+-- internal/nollning).
 CREATE TABLE nollning_seasons (
     id                      UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     year                    INTEGER NOT NULL UNIQUE,
@@ -82,10 +70,7 @@ CREATE TABLE phadder_groups (
     description  TEXT,
     image_url    TEXT,
     "createdAt"  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    -- Replaces a bare `year int` (see migration
-    -- 20261103200004_phadder_groups_season_id) - column sits last because
-    -- Postgres always appends ADD COLUMN at the end and DROP COLUMN doesn't
-    -- renumber the rest; this must match the live table's actual order.
+    -- Last because a migration added it.
     season_id    UUID NOT NULL REFERENCES nollning_seasons (id)
 );
 
@@ -195,11 +180,9 @@ CREATE TABLE articles (
     -- Set while/once the article has been posted to Discord, so it's only
     -- ever posted once.
     discord_announced_at     TIMESTAMPTZ,
-    -- Added by migration 20261103200003_add_nollning_season_id_to_content.
     nollning_season_id       UUID REFERENCES nollning_seasons (id),
-    -- Go-owned (migration 20261103200005_add_article_announced_at): when
-    -- the article's go-live announcement was handled, sent or skipped -
-    -- see articles.Service.AnnounceDue.
+    -- When the article's go-live announcement was handled, sent or
+    -- skipped (see articles.Service.AnnounceDue).
     announced_at             TIMESTAMPTZ
 );
 CREATE INDEX articles_published_datetime_index ON articles (published_datetime);
@@ -224,9 +207,9 @@ CREATE TABLE article_requests (
     notification_body_en      VARCHAR(255)
 );
 
--- Operator-managed grants read by internal/auth to resolve an Identity's
--- Policies: a row grants api_name to either a role (matched against
--- getDerivedRoles' output) or a specific student_id, never both.
+-- Grants of a policy (api_name) to a role (see auth.DerivedRoles) or to
+-- one student_id, never both. internal/auth reads them to resolve an
+-- Identity's policies.
 CREATE TABLE api_access_policies (
     id         UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     api_name   VARCHAR(255) NOT NULL,
@@ -237,10 +220,9 @@ CREATE TABLE api_access_policies (
         CHECK ((role IS NOT NULL) <> (student_id IS NOT NULL))
 );
 
--- Generic named markdown content, keyed by an arbitrary string convention
--- rather than a foreign key - e.g. a committee's about-text is stored at
--- key `<shortName>`, its sidebar links at `<shortName>_links`. Not
--- committee-specific; other future features read this table too.
+-- Named markdown content, keyed by a naming convention rather than a
+-- foreign key: e.g. a committee's about text is `<shortName>` and its
+-- links `<shortName>_links`; the café's opening hours are "cafe:open*".
 CREATE TABLE markdowns (
     name         VARCHAR(255) NOT NULL PRIMARY KEY,
     markdown_sv  TEXT NOT NULL,
@@ -281,8 +263,7 @@ CREATE TABLE info_sections (
 );
 CREATE INDEX info_sections_page_id_position_idx ON info_sections (page_id, position);
 
--- Implicit Prisma many-to-many join tables (named "_article_tags" /
--- "_article_likes" in the live DB); kept as-is rather than renamed.
+-- Prisma's implicit many-to-many tables.
 CREATE TABLE _article_tags (
     "A" UUID NOT NULL REFERENCES articles (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES tags (id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -299,10 +280,9 @@ CREATE INDEX _article_likes_b_index ON _article_likes ("B");
 
 CREATE TYPE "recurringType" AS ENUM ('DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY');
 
--- One row per recurring series; individual occurrences are pre-materialized
--- as ordinary rows in `events` (see recurring_parent_id below) at creation
--- time, not expanded at read time.
--- Called "RecurringEvent" until upstream renamed it.
+-- One row per recurring series. Its occurrences are created as ordinary
+-- rows in `events` (see recurring_parent_id below) when the series is,
+-- not expanded at read time.
 CREATE TABLE recurring_event (
     id               UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     separation_count INTEGER NOT NULL,
@@ -334,10 +314,8 @@ CREATE TABLE events (
     is_detatched          BOOLEAN NOT NULL DEFAULT false,
     recurring_parent_id   UUID REFERENCES recurring_event (id),
     is_cancelled          BOOLEAN DEFAULT false,
-    -- Ticket relation deliberately not modeled: the webshop (shop/tickets/
-    -- orders/payments) is out of scope.
+    -- The removed webshop's ticket relation isn't described.
     committee_id          UUID REFERENCES committees (id),
-    -- Added by migration 20261103200003_add_nollning_season_id_to_content.
     nollning_season_id    UUID REFERENCES nollning_seasons (id)
 );
 CREATE INDEX events_start_datetime_index ON events (start_datetime);
@@ -350,10 +328,8 @@ CREATE TABLE event_comments (
     published  TIMESTAMPTZ NOT NULL
 );
 
--- Implicit Prisma many-to-many join tables (named "_event_tags" /
--- "_event_going" / "_event_interested" in the live DB), same pattern as
--- _article_tags/_article_likes above - reuses the same `tags` table
--- articles already uses (one physical table, two relations).
+-- Prisma's implicit many-to-many tables. Events share `tags` with
+-- articles.
 CREATE TABLE _event_tags (
     "A" UUID NOT NULL REFERENCES events (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES tags (id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -388,10 +364,8 @@ CREATE TABLE songs (
     video      TEXT
 );
 
--- The printed songbook's page/number for a song (upstream's
--- 20260917122428_add_songbook_entries, carried into internal/db/migrations
--- during the Phase 12 upstream sync). At most one entry per song and per
--- (page, number_on_page).
+-- The printed songbook's page and number for a song. At most one entry
+-- per song and per (page, number_on_page).
 CREATE TABLE song_book_entries (
     song_id        UUID NOT NULL UNIQUE REFERENCES songs (id),
     page           INTEGER NOT NULL,
@@ -410,8 +384,7 @@ CREATE TABLE alerts (
     removed_at TIMESTAMPTZ
 );
 
--- Implicit Prisma many-to-many join table (named "_alerts_closed_by" in the
--- live DB) - which members have individually dismissed which alert.
+-- Which members have dismissed which alert (a Prisma implicit table).
 CREATE TABLE _alerts_closed_by (
     "A" UUID NOT NULL REFERENCES alerts (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES members (id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -424,11 +397,10 @@ CREATE TYPE document_type AS ENUM (
     'FRAMEWORK_BUDGET', 'STRATEGIC_GOALS'
 );
 
--- "documents" here is the governing-documents (styrdokument) feature at
--- /documents/governing - url is a plain string the author pastes in, no
--- real file storage involved, unlike the MinIO-backed /documents,
--- /documents/requirements, /documents/upload browsing (internal/documents,
--- no table at all) - the two are unrelated despite the shared URL prefix.
+-- "documents" is the governing documents (styrdokument) at
+-- /documents/governing: url is a link the author pastes in. It's unrelated
+-- to the meeting documents under /documents, which live in MinIO and have
+-- no table (internal/documents).
 CREATE TABLE documents (
     id         UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     title      VARCHAR(255) NOT NULL,
@@ -445,10 +417,7 @@ CREATE TABLE bookable_categories (
     name_en VARCHAR(255)
 );
 
--- "isDisabled" is genuinely camelCase in the live table (renamed name ->
--- name_sv by a later migration, but isDisabled predates that pass and was
--- never touched) - same "don't trust schema.prisma/zmodel naming, trust
--- psql \d" situation as phadder_groups."createdAt" noted above.
+-- "isDisabled" really is camelCase in the table.
 CREATE TABLE bookables (
     id          UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     name_sv     VARCHAR(255) NOT NULL,
@@ -472,9 +441,7 @@ CREATE TABLE booking_requests (
     status    "BookingRequestStatus" NOT NULL DEFAULT 'PENDING'
 );
 
--- Implicit Prisma many-to-many join table - which bookables ("A") a booking
--- request ("B") asked for. Alphabetical-by-model-name column assignment,
--- same convention as _article_tags/_event_tags.
+-- Which bookables ("A") a booking request ("B") asked for.
 CREATE TABLE _booking_requests_bookables (
     "A" UUID NOT NULL REFERENCES bookables (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES booking_requests (id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -492,9 +459,7 @@ CREATE TABLE elections (
     expires_at   TIMESTAMPTZ NOT NULL
 );
 
--- Cafe. "workerId" is genuinely
--- camelCase in the live table (confirmed via psql \d, not schema.zmodel),
--- same situation as phadder_groups."createdAt"/bookables."isDisabled".
+-- Cafe. "workerId" really is camelCase in the table.
 CREATE TYPE time_slots AS ENUM ('DAYMANAGER', 'SHIFT_1', 'SHIFT_2', 'SHIFT_3');
 
 CREATE TABLE cafe_shifts (
@@ -513,14 +478,8 @@ CREATE TABLE ciabatta_of_the_week (
     UNIQUE (year, week)
 );
 
--- Notifications. All five tables below pre-date this Go port (Prisma-created,
--- part of the original copied migration history) - schema.sql additions
--- only, no new migration, same as songs/alerts/booking/elections/cafe.
---
--- notifications.id is a genuine outlier: a plain autoincrement integer,
--- not gen_random_uuid() like every other table in this file - matched
--- exactly rather than "fixed", since this is a description of the live
--- table, not a fresh design.
+-- Notifications. notifications.id is an autoincrementing integer, unlike
+-- every other table's UUID.
 CREATE TABLE notifications (
     id              SERIAL PRIMARY KEY,
     title           VARCHAR(255) NOT NULL,
@@ -552,11 +511,9 @@ CREATE TABLE subscription_settings (
     UNIQUE (member_id, type)
 );
 
--- Generic operator key/value store - existed already for the old
--- AdminSetting-backed nollning-period window (superseded by
--- nollning_seasons in Phase 2) and the Discord webhook config Phase 9
--- reuses (keys "discord_webhook_se"/"webhook_tags_se"). Real CRUD over
--- this table is internal/adminsettings.
+-- Key/value settings, managed at /admin/settings (internal/adminsettings),
+-- e.g. the Discord webhook config ("discord_webhook_se",
+-- "webhook_tags_se").
 CREATE TABLE admin_settings (
     key        VARCHAR(255) PRIMARY KEY,
     value      VARCHAR(255),
@@ -564,10 +521,7 @@ CREATE TABLE admin_settings (
     updated_at TIMESTAMPTZ NOT NULL
 );
 
--- Implicit Prisma many-to-many join table (named "_member_tag_subscriptions"
--- in the live DB) - which tags ("B") a member ("A") wants NEW_ARTICLE
--- notifications for. Alphabetical-by-model-name column assignment
--- (Member < Tag), same convention as every other implicit join table here.
+-- Which tags ("B") a member ("A") wants NEW_ARTICLE notifications for.
 CREATE TABLE _member_tag_subscriptions (
     "A" UUID NOT NULL REFERENCES members (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES tags (id) ON UPDATE CASCADE ON DELETE CASCADE
@@ -575,9 +529,7 @@ CREATE TABLE _member_tag_subscriptions (
 CREATE UNIQUE INDEX _member_tag_subscriptions_ab_unique ON _member_tag_subscriptions ("A", "B");
 CREATE INDEX _member_tag_subscriptions_b_index ON _member_tag_subscriptions ("B");
 
--- Doors. "id" is a
--- nullable, unused-by-any-query legacy field (confirmed via psql \d, no
--- schema.zmodel drift here) - kept for fidelity, not referenced anywhere.
+-- Doors. "id" is an unused nullable column; doors are keyed by name.
 CREATE TABLE doors (
     name         VARCHAR(255) NOT NULL PRIMARY KEY,
     id           VARCHAR(255),
@@ -587,11 +539,8 @@ CREATE TABLE doors (
 ALTER TABLE bookables
     ADD CONSTRAINT bookables_door_name_foreign FOREIGN KEY (door) REFERENCES doors (name);
 
--- role/student_id: exactly one is set per row (member-scoped or
--- role/position-prefix-scoped policy), same convention as
--- api_access_policies.role/student_id - never enforced by a DB CHECK here
--- though, matching the live table (no such constraint exists there, unlike
--- api_access_policies' Go-added one).
+-- role/student_id: exactly one is set per row, like
+-- api_access_policies, though here no CHECK constraint enforces it.
 CREATE TABLE door_access_policies (
     id             UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     door_name      VARCHAR(255) NOT NULL REFERENCES doors (name),
@@ -603,13 +552,12 @@ CREATE TABLE door_access_policies (
     information    VARCHAR(255),
     -- Set for the policies a booking's acceptance granted (see
     -- internal/booking's door access), so they can be replaced/removed with
-    -- the booking. Added by upstream's 20260911101936_add_booking_door_access.
+    -- the booking.
     booking_request_id UUID REFERENCES booking_requests (id) ON DELETE CASCADE
 );
 
 -- Which doors ("B", by name) and which members ("B") a booking request
--- ("A") asked door access for - upstream's
--- 20260911101936_add_booking_door_access, implicit Prisma join tables.
+-- ("A") asked door access for.
 CREATE TABLE _booking_requests_access_doors (
     "A" UUID NOT NULL REFERENCES booking_requests (id) ON UPDATE CASCADE ON DELETE CASCADE,
     "B" VARCHAR(255) NOT NULL REFERENCES doors (name) ON UPDATE CASCADE ON DELETE CASCADE,
@@ -622,12 +570,9 @@ CREATE TABLE _booking_requests_access_members (
     PRIMARY KEY ("A", "B")
 );
 
--- Free-ticket releases for events and their request queues (upstream
--- #1325's ticket_release/ticket_queue_entry, created by upstream's
--- 20260921172447/20260921180031/20260921212144 migrations; owned by
--- internal/tickets since the Phase 12 upstream sync). member_id and
--- created_by hold student ids, not member uuids - what the original
--- ticket-service got from Authentik's preferred_username.
+-- Free-ticket releases for events and their request queues
+-- (internal/tickets). member_id and created_by hold student ids, not
+-- member UUIDs.
 CREATE TABLE ticket_release (
     id                   UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     title                TEXT NOT NULL,
@@ -694,7 +639,7 @@ CREATE TABLE albums (
     slug        TEXT NOT NULL
 );
 
--- Prisma's implicit many-to-many tables: "A" is the album, "B" the member.
+-- "A" is the album, "B" the member.
 CREATE TABLE "_album_photographer" (
     "A" UUID NOT NULL REFERENCES albums (id) ON DELETE CASCADE,
     "B" UUID NOT NULL REFERENCES members (id) ON DELETE CASCADE,

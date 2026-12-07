@@ -1,9 +1,6 @@
 -- name: ListOpenElections :many
--- Only elections that haven't closed yet, soonest-closing first - matches
--- the old /elections page's prisma.election.findMany({where: {expiresAt:
--- {gt: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
--- slice of committees columns the election card actually renders (icon +
--- name), same fields the old page's committee `select` projected.
+-- Elections that haven't closed yet, soonest-closing first, with the
+-- committee's name and icon for the election card.
 SELECT
     e.id, e.committee_id, e.markdown_sv, e.markdown_en, e.link, e.created_at, e.expires_at,
     c.name_sv AS committee_name_sv,
@@ -17,9 +14,7 @@ WHERE e.expires_at > now()
 ORDER BY e.expires_at ASC;
 
 -- name: GetElectionByID :one
--- Unconstrained by expiry (unlike ListOpenElections) - the edit page looks
--- up an election by id regardless of whether it has already expired,
--- matching prisma.election.findFirst({where: {id}}).
+-- An election by id, closed or not (for the edit page).
 SELECT
     e.id, e.committee_id, e.markdown_sv, e.markdown_en, e.link, e.created_at, e.expires_at,
     c.name_sv AS committee_name_sv,
@@ -47,6 +42,5 @@ WHERE id = sqlc.arg(id)
 RETURNING id, committee_id, markdown_sv, markdown_en, link, created_at, expires_at;
 
 -- name: DeleteElection :execrows
--- Hard delete - the elections table has no removed_at/deleted_at column at
--- all, unlike Song/Article/GoverningDocument.
+-- Deletes for good: elections have no removed_at column.
 DELETE FROM elections WHERE id = sqlc.arg(id);

@@ -14,8 +14,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// Door access for bookings (upstream #1184, "bookings: grant access"): a
-// request names doors and members; accepting it grants each member
+// Door access for bookings: a request names doors and members; accepting
+// it grants each member
 // access to each door for the booking's window widened by
 // doorAccessBuffer on both sides, recorded as door_access_policies rows
 // tagged with the request's id. Rejecting (or re-accepting) clears those
@@ -24,8 +24,7 @@ const doorAccessBuffer = time.Hour
 
 // ListDoors lists the doors a booking can ask access for - every door, by
 // name and display name only. Anyone who may create a booking request may
-// list them (upstream read them past the door:read policy for the same
-// reason); the door access policies themselves stay behind door:read.
+// list them; the door access policies themselves stay behind door:read.
 func (s *Service) ListDoors(ctx context.Context) ([]BookingDoor, error) {
 	if err := auth.Require(ctx, apinames.BookingRequestCreate); err != nil {
 		return nil, err
@@ -123,8 +122,7 @@ func grantDoorAccess(ctx context.Context, q *db.Queries, id pgtype.UUID) error {
 
 // attachAccess fills in each request's AccessDoors/AccessMembers, but only
 // for its booker and booking_request:update holders (who review and edit
-// them); everyone else gets empty lists, like the old app, whose plain
-// booking list didn't include them.
+// them); everyone else gets empty lists.
 func (s *Service) attachAccess(ctx context.Context, requests []*BookingRequest) error {
 	identity, _ := auth.FromContext(ctx)
 	isAdmin := identity != nil && identity.Has(apinames.BookingRequestUpdate)

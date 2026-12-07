@@ -115,8 +115,7 @@ type CreateReleaseParams struct {
 	CreatedBy          string             `json:"created_by"`
 }
 
-// Free-ticket releases (upstream #1325's ticket-service, folded into this
-// backend during the Phase 12 upstream sync - see internal/tickets).
+// Free-ticket releases (see internal/tickets).
 func (q *Queries) CreateRelease(ctx context.Context, arg CreateReleaseParams) (TicketRelease, error) {
 	row := q.db.QueryRow(ctx, createRelease,
 		arg.EventID,
@@ -741,8 +740,8 @@ type ListTicketRosterRow struct {
 }
 
 // Everyone with a confirmed ticket for one release, in the order they
-// asked for it (the old roster's order), with the member behind each
-// (member_id holds a student id).
+// asked for it, with the member behind each (member_id holds a student
+// id).
 func (q *Queries) ListTicketRoster(ctx context.Context, releaseID pgtype.UUID) ([]ListTicketRosterRow, error) {
 	rows, err := q.db.Query(ctx, listTicketRoster, releaseID)
 	if err != nil {

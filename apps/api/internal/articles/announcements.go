@@ -16,7 +16,7 @@ import (
 // post) is sent once, when it goes live, tracked by articles.announced_at.
 // A save that publishes right away announces immediately; a future-dated
 // article is announced by AnnounceDue, which RunAnnouncementLoop calls
-// every minute. This replaces the external scheduler-service.
+// every minute.
 
 // announceRetryWindow is how long after going live a failed announcement
 // keeps being retried. Past it the article is marked as handled, so a
@@ -29,8 +29,7 @@ type previousState struct {
 	publishedAt *time.Time
 }
 
-// syncNotifications announces a saved article if the save makes it live,
-// with the rules upstream's #1401 settled on:
+// syncNotifications announces a saved article if the save makes it live:
 //   - an article that was already live never announces again, whatever the
 //     edit (including moving it to a future time);
 //   - with notifications wanted, a publish now announces right away -

@@ -28,9 +28,7 @@ type Bookable struct {
 	IsDisabled bool    `json:"isDisabled"           doc:"Disabled bookables can't be booked."`
 	Door       *string `json:"door,omitempty"       doc:"The door to the bookable, so a booking can grant access to it."`
 	CategoryID *string `json:"categoryId,omitempty"`
-	// Category is only populated by List/Get (a joined read), nil on
-	// Create/Update's own RETURNING - same "nested object only where a real
-	// consumer needs it" pattern as apitypes.Position.Committee.
+	// Category is only set by List and Get, not on Create/Update's response.
 	Category *BookableCategory `json:"category,omitempty" doc:"Only on GET."`
 }
 
@@ -42,7 +40,7 @@ type BookableInput struct {
 	CategoryID *string `json:"categoryId,omitempty"`
 }
 
-// BookingRequestStatus mirrors the old Prisma enum's three values exactly.
+// BookingRequestStatus is where a booking request is in review.
 type BookingRequestStatus string
 
 const (
@@ -55,10 +53,8 @@ func (BookingRequestStatus) Schema(r huma.Registry) *huma.Schema {
 	return apitypes.EnumSchema(r, "BookingRequestStatus", "PENDING", "ACCEPTED", "DENIED")
 }
 
-// BookingRequest's start/end/event/booker are nullable in the underlying
-// table (a historical looseness) even though every
-// real code path always sets them; kept as pointers to reflect that
-// honestly rather than assume NOT NULL.
+// BookingRequest's start/end/event/booker are nullable in the table,
+// though every write sets them, so they're pointers here.
 type BookingRequest struct {
 	ID        string               `json:"id"`
 	Event     *string              `json:"event,omitempty"   doc:"What the booking is for."`
@@ -69,7 +65,7 @@ type BookingRequest struct {
 	Booker    *apitypes.Member     `json:"booker,omitempty"  doc:"Who asked for the booking."`
 	Bookables []Bookable           `json:"bookables"`
 	// AccessDoors/AccessMembers are the doors the booker asked to have
-	// opened for the booking and who should get in (upstream #1184).
+	// opened for the booking and who should get in.
 	// Accepting the request grants exactly that door access, for the
 	// booking's time plus a buffer (see Service.SetStatus). Only the booker
 	// and booking_request:update holders see them (see attachAccess).

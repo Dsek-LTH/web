@@ -1,6 +1,5 @@
-// Package booking is the booking domain (bookables + booking requests).
-// Ported from
-// src/routes/(app)/booking/*.
+// Package booking is bookables (rooms and things members can book) and
+// booking requests for them, which an admin accepts or rejects.
 package booking
 
 import (
@@ -30,10 +29,8 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// upcomingWindow mirrors the old app's hardcoded "start >= now minus a
-// week" filter for both the plain list page and the admin pages - there
-// was never a caller-supplied date range in the old app, so none is
-// exposed here either.
+// upcomingWindow is how far back the booking lists reach: bookings that
+// started up to a week ago are still listed.
 const upcomingWindow = -7 * 24 * time.Hour
 
 type Service struct {
@@ -323,8 +320,8 @@ func (s *Service) List(ctx context.Context) ([]BookingRequest, error) {
 }
 
 // ReviewQueue lists the pending requests that haven't ended yet, each with
-// the accepted/pending requests it overlaps on a shared bookable - the
-// admin review page (upstream #1184's getBookingReviewQueue).
+// the accepted/pending requests it overlaps on a shared bookable, for the
+// admin review page.
 func (s *Service) ReviewQueue(ctx context.Context) ([]BookingReviewItem, error) {
 	if err := auth.Require(ctx, apinames.BookingRequestUpdate); err != nil {
 		return nil, err
@@ -388,17 +385,10 @@ func (s *Service) Get(ctx context.Context, id string) (*BookingRequest, error) {
 	return s.getFull(ctx, uid)
 }
 
-// Create requires BookingRequestCreate (matches the old zmodel's
-// @@allow("create", has(auth().policies, "booking_request:create")) - the
-// old create page itself had no separate authorize() call). The acting
-// identity becomes the booker; a member without policies simply can't
-// reach this far (auth.Require already failed).
+// Create requires BookingRequestCreate; the caller becomes the booker.
 //
-// Returns the created request plus any non-DENIED requests that overlap it
-// in time for at least one shared bookable - a non-blocking warning: the
-// old app never
-// checked for this at all, so Go surfaces it as information rather than
-// rejecting the request outright.
+// It returns the created request plus any requests that aren't denied and
+// overlap it on a shared bookable, as a warning: overlaps are allowed.
 func (s *Service) Create(
 	ctx context.Context,
 	in BookingRequestInput,
@@ -470,15 +460,10 @@ func (s *Service) Create(
 	return result, conflicts, nil
 }
 
-// Update is a full-replace, same full-replace (PUT) convention as
-// articles/events/songs. Authorization extends the zmodel's delete bypass
-// (has(BookingRequestUpdate) || auth().memberId == bookerId) to update too
-// - the old zmodel only allowed the former for update, meaning in practice
-// only an admin-equivalent caller could ever edit a booking, including
-// their own; this closes that gap deliberately rather than replicate a booker being unable to edit their own
-// pending request the way they can already delete it. A self-edit resets
-// status to PENDING (forcing re-review); an admin edit (someone holding
-// BookingRequestUpdate) preserves whatever status was submitted.
+// Update replaces a booking request. The booker or a
+// BookingRequestUpdate holder may edit it. The booker's edit resets the
+// status to PENDING, so it is reviewed again; an admin's keeps the status
+// they submitted.
 func (s *Service) Update(
 	ctx context.Context,
 	id string,
@@ -570,11 +555,8 @@ func (s *Service) Update(
 	return result, conflicts, nil
 }
 
-// Delete mirrors the zmodel exactly:
-// @@allow("delete", has(...,"booking_request:delete")) ||
-// auth().memberId == bookerId - a hard delete (there was never a
-// soft-delete column here), same as the old app's plain
-// prisma.bookingRequest.delete.
+// Delete removes a booking request for good. The booker or a
+// BookingRequestDelete holder may delete it.
 func (s *Service) Delete(ctx context.Context, id string) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
@@ -601,15 +583,12 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	})
 }
 
-// SetStatus is the accept/reject admin action - requires BookingRequestUpdate
-// (matches the old app's authorize(apiNames.BOOKINGS.UPDATE) gate on the
-// admin pages that call it; the plain booker never gets an accept/reject
-// button).
+// SetStatus accepts or rejects a request. Requires BookingRequestUpdate.
 //
 // access, when non-nil, replaces the request's door/member access lists
-// before accepting - the review page lets the admin adjust them (upstream
-// #1184). Accepting grants that door access; rejecting removes any an
-// earlier acceptance granted.
+// before accepting, since the review page lets the admin adjust them.
+// Accepting grants that door access; rejecting removes any an earlier
+// acceptance granted.
 func (s *Service) SetStatus(
 	ctx context.Context,
 	id string,
@@ -713,9 +692,8 @@ func validateBookingRequestInput(in BookingRequestInput) error {
 	return nil
 }
 
-// notifyNewBookingRequest mirrors sendNotificationToKM: best-effort, logged
-// on failure, never blocks the caller - the old app caught and logged this
-// exact call without failing the create action.
+// notifyNewBookingRequest tells the booking admins (KM) about a new
+// request. Best-effort: a failure is logged and doesn't fail the create.
 func (s *Service) notifyNewBookingRequest(
 	ctx context.Context,
 	br *BookingRequest,
@@ -896,9 +874,8 @@ func (s *Service) bookablesForRequests(
 	return out, nil
 }
 
-// validateBookableDoor checks a bookable's door is a real door - it's a
-// foreign key to doors.name since upstream's booking door access
-// migration, no longer free text. An empty door means none.
+// validateBookableDoor checks a bookable's door is a real door (a foreign
+// key to doors.name). An empty door means none.
 func (s *Service) validateBookableDoor(ctx context.Context, in *BookableInput) error {
 	if in.Door == nil || *in.Door == "" {
 		in.Door = nil

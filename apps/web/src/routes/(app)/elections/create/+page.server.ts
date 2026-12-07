@@ -11,10 +11,7 @@ import { serverApi } from "$lib/server/apiClient";
 import { goError, requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-// election:create is enforced by the Go API itself - a real, necessary
-// explicit check Go adds that the old app's action never had (it relied
-// purely on ZenStack's model-level policy, with no fallback for a
-// Go-backed world).
+// Go requires election:create.
 export const load: PageServerLoad = async (event) => {
   requirePolicy(event.locals.user, apiNames.ELECTION.CREATE);
   const res = await serverApi(event).GET("/committees", {});

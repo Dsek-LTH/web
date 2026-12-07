@@ -25,8 +25,7 @@ type LinkDomain struct {
 	IsDefault bool   `json:"isDefault" doc:"Whether new links go on it by default."`
 }
 
-// CreateLinkInput mirrors admin/links' createLinksSchema exactly (url/slug/
-// tags, tags required non-empty).
+// CreateLinkInput is a new short link; it needs at least one tag.
 type CreateLinkInput struct {
 	URL  string   `json:"url"  doc:"Where the link redirects."`
 	Slug string   `json:"slug" doc:"The short code."`
@@ -46,7 +45,7 @@ type DeleteLinksInput struct {
 	ShortCodes []string `json:"shortCodes" minItems:"1"`
 }
 
-// ListParams mirrors admin/links' paramsSchema.
+// ListParams are the short-link list's paging, search and sorting.
 type ListParams struct {
 	Page    int
 	OrderBy string

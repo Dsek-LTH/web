@@ -10,9 +10,8 @@ LEFT JOIN committees c ON c.id = p.committee_id
 ORDER BY p.name_sv;
 
 -- name: GetPosition :one
--- Joins the committee (name/shortName), unlike UpdatePosition -
--- the position detail page links/displays the committee without a second
--- request.
+-- Joins the committee's name and short name, which the position page
+-- shows and links to.
 SELECT p.id, p.name_sv, p.name_en, p.committee_id, p.email, p.active, p.board_member,
        p.description_sv, p.description_en, p.start_month, p.end_month,
        p.long_description_sv, p.long_description_en,
@@ -24,10 +23,9 @@ WHERE p.id = $1;
 -- name: ListBoard :many
 -- Board positions (board_member=true, active=true) with their current
 -- holder, one row per position (LEFT JOIN LATERAL picks at most the most
--- recently-started active mandate; NULL member fields mean vacant) - backs
--- GET /board. Staben redaction (hiding organizing-committee positions from
--- viewers without MemberSeeStaben) happens in committees.Service.ListBoard,
--- not here - this query returns the unredacted set.
+-- recently-started active mandate; NULL member fields mean vacant), for
+-- GET /board. committees.Service.ListBoard hides staben's positions from
+-- those who may not see them.
 SELECT p.id, p.name_sv, p.name_en, p.committee_id, p.email, p.active, p.board_member,
        p.description_sv, p.description_en, p.start_month, p.end_month,
        mem.id AS member_id, mem.student_id, mem.first_name, mem.nickname,

@@ -32,8 +32,7 @@
   );
   const canWatchVideo = $derived(song.video && mayWatchVideos(data.user));
 
-  // Pure-proxy mutation - matches the same
-  // restore call the edit page's own restore button makes.
+  // Calls Go directly, like the edit page's restore button.
   async function restoreSong() {
     const res = await api.POST("/songs/{slug}/restore", {
       params: { path: { slug: song.slug } },

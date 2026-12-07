@@ -24,14 +24,9 @@
 
   let isEditing = $state(false);
 
-  // governing_document:write gates create/update/delete alike in Go (see
-  // apps/api/internal/governingdocs) - matching the old app's single
-  // GOVERNING_DOCUMENT.CREATE/UPDATE/DELETE policy string exactly. A plain
-  // policies.includes() read, same as Song/Alert's own list pages already
-  // do - not a reimplementation of authorization (that would be
-  // recomputing a per-resource "can this identity touch this thing"
-  // decision, which is Go's alone, not reading an already-resolved flat
-  // policy list for a visibility toggle).
+  // Go requires governing_document:write to create, edit or delete
+  // (CREATE, UPDATE and DELETE are the same string); this only decides
+  // which buttons to show.
   let canWrite = $derived(
     data.user?.policies?.includes(apiNames.GOVERNING_DOCUMENT.CREATE) ?? false,
   );
@@ -40,8 +35,7 @@
   let canDelete = $derived(canWrite);
   let canEdit = $derived(canUpdate || canDelete);
 
-  // Pure-proxy mutation - direct Go call, no
-  // SvelteKit action, matching RemoveArticleDialog.svelte's pattern.
+  // Calls Go directly, like RemoveArticleDialog.svelte.
   async function removeDocument(id: string) {
     const res = await api.DELETE("/governing-documents/{id}", {
       params: { path: { id } },

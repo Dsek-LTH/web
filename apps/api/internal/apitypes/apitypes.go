@@ -1,16 +1,8 @@
-// Package apitypes holds the small handful of DTOs that are byte-for-byte
-// identical across domain packages (internal/articles, internal/events, ...)
-// because they describe the same underlying table (members, tags) or the
-// same shape (a comment). Domain packages import these via a type alias
-// (e.g. `type Member = apitypes.Member`) rather than defining their own -
-// originally each package had its own copy, which is fine for Go itself
-// but breaks huma's OpenAPI schema registry: it names a component schema
-// after the bare Go type name (not the package-qualified one), so two
-// distinct `Member` structs in different packages panic at startup with
-// "duplicate name" the moment both get registered on the same huma.API.
-// Aliasing to one real underlying type gives every domain package's field
-// the exact same reflect.Type, so huma emits one shared schema instead of
-// colliding.
+// Package apitypes holds the DTOs several domains share because they
+// describe the same thing (a member, a tag, a comment). Domains alias them
+// (`type Member = apitypes.Member`) instead of defining their own: huma
+// names schemas after the bare Go type name, so two packages each
+// defining `Member` would panic at startup with a duplicate name.
 package apitypes
 
 import (
@@ -71,15 +63,9 @@ type Comment struct {
 	CanDelete bool `json:"canDelete" doc:"Whether the signed-in member may delete this comment."`
 }
 
-// Committee/Position/Mandate started as minimal structs local to
-// internal/articles (built only for the article author-picker: a handful
-// of fields, no CRUD). internal/committees needs much richer versions of
-// the same three (banner/images/descriptions on Committee; committee_id/
-// email/active/boardMember on Position; dates/member on Mandate) - moved
-// here, generalized additively (every new field is an omitempty pointer),
-// for the same duplicate-schema-name reason as Member/Tag/Comment above.
-// internal/articles keeps working unchanged, just getting back a shared
-// value with fewer fields populated.
+// Committee, Position and Mandate are shared by internal/committees, which
+// fills in most fields, and others such as the article author picker,
+// which set only a few. Every optional field is an omitempty pointer.
 type Committee struct {
 	ID        string  `json:"id"`
 	Name      string  `json:"name"                doc:"nameEn or nameSv, resolved from Accept-Language."`
@@ -135,12 +121,10 @@ type Position struct {
 	Committee *Committee `json:"committee,omitempty" doc:"Only set where the committee isn't otherwise known, e.g. a member's mandate history."`
 }
 
-// Mandate is a member's hold on a Position, for one of two contexts:
-// a member's own mandate history (Position set, Member nil - the member is
-// implied by whichever request returned this list) or a position's list of
-// current/past holders (Member set, Position nil - the position is implied
-// the same way). The article author-picker (internal/articles) only ever
-// sets Position, matching its original minimal shape.
+// Mandate is a member holding a Position for a period. A member's mandate
+// history sets Position and leaves Member nil; a position's list of
+// holders sets Member and leaves Position nil. The article author picker
+// sets only Position.
 type Mandate struct {
 	ID        string    `json:"id"`
 	StartDate *string   `json:"startDate,omitempty" doc:"First day, YYYY-MM-DD."`

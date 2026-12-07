@@ -3,8 +3,7 @@ import { mockDeep } from "vitest-mock-extended";
 import type { Cookies } from "@sveltejs/kit";
 import type { RequestEvent } from "./$types";
 
-// Ported from upstream's Prisma-backed test (#1342): the action now talks
-// to Go, so the API client is mocked instead of Prisma.
+// The onboarding action, with the Go API client mocked.
 
 const current = {
   id: "member-id",

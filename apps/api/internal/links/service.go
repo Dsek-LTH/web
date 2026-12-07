@@ -1,11 +1,6 @@
-// Package links is a thin wrapper around Shlink (the university's URL
-// shortener, at SHLINK_ENDPOINT) behind admin/links. Unlike every other domain
-// package in this backend, there is no local table at all: every read/
-// write proxies straight through to Shlink's own REST API v3, the same
-// external system the old app's @shlinkio/shlink-js-sdk dependency talked
-// to directly - matching the "mock/wrap an out-of-scope external
-// dependency, don't rebuild it" precedent already used for the Discord
-// webhook and Expo push (see internal/notifications).
+// Package links manages the short links in Shlink (the URL shortener at
+// SHLINK_ENDPOINT) for /admin/links. It has no table: every read and
+// write goes to Shlink's REST API v3.
 //
 // Read responses are decoded into this package's own types (ShortLink,
 // LinkDomain) rather than passed through, so the API documents them; only
@@ -81,8 +76,8 @@ func (s *Service) List(ctx context.Context, p ListParams) (*ShortLinkList, error
 	return out, nil
 }
 
-// ListTags proxies GET /tags?withStats=true (matching the JS SDK's
-// listTags), answering {"tags": {"data": ["name", ...]}}.
+// ListTags proxies GET /tags?withStats=true, which answers
+// {"tags": {"data": ["name", ...]}}.
 func (s *Service) ListTags(ctx context.Context) ([]string, error) {
 	if err := auth.Require(ctx, apinames.AdminShlinkRead); err != nil {
 		return nil, err
@@ -99,8 +94,7 @@ func (s *Service) ListTags(ctx context.Context) ([]string, error) {
 }
 
 // ListDomains proxies GET /domains ({"domains": {"data": [...]}}). The
-// admin links page pre-fills its create form with the default domain
-// (upstream #1291).
+// admin links page pre-fills its create form with the default domain.
 func (s *Service) ListDomains(ctx context.Context) ([]LinkDomain, error) {
 	if err := auth.Require(ctx, apinames.AdminShlinkRead); err != nil {
 		return nil, err
@@ -175,11 +169,8 @@ func (s *Service) Update(
 	return decodeShortURL(body)
 }
 
-// tagStats is the subset of Shlink's /tags/stats response this package
-// actually reads, to find tags left with zero short URLs after Delete -
-// the one read response this package does decode, since it only consumes
-// two fields it controls the meaning of either way (a stats endpoint isn't
-// going to stop returning a tag's own name and its short-URL count).
+// tagStats is the part of Shlink's /tags/stats response Delete reads, to
+// find tags left without short URLs.
 type tagStats struct {
 	Tags struct {
 		Data []struct {
@@ -189,9 +180,8 @@ type tagStats struct {
 	} `json:"tags"`
 }
 
-// Delete removes every given short code, then cleans up any tag left with
-// zero remaining short URLs - matching the old delete action's
-// Promise.all(deleteShortUrl) + deleteTags(emptyTags) exactly.
+// Delete removes every given short code, then any tag left without short
+// URLs.
 func (s *Service) Delete(ctx context.Context, shortCodes []string) error {
 	if err := auth.Require(ctx, apinames.AdminShlinkDelete); err != nil {
 		return err

@@ -31,7 +31,7 @@
   let query = $state("");
   // What was picked (null: closed), and in which list. A pick still in the
   // list stays; otherwise the first meeting is shown once the list changes.
-  // A different year or tab shows its newest meeting again (upstream #1488).
+  // A different year or tab shows its newest meeting again.
   let choice = $state<{
     name: string | null;
     listKey: string;

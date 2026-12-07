@@ -1,5 +1,4 @@
--- Full-table reads for the Meilisearch rebuild (internal/search). Each one
--- mirrors the Prisma findMany the old src/lib/search/sync.ts ran for that
+-- Full-table reads for the Meilisearch rebuild (internal/search), one per
 -- index.
 
 -- name: ListMembersForSearch :many

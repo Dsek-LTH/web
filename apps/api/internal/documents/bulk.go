@@ -16,12 +16,11 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/storage"
 )
 
-// Bulk folder upload of meeting documents (main #1542): a chosen folder is
-// one meeting, its files go straight into the meeting folder, and files in
-// a subfolder go into a subfolder of the same name and get that as their
-// group. This is main's planBulkUpload (documents/upload/bulkUpload.ts).
+// Bulk folder upload of meeting documents: a chosen folder is one meeting,
+// its files go straight into the meeting folder, and files in a subfolder
+// go into a subfolder of the same name and get that as their group.
 
-// MaxBulkFiles and MaxBulkBytes are main's limits on one bulk upload.
+// MaxBulkFiles and MaxBulkBytes limit one bulk upload.
 const (
 	MaxBulkFiles = 200
 	MaxBulkBytes = 250 * 1024 * 1024
@@ -344,8 +343,8 @@ func (s *Service) BulkUpload(
 			)
 		}
 		if !toOverwrite[t.relativePath] {
-			// Checked and then written, not atomically, like main: a file
-			// created in between is overwritten.
+			// Checked and then written, not atomically: a file created in
+			// between is overwritten.
 			exists, err := s.store.Exists(ctx, plan.bucket, t.key)
 			if err != nil {
 				slog.ErrorContext(ctx, "documents: bulk upload check", "key", t.key, "err", err)

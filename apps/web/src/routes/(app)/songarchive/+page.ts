@@ -20,9 +20,8 @@ export const load: PageLoad = async ({ fetch, url }) => {
         },
       },
     }),
-    // Go decides (from the acting identity)
-    // whether onlyDeleted/includeDeleted are actually honored - this just forwards the
-    // caller's request, same as the old app's canAccessDeletedSongs gate.
+    // Go only honors onlyDeleted/includeDeleted for those who may see
+    // deleted songs.
     api.GET("/songs/categories/grouped", {
       fetch,
       params: { query: { includeDeleted: showDeleted } },

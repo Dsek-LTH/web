@@ -17,8 +17,7 @@ import (
 const maxPDFSize = 50 << 20
 
 // popplerClient extracts text from PDFs through the poppler-server
-// container (../poppler-server, POPPLER_SERVER_URL), like the old
-// syncDocuments.ts.
+// service (apps/poppler-server, POPPLER_SERVER_URL).
 type popplerClient struct {
 	url  string
 	http *http.Client
@@ -82,15 +81,14 @@ func (p *popplerClient) toText(ctx context.Context, pdf []byte, fileName string)
 
 // githubPathPattern matches governing-document urls that are paths into
 // the Dsek-LTH GitHub organisation rather than full URLs (see
-// src/lib/utils/servePdf.ts).
+// apps/web/src/lib/utils/servePdf.ts).
 var (
 	githubPathPattern = regexp.MustCompile(`^(styrdokument|policys|reglemente|stadgar|riktlinjer)`)
 	safeGithubPath    = regexp.MustCompile(`^[\w/.-]+$`)
 )
 
 // fetchPDF downloads a governing document. GitHub serves its files as
-// application/octet-stream, everything else must say application/pdf -
-// the same checks the old servePdf/getFileContent pair made.
+// application/octet-stream, everything else must say application/pdf.
 func fetchPDF(ctx context.Context, client *http.Client, docURL string) ([]byte, error) {
 	wantType := "application/pdf"
 	if githubPathPattern.MatchString(docURL) {
@@ -132,8 +130,7 @@ var (
 	blankLines         = regexp.MustCompile(`\n{2,}`)
 )
 
-// filterContent strips the template header noise from extracted text - a
-// port of the old syncDocuments.ts filterContent, same steps and order.
+// filterContent strips the template header noise from extracted text.
 func filterContent(content string) string {
 	content = templateGlyphs.Replace(content)
 	content = templateDTLH.ReplaceAllString(content, "")

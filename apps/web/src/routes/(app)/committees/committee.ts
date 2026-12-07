@@ -6,18 +6,11 @@ import { superValidate } from "sveltekit-superforms/server";
 import { updateCommitteeBody, updateCommitteeSchema } from "./types";
 
 /**
- * Load all data that every committee load function needs. Kept generic
- * over a plain `fetch` (rather than switching to $lib/server/apiClient's
- * serverApi like committeeActions in ./committee.server.ts) because it's
- * called from both a universal `+layout.ts` (committees/+layout.ts) and
- * `.server.ts` files - a universal load can't import server-only code at
- * all, which is why committeeActions lives in a separate `.server.ts`
- * file rather than alongside this one (a single shared module would make
- * this file's own static `$lib/server/apiClient` import poison every
- * universal-load importer, even though only committeeActions used it).
- * This is fine: GET /committees/{shortName} is a public read, so it
- * doesn't need the
- * acting identity to be correct.
+ * Load all data that every committee load function needs. It takes a plain
+ * `fetch` because universal loads (committees/+layout.ts) call it too, and
+ * they can't import $lib/server; that's why committeeActions is in
+ * committee.server.ts instead. The committee is public, so the caller
+ * doesn't matter.
  * @param fetch The SvelteKit-provided fetch (forwards cookies to the Go API)
  * @param shortName The committee's short name
  * @param url The URL object

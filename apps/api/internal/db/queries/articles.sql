@@ -357,8 +357,7 @@ ORDER BY a.published_datetime
 LIMIT 100;
 
 -- name: GetLiveArticleIDBySlug :one
--- For new likes and comments: only on articles readers can see, as the old
--- app couldn't even read the others.
+-- For new likes and comments: only on articles readers can see.
 SELECT id FROM articles
 WHERE slug = $1
   AND published_datetime <= now()

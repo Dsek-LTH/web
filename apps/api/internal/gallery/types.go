@@ -1,5 +1,5 @@
-// Package gallery is the photo-album domain (upstream #1469's gallery): an
-// album is a row in albums with its photographers and editors, and its
+// Package gallery is the photo albums: an album is a row in albums with
+// its photographers and editors, and its
 // pictures are MinIO objects under public/<album id>/album/ in the albums
 // bucket, its cover under public/<album id>/cover/.
 package gallery

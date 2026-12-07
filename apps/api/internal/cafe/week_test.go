@@ -9,7 +9,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/auth"
 )
 
-// The case from issue #1154: Monday 20 April 2026, 00:25 in Sweden, which
+// Monday 20 April 2026, 00:25 in Sweden, which
 // is still Sunday (week 16) in UTC.
 func TestWeeksFollowSwedishTime(t *testing.T) {
 	mondayNight := time.Date(2026, 4, 20, 0, 25, 0, 0, stockholm)

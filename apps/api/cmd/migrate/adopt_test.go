@@ -28,8 +28,8 @@ func TestCheckPrismaHistory(t *testing.T) {
 		t.Errorf("rolled-back attempt: %v", err)
 	}
 
-	// Prisma migrations main gained after the squash, which Go migrations
-	// after the baseline redo: all, some or none of them may be there.
+	// Prisma migrations added after the squash, which Go migrations after
+	// the baseline redo: all, some or none of them may be there.
 	withPorted := complete()
 	for name := range portedPrismaMigrations {
 		withPorted = append(withPorted, done(name))

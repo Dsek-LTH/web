@@ -513,8 +513,7 @@ WHERE slug = $1
   AND (removed_at IS NULL OR removed_at > now())
 `
 
-// For new likes and comments: only on articles readers can see, as the old
-// app couldn't even read the others.
+// For new likes and comments: only on articles readers can see.
 func (q *Queries) GetLiveArticleIDBySlug(ctx context.Context, slug string) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, getLiveArticleIDBySlug, slug)
 	var id pgtype.UUID

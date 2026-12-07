@@ -15,8 +15,7 @@ import apiNames from "$lib/utils/apiNames";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-// election:update is enforced by the Go API itself - same "old app had no
-// explicit check" note as the create page's action.
+// Go requires election:update to save.
 export const load: PageServerLoad = async (event) => {
   const { params } = event;
   requirePolicy(event.locals.user, apiNames.ELECTION.UPDATE);

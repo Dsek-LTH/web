@@ -3,8 +3,7 @@ import { error } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
 // The nollning season's articles, newest first: the current season's, or
-// between seasons the latest revealed one's, like the old page that listed
-// every nollning article.
+// between seasons the latest revealed one's.
 export const load: PageLoad = async ({ fetch }) => {
   const current = await api.GET("/nollning/current", { fetch });
   if (current.error)

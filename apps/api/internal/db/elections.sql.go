@@ -50,8 +50,7 @@ const deleteElection = `-- name: DeleteElection :execrows
 DELETE FROM elections WHERE id = $1
 `
 
-// Hard delete - the elections table has no removed_at/deleted_at column at
-// all, unlike Song/Article/GoverningDocument.
+// Deletes for good: elections have no removed_at column.
 func (q *Queries) DeleteElection(ctx context.Context, id pgtype.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteElection, id)
 	if err != nil {
@@ -88,9 +87,7 @@ type GetElectionByIDRow struct {
 	CommitteeMonoImageUrl  pgtype.Text        `json:"committee_mono_image_url"`
 }
 
-// Unconstrained by expiry (unlike ListOpenElections) - the edit page looks
-// up an election by id regardless of whether it has already expired,
-// matching prisma.election.findFirst({where: {id}}).
+// An election by id, closed or not (for the edit page).
 func (q *Queries) GetElectionByID(ctx context.Context, id pgtype.UUID) (GetElectionByIDRow, error) {
 	row := q.db.QueryRow(ctx, getElectionByID, id)
 	var i GetElectionByIDRow
@@ -140,11 +137,8 @@ type ListOpenElectionsRow struct {
 	CommitteeMonoImageUrl  pgtype.Text        `json:"committee_mono_image_url"`
 }
 
-// Only elections that haven't closed yet, soonest-closing first - matches
-// the old /elections page's prisma.election.findMany({where: {expiresAt:
-// {gt: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
-// slice of committees columns the election card actually renders (icon +
-// name), same fields the old page's committee `select` projected.
+// Elections that haven't closed yet, soonest-closing first, with the
+// committee's name and icon for the election card.
 func (q *Queries) ListOpenElections(ctx context.Context) ([]ListOpenElectionsRow, error) {
 	rows, err := q.db.Query(ctx, listOpenElections)
 	if err != nil {

@@ -1,4 +1,4 @@
--- main's Prisma migration 20261124120000_add_info_pages: the section-based
+-- The old app's Prisma migration 20261124120000_add_info_pages: the section-based
 -- info pages (/info/{slug}), seeded from the two companies pages in
 -- "markdowns", with the old markdown grants carried over to info:page:*.
 -- A no-op on a database Prisma already ran it on (see

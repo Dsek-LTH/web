@@ -1,25 +1,20 @@
 // Command migrate applies apps/api/internal/db/migrations against POSTGRES_URL.
 //
-// This is a deliberately minimal wrapper around the golang-migrate library,
-// not the stock golang-migrate/migrate/v4/cmd/migrate binary: that binary's
-// database/source drivers are selected via build tags (-tags postgres,file),
-// and `go tool <name>` (this project's convention for invoking tool
-// dependencies, see go.mod's tool block) has no way to pass build tags to
-// the underlying build. Importing exactly the two drivers this project
-// needs, unconditionally, sidesteps that - and avoids go.sum picking up
-// every optional driver (mongodb, cassandra, spanner, ...) the stock binary
-// supports, which is what a plain `go get -tool .../cmd/migrate` does.
+// It wraps the golang-migrate library instead of using its stock command:
+// that command picks its database drivers with build tags, which `go tool`
+// can't pass, and depending on it would pull every optional driver
+// (mongodb, cassandra, ...) into go.sum. This one imports just the postgres
+// and file drivers.
 //
-// Usage (run from backend/, matching every other `go tool`/`go run` command
-// in this repo):
+// Usage, from apps/api:
 //
 //	go tool migrate up
 //	go tool migrate down [n]
 //	go tool migrate force <version>
 //	go tool migrate version
 //
-// `up` also adopts a database Prisma migrated before the switch to this
-// backend - see adoptPrismaDatabase.
+// `up` also adopts a database the old Prisma-based app migrated; see
+// adoptPrismaDatabase.
 package main
 
 import (
@@ -111,14 +106,10 @@ func main() {
 	}
 }
 
-// defaultSSLMode fills in sslmode=prefer when the DSN doesn't specify one.
-// pgx (used by the rest of this backend, via internal/db/pool.go) defaults
-// to "prefer" when sslmode is unset, so it connects fine to a plain local
-// Postgres with no SSL configured. lib/pq - what migrate's postgres driver
-// uses under the hood - defaults to "require" instead, which fails against
-// that same local server ("SSL is not enabled on the server"). Only
-// cmd/migrate's own DSN is adjusted here; internal/db.NormalizeDSN (shared
-// with the pgx pool) is left alone.
+// defaultSSLMode fills in sslmode=prefer when the DSN doesn't set one.
+// That is pgx's default, which the server uses; migrate's postgres driver
+// (lib/pq) defaults to "require" instead, which fails against a local
+// Postgres without SSL.
 func defaultSSLMode(dsn string) (string, error) {
 	u, err := url.Parse(dsn)
 	if err != nil {

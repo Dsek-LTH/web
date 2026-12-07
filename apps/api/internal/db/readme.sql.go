@@ -33,8 +33,8 @@ type GetReadmeIssueRow struct {
 	PublishedAt pgtype.Timestamptz `json:"published_at"`
 }
 
-// (year, number) isn't unique in the table; the old page took the first
-// match, so this does too, deterministically.
+// (year, number) isn't unique in the table, so this takes the first match,
+// in a fixed order.
 func (q *Queries) GetReadmeIssue(ctx context.Context, arg GetReadmeIssueParams) (GetReadmeIssueRow, error) {
 	row := q.db.QueryRow(ctx, getReadmeIssue, arg.Year, arg.Number)
 	var i GetReadmeIssueRow

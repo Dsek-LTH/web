@@ -1,8 +1,7 @@
 import { api } from "$lib/api/client";
 import type { PageLoad } from "./$types";
 
-// The latest published articles, same as the old getAllArticles() default
-// page.
+// The latest published articles.
 export const load: PageLoad = async ({ fetch }) => {
   const res = await api.GET("/articles", {
     fetch,

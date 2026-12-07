@@ -121,8 +121,8 @@ type ListCustomAuthorsForRolesRow struct {
 // custom_author_roles row naming one of them. The roles are built by
 // articles.Service.customAuthorRoles: the ids of the positions the caller
 // holds a mandate for today, each expanded to its dot-separated prefixes,
-// plus "*" and "_" (like the old TS getCustomAuthorOptions), together with
-// the identity's own derived roles. So a row for "dsek.infu" matches
+// plus "*" and "_", together with the identity's own roles. So a row for
+// "dsek.infu" matches
 // everyone in "dsek.infu.mdlm".
 func (q *Queries) ListCustomAuthorsForRoles(ctx context.Context, roles []string) ([]ListCustomAuthorsForRolesRow, error) {
 	rows, err := q.db.Query(ctx, listCustomAuthorsForRoles, roles)

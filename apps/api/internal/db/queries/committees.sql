@@ -1,6 +1,6 @@
 -- name: ListCommitteesWithCounts :many
--- Full fields + currently-active mandate/unique-member counts, for the
--- committee overview page (mirrors the old "about" page's query).
+-- Every committee with its current mandate and member counts, for the
+-- committee overview page.
 SELECT c.id, c.name_sv, c.name_en, c.short_name, c.description_sv, c.description_en,
        c.dark_image_url, c.light_image_url, c.mono_image_url, c.symbol_url,
        c.banner_url, c.is_banner_text_light, c.preview_url,
@@ -30,7 +30,7 @@ GROUP BY c.id;
 
 -- name: GetCommitteeForYear :one
 -- A committee with the mandates and unique members it had during a year
--- (mandates overlapping it), like the old committee page counted them.
+-- (mandates overlapping it).
 SELECT c.id, c.name_sv, c.name_en, c.short_name, c.description_sv, c.description_en,
        c.dark_image_url, c.light_image_url, c.mono_image_url, c.symbol_url,
        c.banner_url, c.is_banner_text_light, c.preview_url,

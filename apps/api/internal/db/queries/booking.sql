@@ -40,10 +40,8 @@ WHERE id = $1
 RETURNING id, name_sv, name_en, "isDisabled", door, category_id;
 
 -- name: ListUpcomingBookingRequests :many
--- Mirrors the old app's getUpcomingBookingRequests: every request starting
--- on or after `since` (callers pass now-1week, matching the old hardcoded
--- window), regardless of booker - visibility is gated at the service layer
--- (booking_request:read), not per-row ownership.
+-- Every request starting on or after `since`, whoever booked it; the
+-- service checks the caller may read them.
 SELECT br.id, br.booker_id, br.start, br."end", br.created, br.event, br.status,
        m.id AS booker_member_id, m.student_id AS booker_student_id,
        m.first_name AS booker_first_name, m.last_name AS booker_last_name,
@@ -68,11 +66,8 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING id, booker_id, start, "end", created, event, status;
 
 -- name: UpdateBookingRequest :one
--- Full-replace of the editable fields, same PUT-dressed-as-PATCH
--- convention as articles/events/songs. Status is passed through explicitly
--- rather than left untouched - the service decides whether to reset it to
--- PENDING (non-admin edit) or keep the caller-supplied value (admin edit),
--- mirroring the old app's isAdmin branch exactly.
+-- Replaces every editable field. The service decides the status: PENDING
+-- after the booker's edit, the submitted one after an admin's.
 UPDATE booking_requests
 SET start = $2, "end" = $3, event = $4, status = $5
 WHERE id = $1
@@ -107,10 +102,10 @@ SELECT unnest(sqlc.arg('bookable_ids')::uuid[]), sqlc.arg('booking_request_id')
 ON CONFLICT DO NOTHING;
 
 -- name: ListConflictingBookingRequests :many
--- Non-blocking overlap warning - the old app never checked this at all; Go surfaces it
--- as a warning on create/update rather than rejecting the request outright.
--- DENIED requests never conflict; exclude_id lets an edit ignore its own
--- pre-existing row (NULL/unset on create, where nothing to exclude yet).
+-- Requests overlapping the given time on one of the bookables, for the
+-- warning on create and update (overlaps are allowed). DENIED requests
+-- never conflict; exclude_id lets an edit skip its own request (NULL on
+-- create).
 SELECT DISTINCT br.id, br.booker_id, br.start, br."end", br.created, br.event, br.status,
        m.id AS booker_member_id, m.student_id AS booker_student_id,
        m.first_name AS booker_first_name, m.last_name AS booker_last_name,
@@ -126,9 +121,8 @@ WHERE link."A" = ANY(sqlc.arg('bookable_ids')::uuid[])
 ORDER BY br.start;
 
 -- name: GetCurrentKarhusmastare :one
--- The building-manager position holder, notified on every new booking
--- request - a hardcoded position slug in the old app too (dsek.km.mastare),
--- not configurable.
+-- The building manager (dsek.km.mastare), notified of every new booking
+-- request.
 SELECT m.id, m.student_id, m.first_name, m.last_name, m.nickname, m.picture_path
 FROM mandates ma
 JOIN members m ON m.id = ma.member_id

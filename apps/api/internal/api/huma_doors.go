@@ -105,14 +105,11 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 	})
 }
 
-// SaltoHandler is a plain (non-huma) endpoint - the response is a bare newline-separated student-ID
-// list, not JSON, and the URL itself ("/salto/{door}") must never change
-// (see src/routes/(app)/salto/README.md: the university's Salto door-lock
-// system polls this exact path). Mounted directly on the mux in router.go.
-// Deliberately calls no auth check at all - Salto has no session of its
-// own, matching the old +server.ts exactly (a public, unauthenticated
-// read); the real access decision is entirely inside
-// doors.Service.ResolveAllowedStudentIDs.
+// SaltoHandler answers the university's Salto door system, which polls
+// SvelteKit's /salto/{door} (proxied here) for the student ids allowed
+// through a door, one per line. Its output must not change (see
+// apps/web/src/routes/(app)/salto/README.md). It has no auth check: Salto
+// has no session, and the list is public.
 func SaltoHandler(svc *doors.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		door := r.PathValue("door")

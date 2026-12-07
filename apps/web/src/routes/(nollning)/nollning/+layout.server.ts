@@ -11,12 +11,10 @@ export const load = async (event) => {
   // in layout data streams every page under it, and a streamed page is sent
   // with status 200 even when it renders an error.
   const [current, notifications, phadderGroup] = await Promise.all([
-    // Replaces the old hardcoded REVEAL_LAUNCH_DATE - see backend's Phase 2
-    // nollning redesign.
+    // The current season and phase decide the theme.
     api.GET("/nollning/current", {}).then((res) => res.data),
-    // Replaces getNollaGroupedNotifications' hardcoded 2025-06-26 cutoff with
-    // Go's GET /notifications?nollning=true, which filters on the current
-    // season's real nollaStartAt instead.
+    // The nolla's notifications: Go's GET /notifications?nollning=true, from
+    // the current season's start.
     api
       .GET("/notifications", { params: { query: { nollning: true } } })
       .then((res) => res.data?.notifications ?? []),

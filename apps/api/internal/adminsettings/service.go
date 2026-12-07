@@ -1,9 +1,6 @@
-// Package adminsettings is the generic operator key/value store behind
-// admin/settings. Ported from src/routes/(app)/admin/settings/
-// +page.server.ts's update/remove actions. The admin_settings table
-// pre-dates this Go port (already read by internal/nollning's predecessor
-// and internal/notifications' Discord webhook config) - this package is
-// the first to actually write it from Go.
+// Package adminsettings is the generic key/value store behind
+// /admin/settings (admin_settings). Other domains read their own keys
+// from it, such as internal/notifications' Discord webhook config.
 package adminsettings
 
 import (
@@ -44,8 +41,7 @@ func toSetting(row db.AdminSetting) AdminSetting {
 	}
 }
 
-// List requires AdminSettingsRead - matches the old load()'s
-// authorize(apiNames.ADMIN.SETTINGS.READ, user) exactly.
+// List lists every setting. Requires AdminSettingsRead.
 func (s *Service) List(ctx context.Context) ([]AdminSetting, error) {
 	if err := auth.Require(ctx, apinames.AdminSettingsRead); err != nil {
 		return nil, err
@@ -61,10 +57,7 @@ func (s *Service) List(ctx context.Context) ([]AdminSetting, error) {
 	return out, nil
 }
 
-// Upsert creates or updates one setting - gated on AdminSettingsUpdate, a
-// real explicit check the old "update" action never had at all (it relied
-// on the route only being linked from an admin page, not an actual
-// server-side authorize() call).
+// Upsert creates or updates one setting. Requires AdminSettingsUpdate.
 func (s *Service) Upsert(ctx context.Context, key, value string) (*AdminSetting, error) {
 	if err := auth.Require(ctx, apinames.AdminSettingsUpdate); err != nil {
 		return nil, err
@@ -83,8 +76,7 @@ func (s *Service) Upsert(ctx context.Context, key, value string) (*AdminSetting,
 	return &out, nil
 }
 
-// Delete removes one setting - gated on AdminSettingsDelete, same "real
-// explicit check the old action never had" situation as Upsert.
+// Delete removes one setting. Requires AdminSettingsDelete.
 func (s *Service) Delete(ctx context.Context, key string) error {
 	if err := auth.Require(ctx, apinames.AdminSettingsDelete); err != nil {
 		return err

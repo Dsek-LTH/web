@@ -12,10 +12,9 @@ export const load: LayoutLoad = async ({ fetch, params }) => {
       fetch,
       params: { path: { slug: params.slug } },
     }),
-    // includeDeleted=true here (unlike the list page's grouped chips) mirrors
-    // the old layout's own getExistingCategories/getExistingMelodies calls,
-    // which pass isDeletedAccessible straight through - Go itself downgrades
-    // this to false for a caller without song:delete either way.
+    // includeDeleted=true (unlike the list page's grouped chips): the edit
+    // form suggests categories and melodies of deleted songs too. Go ignores
+    // it for callers without song:delete.
     api.GET("/songs/categories", {
       fetch,
       params: { query: { includeDeleted: true } },

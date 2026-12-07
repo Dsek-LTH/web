@@ -1,8 +1,7 @@
 // Package metrics is the API's Prometheus metrics, served on /metrics to a
-// scraper holding METRICS_TOKEN. The names match what the SvelteKit app
-// exported (apps/web/src/lib/server/metrics.ts, and the push metrics it had
-// before push moved here), so the Grafana dashboards read both; Prometheus
-// tells them apart by job.
+// scraper holding METRICS_TOKEN. The names match the SvelteKit app's
+// (apps/web/src/lib/server/metrics.ts), so the Grafana dashboards read
+// both; Prometheus tells them apart by job.
 package metrics
 
 import (

@@ -12,11 +12,10 @@ import (
 // it to GET /me) read the session from.
 const SessionCookieName = "dsek_session"
 
-// SessionData is the payload SessionCookieName carries, encrypted and
-// signed via SessionCodec so it's opaque and tamper-proof to the browser -
-// mirrors the trust model Auth.js's own session cookie used, with no server-side session store:
-// everything needed to resolve an Identity or silently refresh the access
-// token lives in the cookie itself.
+// SessionData is what the session cookie carries, encrypted and signed by
+// SessionCodec so the browser can neither read nor change it. There's no
+// server-side session store: everything needed to resolve an Identity or
+// refresh the access token is in the cookie.
 type SessionData struct {
 	StudentID    string
 	GroupList    []string
@@ -33,12 +32,10 @@ type SessionCodec struct {
 	sc *securecookie.SecureCookie
 }
 
-// NewSessionCodec derives deterministic hash/block keys from secret (the
-// existing AUTH_SECRET env var) via SHA-256, rather than generating random
-// keys at startup - sessions must still decode after a restart, the same
-// way Auth.js's AUTH_SECRET-derived session cookie already survives one.
-// The cookie's own signature carries the default 30-day securecookie
-// MaxAge as a hard cap independent of refresh-token validity.
+// NewSessionCodec derives the hash and block keys from secret
+// (AUTH_SECRET) with SHA-256, so sessions survive a restart. The cookie's
+// signature carries securecookie's default 30-day MaxAge as a hard cap,
+// however long the refresh token is valid.
 func NewSessionCodec(secret string) *SessionCodec {
 	hashKey := sha256.Sum256([]byte(secret + ":session-hash"))
 	blockKey := sha256.Sum256([]byte(secret + ":session-block"))

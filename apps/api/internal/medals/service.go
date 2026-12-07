@@ -1,7 +1,5 @@
-// Package medals is the read-only computed-medals domain behind
-// /medals. Ported from src/lib/server/medals/medals.ts and
-// src/routes/(app)/medals/*. No writes, no dedicated table - everything is
-// derived from mandates/positions/committees, already in schema.sql.
+// Package medals works out the medals at /medals from members' mandates.
+// It has no table and writes nothing.
 package medals
 
 import (
@@ -22,10 +20,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/semesters"
 )
 
-// medalNames mirrors messages_{sv,en}.json's medals_volunteerMedal/
-// medals_gammalOchÄcklig/medals_committeeMedal - hardcoded here since Go
-// has no paraglide message catalog; resolved via internal/locale like
-// every other translated string in this API.
+// medalNames are the medals' names in both languages, the same as the
+// frontend's medals_* messages.
 var medalNames = map[string]struct{ sv, en string }{
 	"volunteer":       {"Funktionärsmedalj", "Volunteer medal"},
 	"gammalOchAcklig": {"Gammal && Äcklig", "Gammal && Äcklig"},
@@ -63,11 +59,8 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// requireMember mirrors internal/members' own helper: the old app's medals
-// routes had no medals-specific authorize() call (apiNames.MEDALS.MANAGE
-// exists but is never referenced by them), relying only on generic
-// Mandate read access - replicated as-is (any logged-in member), not
-// silently tightened into a new enforcement point the old app never had.
+// requireMember returns the caller if they're a signed-in member: medals
+// are for every member.
 func requireMember(ctx context.Context) (*auth.Identity, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -76,8 +69,8 @@ func requireMember(ctx context.Context) (*auth.Identity, error) {
 	return identity, nil
 }
 
-// MemberMedals mirrors memberMedals: which medals the member with
-// studentID earned (and after which semester), evaluated as of `after`.
+// MemberMedals lists which medals the member with studentID earned (and
+// after which semester), as of `after`.
 func (s *Service) MemberMedals(
 	ctx context.Context,
 	studentID string,
@@ -160,8 +153,8 @@ func (s *Service) ExportMedalRecipients(
 	return s.MedalRecipients(ctx, after)
 }
 
-// MedalRecipients mirrors medalRecipients: for a given semester, every
-// member who earned each medal after exactly that semester.
+// MedalRecipients lists, for a given semester, every member who earned
+// each medal after exactly that semester.
 func (s *Service) MedalRecipients(
 	ctx context.Context,
 	after semesters.Semester,

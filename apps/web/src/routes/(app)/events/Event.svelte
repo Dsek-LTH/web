@@ -15,7 +15,7 @@
     imageUrl?: string;
     location?: string;
     link?: string;
-    /** The old free text organizer, only shown for events without a committee. */
+    /** The free-text organizer, only shown for events without a committee. */
     organizer: string;
     committee?: EventCommittee;
     startAt: Date | string;

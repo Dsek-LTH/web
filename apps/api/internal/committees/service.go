@@ -1,6 +1,5 @@
-// Package committees is the directory-foundation committee/position/mandate
-// domain, plus the board (ListBoard), whose staben redaction asks
-// internal/nollning.
+// Package committees is committees, their positions and the mandates
+// members hold for them, plus the board page (ListBoard).
 package committees
 
 import (
@@ -38,10 +37,8 @@ type Service struct {
 	sanitizer *sanitize.Policy
 }
 
-// nollning is used by ListBoard to know which committee's positions to
-// redact from viewers without apinames.MemberSeeStaben - no import-cycle risk the way internal/auth's
-// dependency on internal/nollning has, since internal/nollning never
-// imports this package.
+// nollning tells which committee's positions to hide from viewers
+// without apinames.MemberSeeStaben.
 func NewService(dbtx db.DBTX, nollningSvc *nollning.Service) *Service {
 	return &Service{
 		dbtx:      dbtx,
@@ -322,18 +319,13 @@ func (s *Service) ListPositions(ctx context.Context) ([]Position, error) {
 	return positions, nil
 }
 
-// ListBoard returns every board-flagged, active position with its current
-// holder, sorted per the hand-curated board display order (ordering.go) -
-// backs GET /board, replacing board/+page.server.ts's own query+merge.
+// ListBoard returns every active board position with its current holder,
+// in the board's display order (ordering.go), for GET /board.
 //
-// Redaction: a position belonging to the current nollning season's
-// organizing committee is omitted unless the caller holds
-// apinames.MemberSeeStaben - outside any active season (or once nollning
-// has no organizing committee configured) internal/nollning.
-// InjectStabenPolicy has already granted everyone that policy by default,
-// so this is a no-op filter then. Replaces the old TS board page's
-// `position.id.startsWith("dsek.noll")` hack with a real committee_id
-// comparison.
+// A position of the current nollning season's organizing committee is
+// left out unless the caller holds apinames.MemberSeeStaben. Outside a
+// season everyone has that policy (see
+// internal/nollning.InjectStabenPolicy), so nothing is left out then.
 func (s *Service) ListBoard(ctx context.Context) ([]BoardPosition, error) {
 	rows, err := s.queries.ListBoard(ctx)
 	if err != nil {
@@ -445,10 +437,8 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 
 	var committee *Committee
 	if row.CommitteeID.Valid {
-		// Only name/shortName are joined by GetPosition's query (see its SQL
-		// doc comment) - the rest of committeeRow's fields are left at their
-		// zero value, which toCommittee already treats the same as "not
-		// fetched" (dbutil.TextPtr on an invalid pgtype.Text is nil).
+		// GetPosition's query joins only the committee's name and short
+		// name; toCommittee leaves out the zero-valued rest.
 		c := toCommittee(committeeRow{
 			ID:        row.CommitteeID,
 			NameSv:    row.CommitteeNameSv.String,
@@ -495,12 +485,11 @@ func (s *Service) UpdatePosition(
 		NameSv: in.NameSv,
 		NameEn: dbutil.ToText(in.NameEn),
 		Email:  dbutil.ToText(in.Email),
-		// Position descriptions may contain HTML since upstream #1363
-		// (rendered through MarkdownBody), so they're sanitized here, the
-		// way upstream's action DOMPurified them.
+		// Position descriptions may contain HTML (they're rendered
+		// through MarkdownBody), so they're sanitized.
 		DescriptionSv: dbutil.ToText(s.sanitizePtr(in.DescriptionSv)),
 		DescriptionEn: dbutil.ToText(s.sanitizePtr(in.DescriptionEn)),
-		// Shown as markdown in an expandable section (upstream #1461).
+		// Shown as markdown in an expandable section.
 		LongDescriptionSv: dbutil.ToText(s.sanitizePtr(in.LongDescriptionSv)),
 		LongDescriptionEn: dbutil.ToText(s.sanitizePtr(in.LongDescriptionEn)),
 		Active:            in.Active,
@@ -606,7 +595,7 @@ func (s *Service) CreateMandates(
 		return nil, fmt.Errorf("get position: %w", err)
 	}
 
-	// All of them or none, like the old action's createMany.
+	// All of them or none.
 	mandates := make([]Mandate, 0, len(memberIDs))
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		for _, memberID := range memberIDs {
@@ -638,7 +627,7 @@ func (s *Service) CreateMandates(
 }
 
 // mandateDates parses a mandate's first and last day; the last must come
-// after the first, as the old forms required.
+// after the first.
 func mandateDates(start, end string) (pgtype.Date, pgtype.Date, error) {
 	startDate, err := dbutil.ParseDate(start)
 	if err != nil {
@@ -720,8 +709,7 @@ func (s *Service) DeleteMandate(ctx context.Context, id string) error {
 	return nil
 }
 
-// CurrentYear is a small helper for handlers defaulting the ?year= query
-// param, extracted so it's easy to find/replace in tests.
+// CurrentYear is the default for the ?year= query parameter.
 func CurrentYear() int32 {
 	return int32(time.Now().Year())
 }

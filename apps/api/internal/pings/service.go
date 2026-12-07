@@ -1,6 +1,5 @@
 // Package pings lets one member "ping" another: a counter per pair of
-// members plus a notification to the receiver. Ported from
-// src/routes/(app)/members/[studentId]/pings.ts.
+// members plus a notification to the receiver.
 package pings
 
 import (

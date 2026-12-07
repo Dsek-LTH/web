@@ -7,21 +7,6 @@ import { getSeasonalEffect } from "$lib/utils/seasonalEffects";
 export const load = loadFlash(async ({ locals }) => {
   const { user, member, isApp, appInfo, theme } = locals;
 
-  // SUSPECTED SLOW CODE
-  // if (user?.memberId) {
-  //   // mark any notifications pointing to this link as read. Works great for external linking (like notifications).
-  //   await prisma.notification.updateMany({
-  //     where: {
-  //       memberId: user?.memberId,
-  //       link: i18n.route(url.pathname),
-  //       readAt: null,
-  //     },
-  //     data: {
-  //       readAt: new Date(),
-  //     },
-  //   });
-  // }
-
   return {
     user,
     member,

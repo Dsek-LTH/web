@@ -23,8 +23,7 @@ func (e *environment) getICS(t *testing.T, path, acceptLanguage string) string {
 	return rec.Body.String()
 }
 
-// The feeds' header tells calendar apps to refresh hourly, as the old ics
-// library's did.
+// The feeds' header tells calendar apps to refresh hourly.
 func TestCalendarFeedHeader(t *testing.T) {
 	e := requireDB(t)
 	const header = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\n" +

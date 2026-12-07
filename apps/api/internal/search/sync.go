@@ -26,7 +26,7 @@ func (s *Service) httpClient() *http.Client {
 }
 
 // StartSync begins a full rebuild in the background, for an admin
-// (core:admin, the policy the old admin/debug sync button checked).
+// (core:admin).
 func (s *Service) StartSync(ctx context.Context) error {
 	if err := auth.Require(ctx, apinames.CoreAdmin); err != nil {
 		return err
@@ -53,10 +53,9 @@ func (s *Service) StartSyncUnchecked() error {
 	return nil
 }
 
-// sync rebuilds every index from scratch, like the old
-// src/lib/search/sync.ts: for each index, delete every document, apply the
-// settings, then add everything back. Each index is empty for the few
-// seconds that takes, as before.
+// sync rebuilds every index from scratch: for each index, delete every
+// document, apply the settings, then add everything back. Each index is
+// empty for the few seconds that takes.
 func (s *Service) sync(ctx context.Context) error {
 	start := time.Now()
 	slog.Info("search: syncing Meilisearch")
@@ -79,7 +78,7 @@ func (s *Service) sync(ctx context.Context) error {
 		{IndexCommittees, s.loadCommittees},
 	}
 	// The document indexes need poppler; if it's down they are left as
-	// they were rather than emptied, as before.
+	// they were rather than emptied.
 	if s.poppler.healthy(ctx) {
 		loaders = append(loaders,
 			loader{IndexGoverningDocuments, s.loadGoverningDocuments},
@@ -122,8 +121,8 @@ func (s *Service) replaceIndex(ctx context.Context, index string, docs []map[str
 	return nil
 }
 
-// The loaders below build each index's documents with the same field
-// names the old sync stored (the frontend's result components read them).
+// The loaders below build each index's documents. The frontend's result
+// components read these field names.
 
 func (s *Service) loadMembers(ctx context.Context) ([]map[string]any, error) {
 	rows, err := s.queries.ListMembersForSearch(ctx)
@@ -299,9 +298,8 @@ func (s *Service) loadGoverningDocuments(ctx context.Context) ([]map[string]any,
 	}), nil
 }
 
-// loadMeetingDocuments indexes every PDF in the documents bucket. The old
-// sync downloaded every file and dropped the non-PDFs by content type;
-// this filters on the .pdf extension first instead of downloading them.
+// loadMeetingDocuments indexes every PDF (by its .pdf extension) in the
+// documents bucket.
 func (s *Service) loadMeetingDocuments(ctx context.Context) ([]map[string]any, error) {
 	objects, err := s.store.List(ctx, s.documentBucket, "", true)
 	if err != nil {

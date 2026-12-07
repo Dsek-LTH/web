@@ -11,12 +11,8 @@ import (
 	"strings"
 )
 
-// client is a small direct HTTP wrapper around Shlink's REST API v3
-// (https://shlink.io), replacing the SvelteKit app's
-// @shlinkio/shlink-js-sdk dependency - verified against that SDK's actual
-// request shapes (dist/index.js in the pnpm store) rather than assumed,
-// since this endpoint can't be exercised live here (see Service's doc
-// comment). Auth is a single "X-Api-Key" header, same as the JS SDK.
+// client is a small HTTP client for Shlink's REST API v3
+// (https://shlink.io). It authenticates with an "X-Api-Key" header.
 type client struct {
 	http    *http.Client
 	baseURL string // e.g. "https://link.dsek.se/rest/v3"
@@ -31,8 +27,8 @@ func newClient(endpoint, apiKey string) *client {
 	}
 }
 
-// problemDetails mirrors Shlink's RFC 7807 error body (and the JS SDK's
-// ProblemDetailsError) - {type, title, detail, status}.
+// problemDetails is Shlink's RFC 7807 error body: {type, title, detail,
+// status}.
 type problemDetails struct {
 	Title  string `json:"title"`
 	Detail string `json:"detail"`
@@ -90,9 +86,8 @@ func (c *client) do(
 		if reason == "" {
 			reason = fmt.Sprintf("status %d", resp.StatusCode)
 		}
-		// Keep what kind of failure it was, as the old app passed Shlink's
-		// status on: a missing link is a 404, Shlink failing is a server
-		// error, the rest is the caller's input.
+		// Keep what kind of failure it was: a missing link is a 404, Shlink
+		// failing is a server error, the rest is the caller's input.
 		switch {
 		case resp.StatusCode == http.StatusNotFound:
 			return nil, fmt.Errorf("%w: shlink: %s", ErrNotFound, reason)

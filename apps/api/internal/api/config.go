@@ -93,8 +93,8 @@ const (
 	multipartSlack    = 1_000_000
 	maxAlbumUpload    = 1_000_000_000
 	maxDocumentUpload = 200_000_000
-	// maxBulkDocumentUpload leaves room for the form around a bulk upload's
-	// files (main's MAX_BULK_BODY_BYTES).
+	// maxBulkDocumentUpload is the limit for a bulk document upload: every
+	// file, plus room for the form around them.
 	maxBulkDocumentUpload = 256 * 1024 * 1024
 )
 

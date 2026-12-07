@@ -9,8 +9,7 @@ import { serverApi } from "$lib/server/apiClient";
 import { goError, requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-// governing_document:write is enforced by the Go API itself - same
-// "old app had no explicit check" note as the new/ page's create action.
+// Go requires governing_document:write to save.
 export const load: PageServerLoad = async (event) => {
   const { params } = event;
   requirePolicy(event.locals.user, apiNames.GOVERNING_DOCUMENT.UPDATE);

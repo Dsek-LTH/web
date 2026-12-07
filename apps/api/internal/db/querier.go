@@ -19,12 +19,10 @@ type Querier interface {
 	AddBookingRequestAccessDoors(ctx context.Context, arg AddBookingRequestAccessDoorsParams) error
 	AddBookingRequestAccessMembers(ctx context.Context, arg AddBookingRequestAccessMembersParams) error
 	AddBookingRequestBookables(ctx context.Context, arg AddBookingRequestBookablesParams) error
-	// Going/interested are mutually exclusive in the UI (see
-	// internal/events.Service.SetGoing/SetInterested/ClearAttendance), but that
-	// exclusivity isn't a DB constraint - same situation as the old Prisma
-	// code, which only enforced it by always writing both relations together
-	// from three fixed call sites. Each pair of queries below is called
-	// together for that reason.
+	// A member is either going or interested, never both (see
+	// internal/events.Service.SetGoing/SetInterested/ClearAttendance). The
+	// database doesn't enforce that; the service always calls a pair of the
+	// queries below together instead.
 	AddEventGoing(ctx context.Context, arg AddEventGoingParams) error
 	AddEventInterested(ctx context.Context, arg AddEventInterestedParams) error
 	AddEventTags(ctx context.Context, arg AddEventTagsParams) error
@@ -47,14 +45,10 @@ type Querier interface {
 	ClearBookingRequestAccessMembers(ctx context.Context, a pgtype.UUID) error
 	ClearBookingRequestBookables(ctx context.Context, bookingRequestID pgtype.UUID) error
 	ClearEventTags(ctx context.Context, eventID pgtype.UUID) error
-	// Mirrors the old removePhadder action: clears every one of this member's
-	// mandates currently tagged to this group (not just the single "active"
-	// one FindActivePhadderMandate would pick), matching the old code's
-	// `mandates.map(...)` bulk-disconnect over every matching mandate.
+	// Removes a phadder from a group: unlinks every one of the member's
+	// mandates linked to it, not just the one FindActivePhadderMandate picks.
 	ClearMandatePhadderGroupForMember(ctx context.Context, arg ClearMandatePhadderGroupForMemberParams) error
-	// Only clears if the member is currently in exactly this group - mirrors
-	// the old Prisma `disconnect`, which is a no-op unless the relation
-	// actually exists.
+	// Only clears it if the member is in this group.
 	ClearMemberPhadderGroup(ctx context.Context, arg ClearMemberPhadderGroupParams) error
 	// Affects no rows for an alert that doesn't exist (or was removed), and
 	// for one the member already closed - the service tells those apart.
@@ -101,11 +95,8 @@ type Querier interface {
 	CreateGoverningDocument(ctx context.Context, arg CreateGoverningDocumentParams) (Document, error)
 	CreateInfoPage(ctx context.Context, arg CreateInfoPageParams) (pgtype.UUID, error)
 	CreateMandate(ctx context.Context, arg CreateMandateParams) (CreateMandateRow, error)
-	// Minimal port of src/lib/utils/member.ts's createMember: just the bare
-	// Member row. Default subscription_settings/tag-subscription seeding
-	// (previously a documented gap here) now happens as a separate step right
-	// after this insert - see internal/auth's resolveOrCreateMember and
-	// internal/notifications.Service.SeedDefaults (Phase 9).
+	// A new member, created on their first login (internal/auth's
+	// resolveOrCreateMember, which then sets up their notification settings).
 	CreateMember(ctx context.Context, arg CreateMemberParams) (CreateMemberRow, error)
 	// title/message/type/link/from_author_id are constant across one Send call
 	// - only member_id varies per recipient - same "constant column + unnest"
@@ -114,8 +105,7 @@ type Querier interface {
 	CreatePhadderGroup(ctx context.Context, arg CreatePhadderGroupParams) (PhadderGroup, error)
 	CreatePing(ctx context.Context, arg CreatePingParams) error
 	CreateRecurringEvent(ctx context.Context, arg CreateRecurringEventParams) (pgtype.UUID, error)
-	// Free-ticket releases (upstream #1325's ticket-service, folded into this
-	// backend during the Phase 12 upstream sync - see internal/tickets).
+	// Free-ticket releases (see internal/tickets).
 	CreateRelease(ctx context.Context, arg CreateReleaseParams) (TicketRelease, error)
 	CreateSeason(ctx context.Context, arg CreateSeasonParams) (NollningSeason, error)
 	CreateSong(ctx context.Context, arg CreateSongParams) (Song, error)
@@ -135,8 +125,7 @@ type Querier interface {
 	DeleteBookingRequest(ctx context.Context, id pgtype.UUID) error
 	DeleteCafeShift(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteDoorAccessPolicy(ctx context.Context, arg DeleteDoorAccessPolicyParams) (int64, error)
-	// Hard delete - the elections table has no removed_at/deleted_at column at
-	// all, unlike Song/Article/GoverningDocument.
+	// Deletes for good: elections have no removed_at column.
 	DeleteElection(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteEventComment(ctx context.Context, arg DeleteEventCommentParams) error
 	DeleteExpoTokens(ctx context.Context, tokens []string) error
@@ -148,15 +137,11 @@ type Querier interface {
 	DeleteSongBookEntry(ctx context.Context, arg DeleteSongBookEntryParams) (int64, error)
 	// pattern is built by the caller as "{prefix}%", with prefix's own LIKE
 	// wildcards escaped (dbutil.EscapeLike), so this is a literal prefix match.
-	// The old TS's Prisma `startsWith(`${p}%`)` sent the prefix unescaped
-	// (LIKE 'dsek.infu%%'), so "_" or "%" in a role acted as wildcards; real
-	// role names match the same positions either way.
 	ExistsPositionWithPrefix(ctx context.Context, pattern string) (bool, error)
 	ExpireEntry(ctx context.Context, id pgtype.UUID) error
-	// The member's phadder/uppdrag mandate overlapping the group's season
-	// window, ordered like the old getPhadderMandates (position id asc, i.e.
-	// "phadder" before "uppdrag", then start_date asc) so the first row is the
-	// same one the old TS picked with `mandates?.[0]`.
+	// The member's phadder/uppdrag mandates overlapping the group's season,
+	// "phadder" before "uppdrag", then oldest first; the caller takes the
+	// first.
 	FindActivePhadderMandate(ctx context.Context, arg FindActivePhadderMandateParams) (FindActivePhadderMandateRow, error)
 	// Authors are reused across articles: an author row is the (member,
 	// mandate, custom-author) triple, so the same byline is only created once.
@@ -170,10 +155,8 @@ type Querier interface {
 	FindPingBetween(ctx context.Context, arg FindPingBetweenParams) (FindPingBetweenRow, error)
 	GetAdminSettings(ctx context.Context, keys []string) ([]GetAdminSettingsRow, error)
 	GetAlbumBySlug(ctx context.Context, slug string) (GetAlbumBySlugRow, error)
-	// Unconstrained by type, unlike GetGoverningDocumentByID above - the list
-	// page's delete action operates on any document by id regardless of type
-	// (MEETING/OTHER/etc. included), matching the old app's
-	// prisma.document.delete({where:{id}}) exactly.
+	// Any type, unlike GetGoverningDocumentByID: the list page can delete any
+	// document.
 	GetAnyGoverningDocumentByID(ctx context.Context, id pgtype.UUID) (Document, error)
 	// Used only to seed the mock auth identity in dev when no specific member
 	// is configured (see internal/auth, cmd/api). Arbitrary but deterministic
@@ -192,9 +175,8 @@ type Querier interface {
 	GetArticleRowBySlug(ctx context.Context, slug string) (GetArticleRowBySlugRow, error)
 	// Resolves the display identity of a notification's sender: the plain
 	// member fields, plus (if the author acted via a mandate) that mandate's
-	// position name - mirrors getAuthorName's "Mandate" branch. Custom-author
-	// bylines never send notifications in practice (no call site does), so
-	// that branch isn't modeled here. author_is_staben is the same check as
+	// position name. Nothing sends notifications as a custom byline, so those
+	// aren't handled. author_is_staben is the same check as
 	// in queries/articles.sql: posted as a staben mandate, or by a member in
 	// staben today (nollning.StabenView hides the sender then).
 	GetAuthorForNotification(ctx context.Context, id pgtype.UUID) (GetAuthorForNotificationRow, error)
@@ -204,24 +186,21 @@ type Querier interface {
 	GetBookableByID(ctx context.Context, id pgtype.UUID) (GetBookableByIDRow, error)
 	GetBookableCategoryByID(ctx context.Context, id pgtype.UUID) (BookableCategory, error)
 	GetBookingRequestByID(ctx context.Context, id pgtype.UUID) (GetBookingRequestByIDRow, error)
-	// Re-fetches a single shift with its worker joined, after
-	// CreateCafeShift/UpdateCafeShiftWorker's own RETURNING (which has no room
-	// for the join) - used to build the full Shift (with nickname/picture)
-	// SetShift returns.
+	// A shift with its worker, fetched after CreateCafeShift or
+	// UpdateCafeShiftWorker, whose RETURNING can't join the worker.
 	GetCafeShiftByID(ctx context.Context, id pgtype.UUID) (GetCafeShiftByIDRow, error)
 	GetCiabattaByYearWeek(ctx context.Context, arg GetCiabattaByYearWeekParams) (CiabattaOfTheWeek, error)
 	// Currently-active mandate/unique-member counts, same as
 	// ListCommitteesWithCounts - the committee detail page shows these too.
 	GetCommitteeByShortName(ctx context.Context, shortName pgtype.Text) (GetCommitteeByShortNameRow, error)
 	// A committee with the mandates and unique members it had during a year
-	// (mandates overlapping it), like the old committee page counted them.
+	// (mandates overlapping it).
 	GetCommitteeForYear(ctx context.Context, arg GetCommitteeForYearParams) (GetCommitteeForYearRow, error)
 	// Events store the chosen organizing committee's Swedish name in the
 	// free-text organizer column too (see Service.resolveCommittee).
 	GetCommitteeNameSv(ctx context.Context, id pgtype.UUID) (string, error)
-	// The building-manager position holder, notified on every new booking
-	// request - a hardcoded position slug in the old app too (dsek.km.mastare),
-	// not configurable.
+	// The building manager (dsek.km.mastare), notified of every new booking
+	// request.
 	GetCurrentKarhusmastare(ctx context.Context) (GetCurrentKarhusmastareRow, error)
 	// The season whose window covers right now, if any - internal/nollning
 	// treats "at most one season active at a time" as an invariant (not
@@ -229,19 +208,14 @@ type Querier interface {
 	// data error, not a normal state).
 	GetCurrentSeason(ctx context.Context) (NollningSeason, error)
 	GetDoorByName(ctx context.Context, name string) (Door, error)
-	// Unconstrained by expiry (unlike ListOpenElections) - the edit page looks
-	// up an election by id regardless of whether it has already expired,
-	// matching prisma.election.findFirst({where: {id}}).
+	// An election by id, closed or not (for the edit page).
 	GetElectionByID(ctx context.Context, id pgtype.UUID) (GetElectionByIDRow, error)
-	// Public lookup: hides soft-removed events, same visibility rule as
-	// ListEvents. The old TS getEvent() applied no such filter at all - fixed
-	// here rather than replicated.
+	// Public lookup: hides removed events, like ListEvents.
 	GetEventBySlug(ctx context.Context, slug pgtype.Text) (GetEventBySlugRow, error)
 	GetEventCommentMemberID(ctx context.Context, arg GetEventCommentMemberIDParams) (pgtype.UUID, error)
-	// Phase 9: setAttendance needs the organizer/title/slug to notify on
-	// going/interested (see integrations.EventNotification), not just the id
-	// GetEventIDBySlug returns.
-	// Removed events take no RSVPs, as the old app couldn't even read them.
+	// What setAttendance needs to notify the organizer about a going or
+	// interested (see integrations.EventNotification).
+	// Removed events take no RSVPs.
 	GetEventForAttendance(ctx context.Context, slug pgtype.Text) (GetEventForAttendanceRow, error)
 	GetEventIDBySlug(ctx context.Context, slug pgtype.Text) (pgtype.UUID, error)
 	// Unfiltered lookup: no removed_at filter. Used internally after
@@ -250,16 +224,15 @@ type Querier interface {
 	GetEventRowBySlug(ctx context.Context, slug pgtype.Text) (GetEventRowBySlugRow, error)
 	// Non-removed only, like the event pages themselves.
 	GetEventSlugByID(ctx context.Context, id pgtype.UUID) (GetEventSlugByIDRow, error)
-	// Constrained to POLICY/GUIDELINE, matching the old app's edit-lookup
-	// query - the other enum values have no create/edit UI anywhere.
+	// Only policies and guidelines: the other types can't be created or
+	// edited.
 	GetGoverningDocumentByID(ctx context.Context, id pgtype.UUID) (Document, error)
 	// A page by its slug, or by one of its aliases when no page has that slug.
 	GetInfoPage(ctx context.Context, slug string) (InfoPage, error)
 	// The newest season whose theme has been revealed, current or past: what
 	// the nollning site shows between seasons.
 	GetLatestRevealedSeason(ctx context.Context) (NollningSeason, error)
-	// For new likes and comments: only on articles readers can see, as the old
-	// app couldn't even read the others.
+	// For new likes and comments: only on articles readers can see.
 	GetLiveArticleIDBySlug(ctx context.Context, slug string) (pgtype.UUID, error)
 	// For new comments: a removed event takes none.
 	GetLiveEventIDBySlug(ctx context.Context, slug pgtype.Text) (pgtype.UUID, error)
@@ -269,9 +242,8 @@ type Querier interface {
 	GetMandateMemberID(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	GetMarkdown(ctx context.Context, name string) (Markdown, error)
 	GetMemberByStudentID(ctx context.Context, studentID pgtype.Text) (GetMemberByStudentIDRow, error)
-	// Resolves a member's display name for message text the real Notifier
-	// synthesizes itself (e.g. "X har gillat din nyhet") - mirrors getFullName's
-	// inputs exactly (fullName in service.go is the Go port of getFullName).
+	// A member's name for the notification texts the Notifier writes itself
+	// (e.g. "X har gillat din nyhet"); see fullName in service.go.
 	GetMemberNameForNotification(ctx context.Context, id pgtype.UUID) (GetMemberNameForNotificationRow, error)
 	// The phadder group the member was a nolla in, whatever season - the
 	// profile's permanent "nolla in" record (members.nollning_group_id is
@@ -287,18 +259,16 @@ type Querier interface {
 	// FindActivePhadderMandate). Newest mandate first.
 	GetMemberPhadderGroupID(ctx context.Context, arg GetMemberPhadderGroupIDParams) (pgtype.UUID, error)
 	GetMemberPicturePath(ctx context.Context, studentID pgtype.Text) (pgtype.Text, error)
-	// Full column set for a member's own profile page, unlike
-	// GetMemberByStudentID's minimal projection (built only for author
-	// resolution).
+	// Every column, for a member's profile page (GetMemberByStudentID selects
+	// only a few).
 	GetMemberProfile(ctx context.Context, studentID pgtype.Text) (GetMemberProfileRow, error)
 	GetPhadderGroup(ctx context.Context, id pgtype.UUID) (PhadderGroup, error)
-	// Joins the committee (name/shortName), unlike UpdatePosition -
-	// the position detail page links/displays the committee without a second
-	// request.
+	// Joins the committee's name and short name, which the position page
+	// shows and links to.
 	GetPosition(ctx context.Context, id string) (GetPositionRow, error)
 	GetQueueEntry(ctx context.Context, arg GetQueueEntryParams) (TicketQueueEntry, error)
-	// (year, number) isn't unique in the table; the old page took the first
-	// match, so this does too, deterministically.
+	// (year, number) isn't unique in the table, so this takes the first match,
+	// in a fixed order.
 	GetReadmeIssue(ctx context.Context, arg GetReadmeIssueParams) (GetReadmeIssueRow, error)
 	GetRecurringEvent(ctx context.Context, id pgtype.UUID) (RecurringEvent, error)
 	// Not filtered by expires_at - old releases are kept in the database (not
@@ -308,11 +278,8 @@ type Querier interface {
 	GetReleaseCounts(ctx context.Context, id pgtype.UUID) (GetReleaseCountsRow, error)
 	GetSeason(ctx context.Context, id pgtype.UUID) (NollningSeason, error)
 	GetSongBookEntry(ctx context.Context, arg GetSongBookEntryParams) (GetSongBookEntryRow, error)
-	// include_deleted here means "also visible if deleted" (a union, unlike
-	// ListSongs' show_deleted above, which is an exclusive toggle) - mirrors the
-	// old app's detail-page load, which bypasses the deletedAt filter entirely
-	// for a caller holding song:delete rather than requiring a separate
-	// "viewing the trash" mode.
+	// include_deleted finds the song whether it's deleted or not (unlike
+	// ListSongs' show_deleted), for callers who may see deleted songs.
 	GetSongBySlug(ctx context.Context, arg GetSongBySlugParams) (Song, error)
 	GetSubscribedTagIDsForMember(ctx context.Context, a pgtype.UUID) ([]pgtype.UUID, error)
 	GetSubscriptionSettingsForMember(ctx context.Context, memberID pgtype.UUID) ([]SubscriptionSetting, error)
@@ -335,8 +302,8 @@ type Querier interface {
 	// Backs IsStaben: does memberID hold a mandate, active today, on a position
 	// belonging to committeeID.
 	IsMemberActiveOnCommittee(ctx context.Context, arg IsMemberActiveOnCommitteeParams) (bool, error)
-	// Every apiName with at least one grant, and how many - the admin access
-	// page's per-apiName badges (upstream #1291).
+	// Every apiName with at least one grant, and how many, for the admin
+	// access page.
 	ListAPINameGrantCounts(ctx context.Context) ([]ListAPINameGrantCountsRow, error)
 	// The admin roster for one release - only entries that actually hold a
 	// confirmed ticket (pending/waitlisted/granted/expired/cancelled are noise
@@ -349,11 +316,8 @@ type Querier interface {
 	// rows (role-scoped rows have no member to join).
 	ListAccessPolicies(ctx context.Context, apiName pgtype.Text) ([]ListAccessPoliciesRow, error)
 	ListActiveAlerts(ctx context.Context) ([]Alert, error)
-	// The real security-relevant read: policies currently in their active
-	// window (both start and end), for GET /salto/{door} to resolve into an
-	// allowed-student list. Unlike ListDoorAccessPoliciesForAdmin, a
-	// not-yet-started policy is excluded here - matches the old +server.ts's
-	// own filter exactly.
+	// The policies in effect right now (started and not ended), which
+	// GET /salto/{door} resolves into the students allowed through.
 	ListActiveDoorAccessPoliciesForSalto(ctx context.Context, doorName string) ([]ListActiveDoorAccessPoliciesForSaltoRow, error)
 	// The mandates a member may post as: those that haven't ended, including
 	// future ones (electus, start_date after today). $1 is the member's
@@ -362,11 +326,10 @@ type Querier interface {
 	// The positions the member holds a mandate for that hasn't ended (current
 	// or electus), for the custom author roles (see ListCustomAuthorsForRoles).
 	ListActivePositionIDsForMember(ctx context.Context, memberID pgtype.UUID) ([]string, error)
-	// Backs the member profile page's own "which doors do I have access to"
-	// widget (self-view only) - the positions a member holds a mandate for
-	// that hasn't ended (current or electus, like salto), used to both derive
-	// candidate door-policy roles and to display position names instead of raw
-	// role strings in the result.
+	// For the "your door access" list on a member's own profile: the
+	// positions they hold a mandate for that hasn't ended (current or
+	// electus, as for Salto). Their ids give the roles to look up, and their
+	// names are shown instead of the raw roles.
 	ListActivePositionsForMemberByStudentID(ctx context.Context, studentID pgtype.Text) ([]ListActivePositionsForMemberByStudentIDRow, error)
 	ListAdminSettings(ctx context.Context) ([]AdminSetting, error)
 	// The photographers and editors of the given albums, by name.
@@ -378,9 +341,8 @@ type Querier interface {
 	// single-year view. Includes class_year/class_programme for that stats
 	// computation and the member's programme badge.
 	ListAllMandatesForPosition(ctx context.Context, positionID string) ([]ListAllMandatesForPositionRow, error)
-	// Every member id - used for the ALWAYS_ON settingType bucket, which
-	// (per SUBSCRIPTION_SETTINGS_MAP) has no subscription_settings row
-	// requirement at all.
+	// Every member id, for ALWAYS_ON notifications, which can't be turned
+	// off and so need no subscription_settings row.
 	ListAllMemberIDs(ctx context.Context, arg ListAllMemberIDsParams) ([]pgtype.UUID, error)
 	// The admin listing - nothing excluded, so past events stay reviewable.
 	ListAllReleases(ctx context.Context) ([]TicketRelease, error)
@@ -397,33 +359,29 @@ type Querier interface {
 	ListArticlesForSearch(ctx context.Context) ([]ListArticlesForSearchRow, error)
 	// Board positions (board_member=true, active=true) with their current
 	// holder, one row per position (LEFT JOIN LATERAL picks at most the most
-	// recently-started active mandate; NULL member fields mean vacant) - backs
-	// GET /board. Staben redaction (hiding organizing-committee positions from
-	// viewers without MemberSeeStaben) happens in committees.Service.ListBoard,
-	// not here - this query returns the unredacted set.
+	// recently-started active mandate; NULL member fields mean vacant), for
+	// GET /board. committees.Service.ListBoard hides staben's positions from
+	// those who may not see them.
 	ListBoard(ctx context.Context) ([]ListBoardRow, error)
 	ListBookableCategories(ctx context.Context) ([]BookableCategory, error)
 	ListBookables(ctx context.Context) ([]ListBookablesRow, error)
 	ListBookablesForBookingRequests(ctx context.Context, bookingRequestIds []pgtype.UUID) ([]ListBookablesForBookingRequestsRow, error)
-	// Every shift (with its worker) in [start_date, end_date] inclusive -
-	// start_date/end_date share the same TIMESTAMP(3) precision as the
-	// column, so callers pass day-aligned bounds. Used both for a week's
-	// worth of shifts (ListShifts) and for a single day's shifts (the
-	// toggle logic in SetShift, which needs every slot for one date at once,
-	// mirroring the old updateSchedule action's single dayShifts query).
+	// Every shift (with its worker) in [start_date, end_date], both
+	// inclusive; callers pass day-aligned bounds. Used for a week's shifts
+	// and for one day's (SetShift needs every slot of the day).
 	ListCafeShiftsInRange(ctx context.Context, arg ListCafeShiftsInRangeParams) ([]ListCafeShiftsInRangeRow, error)
 	ListClosedAlertIDsForMember(ctx context.Context, b pgtype.UUID) ([]pgtype.UUID, error)
 	ListCommitteesForSearch(ctx context.Context) ([]ListCommitteesForSearchRow, error)
-	// Full fields + currently-active mandate/unique-member counts, for the
-	// committee overview page (mirrors the old "about" page's query).
+	// Every committee with its current mandate and member counts, for the
+	// committee overview page.
 	ListCommitteesWithCounts(ctx context.Context) ([]ListCommitteesWithCountsRow, error)
-	// Committees eligible for a committee medal - excludes the same fixed
-	// short_name set the old app hardcoded (valb/other/dchip/medalj).
+	// Committees with a committee medal: all but valb, other, dchip and
+	// medalj.
 	ListCommitteesWithMedals(ctx context.Context) ([]ListCommitteesWithMedalsRow, error)
-	// Non-blocking overlap warning - the old app never checked this at all; Go surfaces it
-	// as a warning on create/update rather than rejecting the request outright.
-	// DENIED requests never conflict; exclude_id lets an edit ignore its own
-	// pre-existing row (NULL/unset on create, where nothing to exclude yet).
+	// Requests overlapping the given time on one of the bookables, for the
+	// warning on create and update (overlaps are allowed). DENIED requests
+	// never conflict; exclude_id lets an edit skip its own request (NULL on
+	// create).
 	ListConflictingBookingRequests(ctx context.Context, arg ListConflictingBookingRequestsParams) ([]ListConflictingBookingRequestsRow, error)
 	// Every custom author, for those who may post as any of them (see
 	// articles.Service.ListCustomAuthors).
@@ -432,28 +390,22 @@ type Querier interface {
 	// custom_author_roles row naming one of them. The roles are built by
 	// articles.Service.customAuthorRoles: the ids of the positions the caller
 	// holds a mandate for today, each expanded to its dot-separated prefixes,
-	// plus "*" and "_" (like the old TS getCustomAuthorOptions), together with
-	// the identity's own derived roles. So a row for "dsek.infu" matches
+	// plus "*" and "_", together with the identity's own roles. So a row for
+	// "dsek.infu" matches
 	// everyone in "dsek.infu.mdlm".
 	ListCustomAuthorsForRoles(ctx context.Context, roles []string) ([]ListCustomAuthorsForRolesRow, error)
 	ListDefaultTagIDs(ctx context.Context) ([]pgtype.UUID, error)
 	ListDistinctSongCategories(ctx context.Context, includeDeleted pgtype.Bool) ([]pgtype.Text, error)
 	ListDistinctSongMelodies(ctx context.Context, includeDeleted pgtype.Bool) ([]pgtype.Text, error)
-	// The admin edit-door page's own list: every non-expired policy for a
-	// door (start in the future is fine, still shown - only end in the past
-	// is excluded), joined to the member it names if it's a studentId-scoped
-	// row. Deliberately not filtered by start_datetime, unlike
-	// ListActiveDoorAccessPoliciesForSalto below - mirrors the old
-	// edit/[slug]/+page.server.ts load exactly.
+	// The admin edit-door page's list: every policy for a door that hasn't
+	// ended (including ones that haven't started), with the member it names
+	// if any.
 	ListDoorAccessPoliciesForAdmin(ctx context.Context, doorName string) ([]ListDoorAccessPoliciesForAdminRow, error)
-	// The self-view widget's own policy read: non-banned policies either
-	// naming this member's studentId directly, or naming one of their
-	// candidate derived roles (every dot-prefix of each held position id, plus
-	// "*"/"_"/"dsek.styr" as applicable - computed in Go, mirroring
-	// getDerivedRoles - and passed in as roles). Exact role equality, not a
-	// prefix LIKE - this is the opposite direction from salto's own matching
-	// (there, a stored role is a prefix of a position id; here, a candidate
-	// role is checked for exact membership).
+	// The door policies on a member's own profile: those that aren't bans and
+	// name the member's student id or one of roles (computed in Go: every
+	// dot-prefix of each position they hold, plus "*", "_" and "dsek.styr" as
+	// they apply). The roles are matched exactly; Salto instead matches a
+	// stored role as a prefix of position ids.
 	ListDoorAccessPoliciesForMemberView(ctx context.Context, arg ListDoorAccessPoliciesForMemberViewParams) ([]ListDoorAccessPoliciesForMemberViewRow, error)
 	ListDoors(ctx context.Context) ([]Door, error)
 	ListDoorsForBooking(ctx context.Context) ([]ListDoorsForBookingRow, error)
@@ -471,10 +423,10 @@ type Querier interface {
 	// set for FUTURE (see internal/events.Service.Update/Delete).
 	ListEventSiblings(ctx context.Context, arg ListEventSiblingsParams) ([]ListEventSiblingsRow, error)
 	// Shared column list for the "joined event" shape: event + author (plain
-	// member - events have no mandate/custom-author byline, see internal/events
-	// doc comments) + comment/going/interested counts. Duplicated across
+	// member - events have no mandate/custom-author byline) +
+	// comment/going/interested counts. Duplicated across
 	// ListEvents/GetEventBySlug/GetEventRowBySlug because sqlc has no
-	// macro/fragment support (same situation as articles.sql).
+	// macro/fragment support.
 	// Ordering direction depends on 'descending' (set for past events, which
 	// sort most-recent-first; everything else sorts soonest-first). sqlc can't
 	// parameterize ORDER BY directly, so both directions are expressed as
@@ -487,7 +439,7 @@ type Querier interface {
 	// The ICS subscribe feeds: non-removed events starting after starts_after
 	// (and, if given, ending before ends_before). nollning_season_id narrows
 	// to one season's events; exclude_nollning drops every season's events
-	// (the general feed - what BASIC_EVENT_FILTER(false) did with tags).
+	// (the general feed).
 	ListEventsForCalendar(ctx context.Context, arg ListEventsForCalendarParams) ([]ListEventsForCalendarRow, error)
 	ListEventsForSearch(ctx context.Context) ([]ListEventsForSearchRow, error)
 	ListExpiredGrantedForUpdate(ctx context.Context, releaseID pgtype.UUID) ([]TicketQueueEntry, error)
@@ -500,44 +452,34 @@ type Querier interface {
 	// position+committee for display, plus the phadder group a phadder
 	// mandate was for (its logo replaces the committee symbol).
 	ListMandatesForMember(ctx context.Context, memberID pgtype.UUID) ([]ListMandatesForMemberRow, error)
-	// All mandates (not just active-during-the-window ones) for a given member
-	// set, that started before the cutoff - mirrors the old app's allMandates
-	// query, which only bounds start_date (no end_date filter) since award
-	// semesters are computed by intersecting with "after" in Go, not in SQL.
+	// Every mandate of the given members that started before the cutoff, not
+	// only those in the window; Go works out the semesters they count for.
 	ListMandatesForMembersBefore(ctx context.Context, arg ListMandatesForMembersBeforeParams) ([]ListMandatesForMembersBeforeRow, error)
-	// Year-scoped (overlapping [year-01-01, year-12-31]), joined to member -
-	// mirrors the committee detail page's year filter (GET /committees/{shortName}?year=).
+	// The mandates overlapping one year, with their members, for the
+	// committee page's year (GET /committees/{shortName}?year=).
 	ListMandatesForPosition(ctx context.Context, arg ListMandatesForPositionParams) ([]ListMandatesForPositionRow, error)
-	// Lists every markdowns row whose name matches prefix (a plain LIKE
-	// pattern, e.g. "cafe:open%") - internal/cafe's own private reuse of the
-	// markdowns table, same pattern as internal/committees' direct
-	// GetMarkdown call. internal/markdown itself only ever fetches one named
-	// page at a time, so this doesn't belong there.
+	// Every markdowns row whose name matches prefix, a LIKE pattern such as
+	// "cafe:open%" (the café's opening hours).
 	ListMarkdownsByPrefix(ctx context.Context, prefix string) ([]Markdown, error)
-	// Distinct members who held any mandate active during [start, end) - the
-	// candidate set medalRecipients scopes its per-member computation to,
-	// mirroring the old app's mandatesInAfter query exactly.
+	// Members who held a mandate during [start, end): the candidates for a
+	// medal that semester.
 	ListMemberIDsWithMandateActiveDuring(ctx context.Context, arg ListMemberIDsWithMandateActiveDuringParams) ([]pgtype.UUID, error)
-	// Full mandate history for one member, joined to board_member/committee_id
-	// - everything memberMedals (src/lib/server/medals/medals.ts) needs to
-	// compute that member's own medal semesters.
+	// A member's whole mandate history, with what medals.MemberMedals needs
+	// to work out their medal semesters.
 	ListMemberMandatesWithPosition(ctx context.Context, memberID pgtype.UUID) ([]ListMemberMandatesWithPositionRow, error)
-	// Mirrors the old members-directory page's filter: both params are
-	// optional (a NULL narg matches everything) - the old TS route required
-	// classYear, but that was a SvelteKit-page UX constraint (it needed a
-	// value to pre-fill a dropdown), not an intentional API restriction.
+	// The member directory's filter: both are optional (NULL matches
+	// everything).
 	ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error)
 	ListMembersByIDs(ctx context.Context, dollar_1 []pgtype.UUID) ([]ListMembersByIDsRow, error)
 	// Resolves @mentions in comments (see internal/mentions).
 	ListMembersByStudentIDs(ctx context.Context, studentIds []string) ([]ListMembersByStudentIDsRow, error)
-	// Full-table reads for the Meilisearch rebuild (internal/search). Each one
-	// mirrors the Prisma findMany the old src/lib/search/sync.ts ran for that
+	// Full-table reads for the Meilisearch rebuild (internal/search), one per
 	// index.
 	ListMembersForSearch(ctx context.Context) ([]ListMembersForSearchRow, error)
 	ListMembersSubscribedToAnyTag(ctx context.Context, tagIds []pgtype.UUID) ([]pgtype.UUID, error)
-	// Members subscribed to settingType, optionally narrowed to a specific
-	// candidate id list (mirrors sendNotification's memberIds intersection),
-	// and to members following one of tag_ids when given (announcements).
+	// Members subscribed to settingType, optionally narrowed to a list of
+	// candidate ids, and to members following one of tag_ids when given
+	// (announcements).
 	// Excludes fromMemberID (the sender) and any member already notified about
 	// this exact (type, link, fromAuthorId) unless allowDuplicates.
 	// The already-notified members are one uncorrelated NOT IN subquery
@@ -551,46 +493,37 @@ type Querier interface {
 	ListNollningTagIDs(ctx context.Context) ([]pgtype.UUID, error)
 	ListNollorForGroup(ctx context.Context, nollningGroupID pgtype.UUID) ([]ListNollorForGroupRow, error)
 	ListNotificationsForMember(ctx context.Context, memberID pgtype.UUID) ([]Notification, error)
-	// One page of the bell's lazily-loaded list (upstream #4846a125): newest
+	// One page of the bell's lazily-loaded list: newest
 	// first, the caller asks for one row more than it shows to know whether
 	// there are more.
 	ListNotificationsPageForMember(ctx context.Context, arg ListNotificationsPageForMemberParams) ([]Notification, error)
-	// Only elections that haven't closed yet, soonest-closing first - matches
-	// the old /elections page's prisma.election.findMany({where: {expiresAt:
-	// {gt: now()}}, orderBy: [{expiresAt: "asc"}]}) exactly. Joins the small
-	// slice of committees columns the election card actually renders (icon +
-	// name), same fields the old page's committee `select` projected.
+	// Elections that haven't closed yet, soonest-closing first, with the
+	// committee's name and icon for the election card.
 	ListOpenElections(ctx context.Context) ([]ListOpenElectionsRow, error)
 	// The review queue: pending requests that haven't ended yet.
 	ListPendingBookingRequests(ctx context.Context) ([]ListPendingBookingRequestsRow, error)
 	ListPendingForUpdate(ctx context.Context, releaseID pgtype.UUID) ([]TicketQueueEntry, error)
-	// Nolla/phadder counts alongside each group, mirroring
-	// ListCommitteesWithCounts' count-subquery pattern.
+	// Every group with its nolla and phadder counts.
 	ListPhadderGroups(ctx context.Context, seasonID pgtype.UUID) ([]ListPhadderGroupsRow, error)
 	// Distinct members holding a mandate tagged to this group (a member can in
 	// principle hold more than one such mandate - see FindActivePhadderMandate).
 	ListPhaddrarForGroup(ctx context.Context, phadderinid pgtype.UUID) ([]ListPhaddrarForGroupRow, error)
-	// Mirrors hooks.server.helpers.ts's getAccessPolicies: a policy applies if
-	// it's granted to any of the caller's derived roles, or to their
-	// student_id specifically. Pass a NULL student_id for an anonymous caller
-	// (no derived roles are ever real student ids) - "student_id = NULL" never
-	// matches, which is the same no-op the old code got from Prisma ignoring
-	// an undefined filter.
+	// A policy applies if it's granted to any of the caller's roles, or to
+	// their student_id. Pass a NULL student_id for an anonymous caller:
+	// "student_id = NULL" never matches.
 	ListPoliciesForRolesOrStudentID(ctx context.Context, arg ListPoliciesForRolesOrStudentIDParams) ([]string, error)
 	// patterns are caller-built "{role}%" LIKE patterns, one per non-wildcard
 	// role a door policy names, escaped as in ExistsPositionWithPrefix. The
-	// exception is the virtual role "_", which the caller passes as "%": the
-	// old app's unescaped '_%%' matched every position, and Go keeps that.
+	// exception is the role "_" (signed in), which the caller passes as "%" so
+	// it matches every position.
 	ListPositionIDsMatchingPrefixes(ctx context.Context, patterns []string) ([]string, error)
 	// Joins the committee (name/shortName) like GetPosition, so GET /positions
 	// can group positions by committee.
 	ListPositions(ctx context.Context) ([]ListPositionsRow, error)
 	ListPositionsForSearch(ctx context.Context) ([]ListPositionsForSearchRow, error)
 	ListPushEnabledMemberIDs(ctx context.Context, arg ListPushEnabledMemberIDsParams) ([]pgtype.UUID, error)
-	// Backs the "*" wildcard role (see 2024-11-25's "Added support for
-	// wildcard roles in door access policies") - every member whose class year
-	// is within the last ~10 years, matching the old app's
-	// `classYear: {gte: currentYear - 10}` exactly.
+	// The members a door policy for the "*" role lets in: every member whose
+	// class year is within the last ten years.
 	ListRecentMemberStudentIDs(ctx context.Context, minClassYear int32) ([]pgtype.Text, error)
 	ListReleaseCounts(ctx context.Context, ids []pgtype.UUID) ([]ListReleaseCountsRow, error)
 	// The public/browsing listing - expired releases (event over) are excluded.
@@ -605,13 +538,10 @@ type Querier interface {
 	// A numeric search matches the page; anything else searches song titles.
 	// Entries whose song is soft-deleted are only listed for show_deleted.
 	ListSongBookEntries(ctx context.Context, arg ListSongBookEntriesParams) ([]ListSongBookEntriesRow, error)
-	// show_deleted toggles between two mutually exclusive views (mirroring the
-	// old app's "show-deleted" query param on the songbook list page): the
-	// normal active-songs list (false/unset) or the trash view of only
-	// soft-deleted songs (true) - never both at once, unlike GetSongBySlug's
-	// include_deleted below, which unions.
-	// Newest first - the song archive's order since upstream #1283 (it was
-	// alphabetical when this list was the songbook itself).
+	// show_deleted picks one of two views: the songs that aren't deleted
+	// (false/unset), or only the deleted ones (true). Unlike GetSongBySlug's
+	// include_deleted, it never lists both.
+	// Newest first, the song archive's order.
 	ListSongs(ctx context.Context, arg ListSongsParams) ([]Song, error)
 	ListSongsForSearch(ctx context.Context) ([]ListSongsForSearchRow, error)
 	// Holders of a mandate that hasn't ended (current or electus) for any of
@@ -625,13 +555,11 @@ type Querier interface {
 	ListTagsForArticles(ctx context.Context, dollar_1 []pgtype.UUID) ([]ListTagsForArticlesRow, error)
 	ListTagsForEvents(ctx context.Context, dollar_1 []pgtype.UUID) ([]ListTagsForEventsRow, error)
 	// Everyone with a confirmed ticket for one release, in the order they
-	// asked for it (the old roster's order), with the member behind each
-	// (member_id holds a student id).
+	// asked for it, with the member behind each (member_id holds a student
+	// id).
 	ListTicketRoster(ctx context.Context, releaseID pgtype.UUID) ([]ListTicketRosterRow, error)
-	// Mirrors the old app's getUpcomingBookingRequests: every request starting
-	// on or after `since` (callers pass now-1week, matching the old hardcoded
-	// window), regardless of booker - visibility is gated at the service layer
-	// (booking_request:read), not per-row ownership.
+	// Every request starting on or after `since`, whoever booked it; the
+	// service checks the caller may read them.
 	ListUpcomingBookingRequests(ctx context.Context, since pgtype.Timestamptz) ([]ListUpcomingBookingRequestsRow, error)
 	// Candidates for the home page's birthday list; whose birthday is today is
 	// decided in Go (members.BirthdayOn), which also handles 29 February.
@@ -681,11 +609,8 @@ type Querier interface {
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) (UpdateArticleRow, error)
 	UpdateBookable(ctx context.Context, arg UpdateBookableParams) (UpdateBookableRow, error)
 	UpdateBookableCategory(ctx context.Context, arg UpdateBookableCategoryParams) (BookableCategory, error)
-	// Full-replace of the editable fields, same PUT-dressed-as-PATCH
-	// convention as articles/events/songs. Status is passed through explicitly
-	// rather than left untouched - the service decides whether to reset it to
-	// PENDING (non-admin edit) or keep the caller-supplied value (admin edit),
-	// mirroring the old app's isAdmin branch exactly.
+	// Replaces every editable field. The service decides the status: PENDING
+	// after the booker's edit, the submitted one after an admin's.
 	UpdateBookingRequest(ctx context.Context, arg UpdateBookingRequestParams) (BookingRequest, error)
 	UpdateBookingRequestStatus(ctx context.Context, arg UpdateBookingRequestStatusParams) (BookingRequest, error)
 	// Reassigns an existing shift to a different worker - the admin-only
@@ -693,11 +618,9 @@ type Querier interface {
 	UpdateCafeShiftWorker(ctx context.Context, arg UpdateCafeShiftWorkerParams) (CafeShift, error)
 	UpdateCommittee(ctx context.Context, arg UpdateCommitteeParams) (Committee, error)
 	UpdateElection(ctx context.Context, arg UpdateElectionParams) (Election, error)
-	// Full-replace of content fields (same PUT-not-PATCH convention as
-	// articles), plus this occurrence's own start/end datetime. author_id is
-	// deliberately never reassigned here - see internal/events doc comments on
-	// why events diverge from articles' "always re-attribute to the editor"
-	// rule.
+	// Replaces every content field and this occurrence's start and end.
+	// author_id is never changed: editing an event doesn't make the editor its
+	// author.
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (UpdateEventRow, error)
 	UpdateGoverningDocument(ctx context.Context, arg UpdateGoverningDocumentParams) (Document, error)
 	// Saves the page's own fields and bumps its version, only if it is still

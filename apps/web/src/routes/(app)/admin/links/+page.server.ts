@@ -6,9 +6,8 @@ import { message, superValidate } from "sveltekit-superforms/server";
 import { zod4 } from "sveltekit-superforms/adapters";
 import * as m from "$paraglide/messages";
 
-// admin:shlink:read/create/update/delete (Go's apinames.AdminShlink*) are
-// enforced by Go itself now (internal/links, a thin wrapper around Shlink's
-// own REST API) - no authorize() call here.
+// Go requires admin:shlink:read/create/update/delete (internal/links,
+// which calls Shlink).
 
 const VALID_ORDER = [
   "title",

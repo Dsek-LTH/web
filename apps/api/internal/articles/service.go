@@ -223,8 +223,8 @@ func (s *Service) GetHidden(
 	return detail, nil
 }
 
-// validateInput makes the checks the old article form's zod schema made,
-// and keeps the VARCHAR(255) columns from overflowing into a 500.
+// validateInput checks an article's fields, including the lengths of the
+// VARCHAR(255) columns, which would otherwise fail with a 500.
 func validateInput(in ArticleInput) error {
 	if err := validate.First(
 		validate.Required("headerSv", in.HeaderSv),
@@ -367,9 +367,8 @@ func (s *Service) Update(
 	}
 
 	// Only the author can change the byline. Anyone else editing keeps the
-	// article's current author, like the old edit page did - otherwise the
-	// editor would take the article over and the author would lose the
-	// right to edit it.
+	// article's current author; otherwise the editor would take the article
+	// over and the author would lose the right to edit it.
 	// The author may keep the article's current custom byline even if they
 	// may no longer pick it for a new article.
 	authorID := current.AuthorID
@@ -399,10 +398,8 @@ func (s *Service) Update(
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
-	// Only require the permission when the value is actually changing -
-	// resubmitting the article's current nollningSeasonId (every save
-	// resubmits every field, since Update is full-replace) doesn't need
-	// it, only setting/changing it to something new does.
+	// Every save sends every field, so only a changed nollningSeasonId
+	// needs the permission.
 	if nollningSeasonID != current.NollningSeasonID {
 		if err := auth.Require(ctx, apinames.NollningContentAssociate); err != nil {
 			return nil, err
@@ -484,8 +481,7 @@ func (s *Service) Like(ctx context.Context, slug string) error {
 	}
 	identity, _ := auth.FromContext(ctx)
 
-	// Only articles readers can see take likes, as the old app couldn't even
-	// read the others.
+	// Only articles readers can see take likes.
 	if _, err := s.queries.GetLiveArticleIDBySlug(ctx, slug); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
@@ -590,10 +586,8 @@ func (s *Service) AddComment(ctx context.Context, slug, content string) (*Commen
 }
 
 // RemoveComment lets a comment's own author, or anyone holding
-// apinames.NewsArticleCommentDelete, delete it - the old ZModel's two
-// ArticleComment delete rules (see internal/comments.CanDelete; the author
-// half was added in the Phase 12 upstream sync, once upstream's restored
-// comment UI (#1390) relied on it).
+// apinames.NewsArticleCommentDelete, delete it (see
+// internal/comments.CanDelete).
 func (s *Service) RemoveComment(ctx context.Context, slug, commentID string) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
@@ -808,9 +802,9 @@ const MaxImageSize = 25_000_000
 // URL. Only JPEG, PNG, WebP and GIF are accepted; the picture is turned
 // upright, scaled down to images.MaxWidth and re-encoded (see
 // internal/images), so the stored file is a .jpg or .png whatever the
-// upload's name. Anyone who may write either can upload: the event form uses it for
-// header images, and someone who may create events but not articles must
-// still be able to save an event with an image.
+// upload's name. Anyone who may write either can upload: someone who may
+// create events but not articles must still be able to give an event a
+// header image.
 func (s *Service) UploadImage(
 	ctx context.Context,
 	filename string,
@@ -836,14 +830,12 @@ func (s *Service) UploadImage(
 	return url, nil
 }
 
-// customAuthorRoles is the roles custom_author_roles is matched against,
-// like the old TS getCustomAuthorOptions: the ids of the positions the
-// member holds a mandate for that hasn't ended (electus included), each
-// expanded to its dot-separated
-// prefixes, plus "*" and "_". The identity's own derived roles (from its
-// Authentik groups, refreshed only with the session) are added too, so
-// neither source can take a custom author away. An anonymous identity gets
-// its roles only.
+// customAuthorRoles is the roles custom_author_roles is matched against:
+// the ids of the positions the member holds a mandate for that hasn't
+// ended (electus included), each expanded to its dot-separated prefixes,
+// plus "*" and "_". The identity's own roles (from its Authentik groups,
+// refreshed only with the session) are added too, so neither source can
+// take a custom author away. An anonymous identity gets its roles only.
 func (s *Service) customAuthorRoles(
 	ctx context.Context,
 	identity *auth.Identity,
@@ -979,9 +971,8 @@ func (s *Service) setTags(ctx context.Context, articleID pgtype.UUID, tagIDs []p
 	return nil
 }
 
-// uniqueSlug mirrors slugify + slugWithCount from the TS backend: slugify
-// the header, then suffix with a count if that slug prefix is already in
-// use.
+// uniqueSlug slugifies the header, then adds a count if that slug is
+// already in use.
 func (s *Service) uniqueSlug(ctx context.Context, headerSv string) (string, error) {
 	base := slug.Slugify(headerSv)
 	count, err := s.queries.CountArticleSlugsWithPrefix(
@@ -1066,10 +1057,8 @@ func (s *Service) detail(ctx context.Context, row db.ListArticlesRow) (*ArticleD
 
 	canEdit, canDelete := false, false
 	if identity != nil {
-		// Mirrors Update's author-or-policy bypass and Delete's
-		// policy-only check exactly (see those methods) - one
-		// implementation of "can this identity touch this article",
-		// read here instead of duplicated.
+		// The same checks Update (author or policy) and Delete (policy
+		// only) make.
 		canEdit = (identity.MemberID != "" && dbutil.UUIDStr(row.MemberID) == identity.MemberID) ||
 			identity.Has(apinames.NewsArticleUpdate)
 		canDelete = identity.Has(apinames.NewsArticleDelete)

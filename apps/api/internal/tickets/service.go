@@ -1,13 +1,12 @@
-// Package tickets is the free-ticket release system (upstream #1325):
+// Package tickets is the free-ticket releases:
 // a release offers a fixed number of tickets to an event; requests made
 // during the grace window after it opens go into a lottery, later ones
 // get a free ticket or join the waitlist, and an offer not accepted in
 // time passes to the next in line. Every change to a release runs under
-// a row lock (withReleaseLock) so it can't be oversold. Ported from the
-// standalone ticket-service, with the backend's auth replacing its own JWT validation.
+// a row lock (withReleaseLock) so it can't be oversold.
 //
-// Queue entries and created_by hold the member's student id, as the
-// original service stored them.
+// Queue entries and created_by hold the member's student id, not their
+// member id.
 package tickets
 
 import (
@@ -650,7 +649,7 @@ func (s *Service) promoteWaitlist(
 // withReleaseLock runs fn inside a transaction with the release row locked
 // via SELECT ... FOR UPDATE, serializing every state change for one release
 // through Postgres so overselling is impossible even under a simultaneous
-// burst of requests, regardless of how many instances of this service run.
+// burst of requests.
 func (s *Service) withReleaseLock(
 	ctx context.Context,
 	releaseID string,

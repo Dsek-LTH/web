@@ -16,16 +16,14 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/integrations"
 )
 
-// nollningTagPrefix mirrors NOLLNING_TAG_PREFIX - articles tagged with this
-// never get webhooked to Discord, same as the old app.
+// nollningTagPrefix marks nollning tags: articles with one aren't posted
+// to Discord.
 const nollningTagPrefix = "[NOLLNING]"
 
-// RealWebhooker implements integrations.Webhooker for real, posting to
-// Discord - a verbatim port of sendNewArticleWebhook (see
-// src/lib/news/server/webhooks.ts, recovered from before articles was
-// ported), including its config source: the admin_settings table's
-// "discord_webhook_se"/"webhook_tags_se" keys (an admin-editable runtime
-// setting, not an env var, so admins can change it without a deploy).
+// RealWebhooker implements integrations.Webhooker, posting new articles to
+// Discord. The webhook URL and tags are the admin_settings keys
+// "discord_webhook_se"/"webhook_tags_se", so admins can change them
+// without a deploy.
 type RealWebhooker struct {
 	svc *Service
 }
@@ -248,9 +246,9 @@ func postDiscordWebhook(ctx context.Context, webhookURL string, body []byte) err
 	return nil
 }
 
-// limitDescription mirrors webhooks.ts's limitDescription exactly,
-// including its slightly redundant two-step truncation (replicated
-// faithfully rather than "fixed", absent evidence it's a bug).
+// limitDescription flattens text to one line and cuts it to 256
+// characters for the embed. (The four-row limit after that can't apply,
+// since the newlines are gone by then.)
 func limitDescription(text string) string {
 	description := strings.ReplaceAll(text, "\n", " ")
 	description = truncate(description, 256)
@@ -261,7 +259,8 @@ func limitDescription(text string) string {
 	return description
 }
 
-// getOriginOrDefault mirrors `process.env["ORIGIN"] ?? "http://localhost:5173"`.
+// getOriginOrDefault is the site's origin for links (ORIGIN), or the local
+// dev server's.
 func getOriginOrDefault() string {
 	if origin := os.Getenv("ORIGIN"); origin != "" {
 		return origin

@@ -42,7 +42,7 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// MaxImageSize is the largest image UploadImage accepts (main's 15 MB).
+// MaxImageSize is the largest image UploadImage accepts.
 const MaxImageSize = 15 * 1024 * 1024
 
 var (
@@ -158,7 +158,7 @@ func (s *Service) load(ctx context.Context, row db.InfoPage) (*InfoSectionPage, 
 	return page, nil
 }
 
-// optionalText is main's optionalText: blank text is stored as none.
+// optionalText stores blank text as none.
 func optionalText(s *string) pgtype.Text {
 	if s == nil || strings.TrimSpace(*s) == "" {
 		return pgtype.Text{}

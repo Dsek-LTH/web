@@ -6,14 +6,10 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 )
 
-// Election is a single committee's open-nominations/voting announcement -
-// see Service.List. Link points to an external form/vote (e.g. a Google
-// Form); this feature has no in-house ballot/voting mechanism of its own.
-// Ships both the raw
-// markdownSv/markdownEn pair and one resolved Markdown field, same pattern
-// as Alert.Message. Committee is always populated (every query joins it) -
-// the election card needs it to render without a second request, same
-// reasoning as Mandate.member/Position.committee in internal/committees.
+// Election is a committee's election announcement. Link points to the
+// external form where nominating or voting happens. It carries the
+// markdownSv/markdownEn pair and the resolved Markdown, and always its
+// committee, which the election card shows.
 type Election struct {
 	ID          string             `json:"id"`
 	CommitteeID string             `json:"committeeId"`
@@ -26,9 +22,8 @@ type Election struct {
 	ExpiresAt   time.Time          `json:"expiresAt"            doc:"When nominations close; the election is hidden from the list after."`
 }
 
-// ElectionInput is the create/update body - full-replace, same full-replace (PUT)
-// -as-PATCH convention as articles/events/songs/booking (every field must
-// be resent on update, including expiresAt).
+// ElectionInput is the create and update body; an update sends every
+// field again.
 type ElectionInput struct {
 	CommitteeID string    `json:"committeeId"`
 	MarkdownSv  string    `json:"markdownSv"`

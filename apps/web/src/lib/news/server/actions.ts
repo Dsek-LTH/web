@@ -22,11 +22,10 @@ async function uploadImage(
   return res.data.url;
 }
 
-// Slug generation, author resolution, body sanitization, image storage,
-// and the schedule-vs-notify-now decision all now happen server-side in
-// the Go API (apps/api/internal/articles, apps/api/internal/integrations) -
-// this file just validates the form, uploads images, and forwards the
-// result.
+// The article form's actions: they validate the form, upload the images
+// and pass the article to Go (apps/api/internal/articles), which makes the
+// slug, sets the author, sanitizes the text and decides when to announce
+// it.
 
 export const createArticle: Action = async (event) => {
   const { request } = event;

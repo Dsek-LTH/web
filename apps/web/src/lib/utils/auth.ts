@@ -1,7 +1,7 @@
 import { PUBLIC_GO_BACKEND_URL } from "$env/static/public";
 
-// Login/logout are now full-page redirects to the Go backend's own
-// /auth/login and /auth/logout (apps/api/internal/auth) - it owns the OIDC
+// Logging in and out are full-page redirects to the Go backend's
+// /auth/login and /auth/logout (apps/api/internal/auth), which owns the
 // session.
 export function signIn() {
   const returnTo = `${window.location.pathname}${window.location.search}`;

@@ -1,8 +1,8 @@
 import type { Infer } from "sveltekit-superforms";
 import { z } from "zod";
 
-// Instant-feedback validation for the comment form only - Go's internal/comments.Normalize enforces the same
-// trim/1-255 rule, and is what actually decides.
+// Instant feedback for the comment form only; Go's
+// internal/comments.Normalize makes the same check and decides.
 export const commentSchema = z.object({
   content: z.string().trim().min(1).max(255),
 });

@@ -5,7 +5,7 @@ type Viewer = { memberId?: string; policies: string[] } | undefined;
 
 // Picks the page shown to someone who can't use it: 401 when logged out,
 // 403 otherwise, instead of an empty page or a form that can't be saved.
-// Go still decides every write; these only mirror the policy (or canEdit)
+// Go still decides every write; these only check the policy (or canEdit)
 // the page's own action needs from Go.
 
 /** Answers 401/403 unless the viewer holds one of the policies. */

@@ -28,10 +28,8 @@ type AccessPolicyBulkInput struct {
 	StudentIDs []string `json:"studentIds"`
 }
 
-// AccessPolicyInput grants apiName to exactly one of Role or StudentID - enforced
-// both here (app-level, for a clean 422 instead of a raw constraint-
-// violation error) and by a DB CHECK constraint (defense in depth against
-// concurrent requests - see the migration that added it).
+// AccessPolicyInput grants apiName to exactly one of Role or StudentID
+// (checked by Service.Create and by a CHECK constraint).
 type AccessPolicyInput struct {
 	APIName   string  `json:"apiName"`
 	Role      *string `json:"role,omitempty"      doc:"Set exactly one of role and studentId."`

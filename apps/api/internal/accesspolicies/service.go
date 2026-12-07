@@ -73,9 +73,9 @@ func (s *Service) ListAPINames(ctx context.Context) ([]AccessPolicyAPIName, erro
 }
 
 // CreateBulk grants in.APIName to every role in in.Roles and every member
-// in in.StudentIDs at once - the admin access page adds several subjects
-// in one submit (upstream #1291). All-or-nothing: an unknown student ID
-// rejects the whole batch, and the inserts are a single statement.
+// in in.StudentIDs at once, as the admin access page adds several in one
+// submit. All-or-nothing: an unknown student ID rejects the whole batch,
+// and the inserts are a single statement.
 func (s *Service) CreateBulk(
 	ctx context.Context,
 	in AccessPolicyBulkInput,
@@ -133,11 +133,10 @@ func nonEmptyUnique(values []string) []string {
 	return out
 }
 
-// Create grants in.APIName to exactly one of in.Role/in.StudentID. Mirrors
-// the old TS admin form's zod .refine() (exactly one, never both, never
-// neither) plus its "does this member exist" check - kept here too, not
-// just left to the new DB CHECK constraint, so a bad request gets a clean
-// 422/404 instead of a raw constraint-violation error.
+// Create grants in.APIName to exactly one of in.Role/in.StudentID. The
+// database has a CHECK constraint for this too; checking here first gives
+// a bad request a clear 422 (or 404 for an unknown member) instead of a
+// constraint-violation error.
 func (s *Service) Create(ctx context.Context, in AccessPolicyInput) (*AccessPolicy, error) {
 	if err := auth.Require(ctx, apinames.AccessPolicyCreate); err != nil {
 		return nil, err

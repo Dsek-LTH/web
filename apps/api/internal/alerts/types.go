@@ -8,13 +8,9 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/apitypes"
 )
 
-// Alert is a site-wide banner message - see Service.List. Like articles,
-// ships both the raw Sv/En pair and one resolved Message (see
-// internal/locale) - display code reads Message, admin forms read the raw
-// pair. ClosedByMe is resolved server-side from the acting identity rather
-// than shipping the full closer-member-id list to the client (data
-// minimization, the same reason articles send a like count rather than
-// every liker).
+// Alert is a site-wide banner message. It carries both the Sv/En pair (for
+// the admin form) and the resolved Message (for display). ClosedByMe
+// replaces the list of who dismissed it, which clients shouldn't see.
 type Alert struct {
 	ID         string    `json:"id"`
 	Severity   Severity  `json:"severity"`
@@ -25,10 +21,8 @@ type Alert struct {
 	ClosedByMe bool      `json:"closedByMe" doc:"Whether the signed-in member has dismissed it. Always false when anonymous."`
 }
 
-// AlertInput is the admin create body. Severity is validated against the
-// same fixed set the old app's zod schema used (info/success/warning/
-// error - see Alert.svelte's severity-to-icon map, which has no fallback
-// for anything else).
+// AlertInput is the admin create body. Severity is one of info, success,
+// warning or error.
 type AlertInput struct {
 	Severity  Severity `json:"severity"`
 	MessageSv string   `json:"messageSv"`

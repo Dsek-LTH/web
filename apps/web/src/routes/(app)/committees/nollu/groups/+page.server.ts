@@ -14,9 +14,8 @@ export const load: PageServerLoad = async (event) => {
     upperBound: currentYear + 1,
   });
 
-  // "year" is now resolved against a real nollning_seasons row instead of
-  // phadder_groups.year (dropped - see backend's Phase 2 nollning
-  // redesign). No season for the requested year just means an empty list.
+  // Groups belong to a nollning season; the year picks that year's season.
+  // No season that year means an empty list.
   const seasonsRes = await api.GET("/nollning/seasons");
   if (seasonsRes.error)
     error(

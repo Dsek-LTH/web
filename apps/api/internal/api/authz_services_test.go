@@ -105,7 +105,7 @@ func TestInfoPageAccess(t *testing.T) {
 	})
 }
 
-// The section-based pages (main #1543): creating needs info:page:create
+// The section-based info pages: creating needs info:page:create
 // and grants the creator the page's own update policy; saving needs
 // info:page:update or that grant, also through an alias; deleting needs
 // info:page:delete.
@@ -607,7 +607,7 @@ func TestFileAccess(t *testing.T) {
 			meetingUpload("srd"), ok,
 		},
 	})
-	// A folder upload (main #1542), and its check for existing files.
+	// A folder upload, and its check for existing files.
 	bulk := func(kind string) form {
 		return form{
 			fields: map[string]string{"type": kind, "year": fmt.Sprint(year), "paths": "S02/x.png"},

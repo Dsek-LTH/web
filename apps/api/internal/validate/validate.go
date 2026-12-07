@@ -1,6 +1,6 @@
-// Package validate holds the small input checks several domains share,
-// the ones the old app's zod schemas made. Each returns nil or an error
-// naming the field, for a domain to wrap in its own ErrInvalidInput.
+// Package validate holds the small input checks several domains share.
+// Each returns nil or an error naming the field, for a domain to wrap in
+// its own ErrInvalidInput.
 package validate
 
 import (

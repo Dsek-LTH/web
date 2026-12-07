@@ -1,14 +1,8 @@
-// Package storage is the real MinIO-backed object store replacing
-// internal/integrations.MockUploader. Store wraps github.com/minio/minio-go/v7 and is
-// consumed directly by internal/gallery and internal/documents (which need
-// listing/deleting, not just a single-shot upload), and implements
-// integrations.Uploader for the simpler article-image upload path.
-//
-// internal/gallery, internal/documents, and internal/articles all depend on
-// the Backend interface, not *Store directly, so MockBackend can stand in
-// for local dev when MINIO_ROOT_USER/MINIO_ROOT_PASSWORD aren't configured
-// (see cmd/api's STORAGE_MOCK - same "explicit opt-in, never a silent
-// fallback" shape as AUTH_MOCK, not a permanent mode).
+// Package storage is the MinIO object store (Store, wrapping
+// github.com/minio/minio-go/v7). The domains depend on the Backend
+// interface, so MockBackend can stand in for local development without
+// MinIO credentials (STORAGE_MOCK=true, see cmd/api). Store also
+// implements integrations.Uploader, for article images.
 package storage
 
 import (
@@ -33,15 +27,12 @@ import (
 )
 
 // folderPreserverObject is a placeholder object MinIO folder-creation UIs
-// write so an otherwise-empty "folder" (prefix) stays visible - filtered
-// out of every listing, mirroring src/lib/files/fileHandler.ts's
-// getFilesInFolder.
+// write so an otherwise-empty "folder" (prefix) stays visible. Listings
+// leave it out.
 const folderPreserverObject = "_folder-preserver"
 
-// Backend is what internal/gallery, internal/documents, and
-// internal/articles actually depend on - *Store's real implementation, or
-// MockBackend for local dev without MinIO credentials (see cmd/api's
-// STORAGE_MOCK).
+// Backend is what the domains depend on: *Store, or MockBackend for local
+// development without MinIO credentials (see cmd/api's STORAGE_MOCK).
 // ErrNotFound is returned by Get for a key that doesn't exist.
 var ErrNotFound = errors.New("storage: not found")
 
@@ -102,23 +93,19 @@ func New(cfg Config) (*Store, error) {
 
 // Object is one listed file or (non-recursive) folder prefix.
 type Object struct {
-	// Key is the full object path within the bucket (what old TS code
-	// called "id").
+	// Key is the full object path within the bucket.
 	Key          string
 	Name         string
 	Size         int64
 	LastModified time.Time
-	// IsDir is true for a common-prefix "folder" entry, only possible when
-	// List is called with recursive=false. Every current caller passes
-	// recursive=true, so this is always false in practice today - kept for
-	// completeness/parity with fileHandler.ts's FileData.isDir.
+	// IsDir is true for a common-prefix "folder" entry, which only a
+	// non-recursive List returns.
 	IsDir bool
 	URL   string
 }
 
 // objectURL is the object's public URL, each path segment escaped so names
-// with spaces or other characters a URL can't hold still link (main's
-// getBucketUrl, #1541).
+// with spaces or other characters a URL can't hold still link.
 func (s *Store) objectURL(bucket, key string) string {
 	segments := strings.Split(key, "/")
 	for i, segment := range segments {
@@ -127,9 +114,8 @@ func (s *Store) objectURL(bucket, key string) string {
 	return s.cfg.BaseURL + "/" + url.PathEscape(bucket) + "/" + strings.Join(segments, "/")
 }
 
-// List mirrors src/lib/files/fileHandler.ts's getFilesInFolder: lists
-// objects under prefix (recursive or not), filters out the
-// _folder-preserver placeholder, and resolves each object's public URL.
+// List lists the objects under prefix (recursive or not), without the
+// _folder-preserver placeholder, each with its public URL.
 func (s *Store) List(ctx context.Context, bucket, prefix string, recursive bool) ([]Object, error) {
 	var objects []Object
 	for info := range s.client.ListObjects(ctx, bucket, minio.ListObjectsOptions{
@@ -163,11 +149,7 @@ func (s *Store) List(ctx context.Context, bucket, prefix string, recursive bool)
 	return objects, nil
 }
 
-// Get fetches one object's full content - used to read album.json's small
-// metadata payload (src/routes/(app)/gallery/album/[slug]/+page.server.ts
-// used to do this via an HTTP round-trip through the object's own public
-// URL; fetching it directly from MinIO is simpler and doesn't depend on the
-// bucket being publicly readable over HTTP).
+// Get fetches one object's whole content.
 func (s *Store) Get(ctx context.Context, bucket, key string) ([]byte, error) {
 	obj, err := s.client.GetObject(ctx, bucket, key, minio.GetObjectOptions{})
 	if err != nil {
@@ -248,11 +230,9 @@ func (s *Store) Remove(ctx context.Context, bucket string, keys []string) error 
 	return nil
 }
 
-// Upload implements internal/integrations.Uploader for article image
-// upload (the one existing caller, internal/articles.Service.UploadImage) -
-// this is what replaces MockUploader in cmd/api. Every other consumer
-// (internal/gallery, internal/documents) needs bucket/prefix control and
-// calls Put/List/Remove directly instead.
+// Upload implements internal/integrations.Uploader, for article images
+// (internal/articles.Service.UploadImage). The other domains choose their
+// own bucket and key and call Put directly.
 func (s *Store) Upload(ctx context.Context, filename string, data io.Reader) (string, error) {
 	key := "public/news/" + uuid.NewString() + "-" + SanitizeFilename(filename)
 	return s.Put(ctx, s.cfg.ArticleImageBucket, key, data, -1)
@@ -260,8 +240,7 @@ func (s *Store) Upload(ctx context.Context, filename string, data io.Reader) (st
 
 var unsafeFullFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9_åäöÅÄÖ.]`)
 
-// sanitizeNamePart mirrors the "name" half of main's
-// prepareNameForFilesystem (src/lib/files/utils.ts, #1541): the name is
+// sanitizeNamePart cleans a file's name (without its extension): it's
 // kept as typed, unicode, spaces and dots included, except for path
 // separators (they change where the object is stored), control characters
 // and bidi controls (they hide or spoof how a name is displayed), and
@@ -280,8 +259,8 @@ func sanitizeNamePart(name string) string {
 	return name
 }
 
-// ExtensionOf mirrors src/lib/files/utils.ts's getExtensionOfFile - the
-// substring after the last ".", unsanitized, empty if there's no ".".
+// ExtensionOf is the part of name after the last ".", unsanitized, or
+// empty if there's no ".".
 func ExtensionOf(filename string) string {
 	i := strings.LastIndex(filename, ".")
 	if i < 0 {
@@ -290,59 +269,32 @@ func ExtensionOf(filename string) string {
 	return filename[i+1:]
 }
 
-// PreparedFilename mirrors prepareNameForFilesystem(name, originalFilename):
-// sanitizes name and appends originalFilename's own extension - used by
-// internal/gallery and internal/documents, whose upload forms always pass a
-// defined (never null/undefined) name string, so the old TS's
-// `name ?? getNameOfFile(file.name)` fallback never actually triggered in
-// either real caller and isn't replicated here.
+// PreparedFilename sanitizes name and appends originalFilename's
+// extension.
 func PreparedFilename(name, originalFilename string) string {
 	return PreparedFilenameWithExt(name, ExtensionOf(originalFilename))
 }
 
 // PreparedFilenameWithExt is PreparedFilename with the extension given
-// directly - for uploads stored in another format than they came in
-// (internal/gallery re-encodes pictures), like the old TS's third
-// argument.
+// directly, for uploads stored in another format than they came in
+// (internal/gallery re-encodes pictures).
 func PreparedFilenameWithExt(name, ext string) string {
 	return sanitizeNamePart(name) + "." + ext
 }
 
-// SanitizeFilename sanitizes a whole filename (including its extension) as
-// one unit - used by Store.Upload (article image upload), which has no old
-// TS naming convention to match since it's a new Go-only endpoint.
+// SanitizeFilename sanitizes a whole filename, extension included, for
+// Store.Upload.
 func SanitizeFilename(name string) string {
 	name = strings.Join(strings.Fields(name), "_")
 	return unsafeFullFilenameChars.ReplaceAllString(name, "")
 }
 
-// AlbumFolderName builds a gallery album's "{date} {name}" folder segment,
-// matching gallery/upload/uploadFiles.ts's prefix convention exactly (not
-// sanitized - old dates/names land in MinIO unsanitized today, and
-// GetAlbum's slug lookup depends on this being reproducible byte-for-byte
-// from the same date+name).
-func AlbumFolderName(date, name string) string {
-	return date + " " + name
-}
-
-// YearFromDate extracts the leading "YYYY" from a "YYYY-MM-DD" date
-// string, matching date.split("-")[0] in the old TS gallery/documents code.
-func YearFromDate(date string) string {
-	if i := strings.Index(date, "-"); i >= 0 {
-		return date[:i]
-	}
-	return date
-}
-
 var _ Backend = (*Store)(nil)
 
-// MockBackend is a no-op Backend for local dev without real MinIO
-// credentials (cmd/api's STORAGE_MOCK=true) - every write logs and
-// succeeds without storing anything, every read returns empty, matching
-// internal/integrations.MockUploader's existing "obviously fake, loud in
-// the log" shape. Not meant to be exercised in CI/production - gallery and
-// documents are simply non-functional (empty lists, uploads that vanish)
-// under this mode, same as they'd be with no backend at all.
+// MockBackend is a no-op Backend for local development without MinIO
+// credentials (STORAGE_MOCK=true): every write is logged and stores
+// nothing, every read is empty. The gallery and documents don't work with
+// it.
 type MockBackend struct{}
 
 func (MockBackend) Put(

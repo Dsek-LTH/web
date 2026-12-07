@@ -266,8 +266,8 @@ type ListMandatesForPositionRow struct {
 	PicturePath pgtype.Text `json:"picture_path"`
 }
 
-// Year-scoped (overlapping [year-01-01, year-12-31]), joined to member -
-// mirrors the committee detail page's year filter (GET /committees/{shortName}?year=).
+// The mandates overlapping one year, with their members, for the
+// committee page's year (GET /committees/{shortName}?year=).
 func (q *Queries) ListMandatesForPosition(ctx context.Context, arg ListMandatesForPositionParams) ([]ListMandatesForPositionRow, error) {
 	rows, err := q.db.Query(ctx, listMandatesForPosition, arg.PositionID, arg.Year)
 	if err != nil {

@@ -7,9 +7,8 @@
   let {
     group,
   }: {
-    // Go-backed (GET /nollning/phadder-groups/{id}) - phaddrar is already a flat
-    // Member[] (Go's ListPhaddrarForGroup returns the distinct members
-    // themselves, not mandate+member pairs), unlike the old Prisma shape.
+    // A group as GET /nollning/phadder-groups/{id} returns it; phaddrar is a
+    // list of members.
     group: components["schemas"]["PhadderGroup"];
   } = $props();
 </script>

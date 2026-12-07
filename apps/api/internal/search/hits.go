@@ -9,7 +9,7 @@ import (
 
 // The structs below only describe Hit.Data for the OpenAPI document - the
 // hits themselves stay maps (see toHit), shaped from whatever the index
-// stores. Each mirrors a loader in sync.go. Strings other than links are
+// stores. Each matches a loader in sync.go. Strings other than links are
 // cut to 60 characters; for English, every set fooEn is also exposed as
 // foo, which is what the resolved fields (Title, Name, ...) are.
 

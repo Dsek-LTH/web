@@ -22,8 +22,8 @@ export const eventSchema = z
     location: z.string().nullable().default(null),
     /**
      * The organizing committee. `organizer` is kept as text: it is set to the
-     * committee's name whenever one is chosen, and is otherwise the old free
-     * text organizer of the event.
+     * committee's name whenever one is chosen, and is otherwise the event's
+     * free-text organizer.
      */
     organizer: z.string().default(""),
     committeeId: z.string().nullable().default(null),

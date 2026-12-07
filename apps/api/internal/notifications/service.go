@@ -32,10 +32,8 @@ func toInt4(id *int32) pgtype.Int4 {
 	return pgtype.Int4{Int32: *id, Valid: true}
 }
 
-// Service is the notifications domain/service layer: in-app notifications,
-// subscription settings, and Send (the core primitive articles/events/
-// booking's real Notifier - see notifier.go - all funnel through, mirroring
-// src/lib/utils/notifications/index.ts's sendNotification).
+// Service is in-app notifications, subscription settings, and Send, which
+// every notification goes through (see notifier.go).
 type Service struct {
 	pool     *pgxpool.Pool
 	queries  *db.Queries
@@ -43,16 +41,13 @@ type Service struct {
 	pushMock bool
 }
 
-// pushMock gates only the actual Expo network call (see push.go), never the
-// in-app Notification rows - matching the old app's own "web notifications
-// always created, push is the part that no-ops in dev" split. Default true
-// (mock/no-op) unless PUSH_MOCK=false is set explicitly, mirroring AUTH_MOCK/
-// STORAGE_MOCK's "opt-in to real, loud either way" shape - see cmd/api.
+// pushMock stops the push sends to Expo (see push.go), never the in-app
+// notifications. It's on unless PUSH_MOCK=false (see cmd/api).
 func NewService(pool *pgxpool.Pool, nollningSvc *nollning.Service, pushMock bool) *Service {
 	return &Service{pool: pool, queries: db.New(pool), nollning: nollningSvc, pushMock: pushMock}
 }
 
-// SendParams mirrors SendNotificationProps. MemberIDs narrows the audience
+// SendParams is one notification to send. MemberIDs narrows the audience
 // (e.g. "just this article's tag-subscribers") on top of the subscription-
 // setting filter every send already applies; nil/empty means "everyone
 // subscribed to Type's setting". Exactly one of FromAuthorID/FromMemberID
@@ -63,22 +58,17 @@ type SendParams struct {
 	Link           string
 	MemberIDs      []string
 	// TagIDs narrows the audience to members following at least one of
-	// these tags (announcements, main #1554).
+	// these tags (announcements).
 	TagIDs       []string
 	FromAuthorID *string
 	FromMemberID *string
 }
 
-// Send mirrors sendNotification: resolves the sending author, computes the
+// Send resolves the sending author, computes the
 // receiving member set (subscription setting + optional MemberIDs
 // intersection + dedup-unless-allowed + self-exclusion), creates one
 // Notification row per recipient, then best-effort pushes to whichever of
-// them have push enabled for Type's setting.
-//
-// Accepted simplification, not replicated: the old app skipped
-// self-exclusion when NODE_ENV=development, purely a manual-testing
-// convenience with no bearing on production semantics - Send always
-// excludes the sender here.
+// them have push enabled for Type's setting. The sender is never notified.
 func (s *Service) Send(ctx context.Context, p SendParams) error {
 	settingType, ok := settingTypeFor[p.Type]
 	if !ok {
@@ -218,11 +208,9 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 	return nil
 }
 
-// resolveSelfAuthor finds-or-creates the (member, nil, nil) "acting as
-// themselves" Author row for memberID - mirrors sendNotification's
-// fromMemberId branch (authorized_prisma_client's find-then-create), reusing
-// the same FindAuthor/CreateAuthor queries internal/articles' resolveAuthor
-// does.
+// resolveSelfAuthor finds or creates the author row for memberID acting
+// as themselves (no mandate or custom byline), with the same queries as
+// internal/articles' resolveAuthor.
 func (s *Service) resolveSelfAuthor(ctx context.Context, memberID string) (pgtype.UUID, error) {
 	memberUUID, err := dbutil.ParseUUID(memberID)
 	if err != nil {
@@ -243,16 +231,13 @@ func (s *Service) resolveSelfAuthor(ctx context.Context, memberID string) (pgtyp
 }
 
 // List returns the acting member's notifications, newest first and
-// grouped - mirrors getMyGroupedNotifications. With nolla, mirrors
-// getNollaGroupedNotifications instead: filtered to the current season's
-// NollaStartAt cutoff (replacing the old hardcoded 2025-06-26 date) and to
-// NEW_ARTICLE/`/nollning`-linked notifications; empty if no season is
-// currently active, since "nolla notifications" has no meaning outside one.
+// grouped. With nolla, only the nolla's: since the current season's
+// NollaStartAt, and only NEW_ARTICLE or those linking to /nollning; none
+// outside a season.
 //
 // pageSize 0 returns everything. Otherwise it's one page of individual
-// notifications (the bell's lazily-loaded dropdown, upstream #4846a125),
-// grouped within the page - so a group can split across a page boundary,
-// same as upstream's getMyGroupedNotificationsPage - and hasMore says
+// notifications (the bell's lazily-loaded dropdown), grouped within the
+// page - so a group can split across a page boundary - and hasMore says
 // whether older ones exist.
 func (s *Service) List(
 	ctx context.Context,
@@ -330,7 +315,7 @@ func (s *Service) List(
 
 // UnreadCount is the acting member's number of unread notifications - the
 // bell's badge, a cheap COUNT loaded on every page instead of the whole
-// list (upstream #4846a125).
+// list.
 func (s *Service) UnreadCount(ctx context.Context) (int64, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -423,8 +408,8 @@ func (s *Service) resolveAuthorDisplay(
 	}, nil
 }
 
-// fullName mirrors getFullName: `firstName "nickname" lastName` if a
-// nickname is set (truncated to 60 chars, same as the old app), else
+// fullName is `firstName "nickname" lastName` if a nickname is set
+// (truncated to 60 characters), else
 // `firstName lastName`, else whichever of the two is set, else "No name".
 func fullName(firstName, nickname, lastName *string) string {
 	nick := nickname
@@ -450,9 +435,8 @@ func fullName(firstName, nickname, lastName *string) string {
 	return "No name"
 }
 
-// MarkRead mirrors the readNotifications/readAllNotifications actions - id
-// and ids are mutually exclusive filters, both nil means "every unread
-// notification".
+// MarkRead marks notifications read: id or ids picks them, and both nil
+// means every unread one.
 func (s *Service) MarkRead(ctx context.Context, id *int32, ids []int32) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -469,8 +453,7 @@ func (s *Service) MarkRead(ctx context.Context, id *int32, ids []int32) error {
 	})
 }
 
-// Delete mirrors deleteNotification/deleteAllNotifications - same
-// id/ids/both-nil convention as MarkRead.
+// Delete deletes notifications, picked like MarkRead's.
 func (s *Service) Delete(ctx context.Context, id *int32, ids []int32) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -487,10 +470,7 @@ func (s *Service) Delete(ctx context.Context, id *int32, ids []int32) error {
 	})
 }
 
-// UpsertExpoToken mirrors uploadNotificationToken - the in-memory 7-day
-// cache the old app used to skip redundant upserts isn't replicated (a
-// pure perf micro-optimization, and the upsert itself is already cheap/
-// idempotent).
+// UpsertExpoToken saves the caller's device push token.
 func (s *Service) UpsertExpoToken(ctx context.Context, token string) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -506,8 +486,8 @@ func (s *Service) UpsertExpoToken(ctx context.Context, token string) error {
 	})
 }
 
-// GetSettings mirrors settingsLoad's subscriptions/pushSubscriptions/
-// subscribedTags shape.
+// GetSettings returns the caller's notification settings: what they're
+// subscribed to, what they get pushes for, and the tags they follow.
 func (s *Service) GetSettings(ctx context.Context) (*NotificationSettings, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -549,9 +529,8 @@ func (s *Service) getSettings(
 	return settings, nil
 }
 
-// PutSettings mirrors updateSettings/settingsActions.default: a full
-// delete-then-recreate of the member's subscription_settings rows plus a
-// full replace (`set`) of subscribedTags. Everything runs in one
+// PutSettings replaces the caller's subscription_settings rows and
+// followed tags. Everything runs in one
 // transaction, so a failure part-way (a bad tag id, a deleted tag) leaves
 // the member's previous settings intact instead of wiping them.
 func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) error {
@@ -610,14 +589,10 @@ func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) erro
 	return nil
 }
 
-// SeedDefaults gives a newly-created member its default subscription
-// settings + default tag subscriptions - the permanent home for
-// createMember()'s DEFAULT_SUBSCRIPTION_SETTINGS/
-// NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS logic, called from wherever a Member
-// row gets created (internal/auth's callback flow), gated on the current
-// nollning phase rather than a hardcoded boolean AdminSetting read. Not
-// identity-gated - this runs as part of member creation itself, before the
-// new member has any session to authenticate with.
+// SeedDefaults gives a new member the default subscription settings and
+// tag subscriptions: the nolla ones during a nollning season. It's called
+// when the member is created on first login (internal/auth), before they
+// have a session, so it checks no identity.
 func (s *Service) SeedDefaults(ctx context.Context, memberID string) error {
 	memberUUID, err := dbutil.ParseUUID(memberID)
 	if err != nil {

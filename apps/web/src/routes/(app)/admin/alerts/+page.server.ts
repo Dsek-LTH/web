@@ -12,9 +12,7 @@ import { serverApi } from "$lib/server/apiClient";
 import { goError, requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-// alert:manage (Go's AlertManage) is enforced by the Go API itself on
-// create/delete - see apps/api/internal/alerts. No authorize() call here:
-// authorization is Go's alone.
+// Go requires alert:manage to create or remove an alert.
 export const load: PageServerLoad = async (event) => {
   requirePolicy(event.locals.user, apiNames.ALERT);
   const res = await serverApi(event).GET("/alerts", {});

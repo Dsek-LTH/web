@@ -88,8 +88,9 @@ type prismaRow struct {
 }
 
 // checkPrismaHistory reports whether the applied Prisma migrations are
-// exactly prismaMigrations, plus any of portedPrismaMigrations. A rolled-back attempt doesn't count; an
-// unfinished one (failed, or still running) blocks adoption.
+// exactly prismaMigrations, plus any of portedPrismaMigrations. A
+// rolled-back attempt doesn't count; an unfinished one (failed, or still
+// running) blocks adoption.
 func checkPrismaHistory(history []prismaRow) error {
 	applied := map[string]bool{}
 	for _, r := range history {

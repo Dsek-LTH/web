@@ -202,9 +202,8 @@ type GetAuthorForNotificationRow struct {
 
 // Resolves the display identity of a notification's sender: the plain
 // member fields, plus (if the author acted via a mandate) that mandate's
-// position name - mirrors getAuthorName's "Mandate" branch. Custom-author
-// bylines never send notifications in practice (no call site does), so
-// that branch isn't modeled here. author_is_staben is the same check as
+// position name. Nothing sends notifications as a custom byline, so those
+// aren't handled. author_is_staben is the same check as
 // in queries/articles.sql: posted as a staben mandate, or by a member in
 // staben today (nollning.StabenView hides the sender then).
 func (q *Queries) GetAuthorForNotification(ctx context.Context, id pgtype.UUID) (GetAuthorForNotificationRow, error) {
@@ -248,9 +247,8 @@ type GetMemberNameForNotificationRow struct {
 	LastName  pgtype.Text `json:"last_name"`
 }
 
-// Resolves a member's display name for message text the real Notifier
-// synthesizes itself (e.g. "X har gillat din nyhet") - mirrors getFullName's
-// inputs exactly (fullName in service.go is the Go port of getFullName).
+// A member's name for the notification texts the Notifier writes itself
+// (e.g. "X har gillat din nyhet"); see fullName in service.go.
 func (q *Queries) GetMemberNameForNotification(ctx context.Context, id pgtype.UUID) (GetMemberNameForNotificationRow, error) {
 	row := q.db.QueryRow(ctx, getMemberNameForNotification, id)
 	var i GetMemberNameForNotificationRow
@@ -352,9 +350,8 @@ type ListAllMemberIDsParams struct {
 	ExcludeMemberID pgtype.UUID   `json:"exclude_member_id"`
 }
 
-// Every member id - used for the ALWAYS_ON settingType bucket, which
-// (per SUBSCRIPTION_SETTINGS_MAP) has no subscription_settings row
-// requirement at all.
+// Every member id, for ALWAYS_ON notifications, which can't be turned
+// off and so need no subscription_settings row.
 func (q *Queries) ListAllMemberIDs(ctx context.Context, arg ListAllMemberIDsParams) ([]pgtype.UUID, error) {
 	rows, err := q.db.Query(ctx, listAllMemberIDs, arg.CandidateIds, arg.ExcludeMemberID)
 	if err != nil {
@@ -485,9 +482,9 @@ type ListMembersWithSubscriptionSettingParams struct {
 	FromAuthorID    pgtype.UUID   `json:"from_author_id"`
 }
 
-// Members subscribed to settingType, optionally narrowed to a specific
-// candidate id list (mirrors sendNotification's memberIds intersection),
-// and to members following one of tag_ids when given (announcements).
+// Members subscribed to settingType, optionally narrowed to a list of
+// candidate ids, and to members following one of tag_ids when given
+// (announcements).
 // Excludes fromMemberID (the sender) and any member already notified about
 // this exact (type, link, fromAuthorId) unless allowDuplicates.
 // The already-notified members are one uncorrelated NOT IN subquery
@@ -648,7 +645,7 @@ type ListNotificationsPageForMemberParams struct {
 	RowLimit int32       `json:"row_limit"`
 }
 
-// One page of the bell's lazily-loaded list (upstream #4846a125): newest
+// One page of the bell's lazily-loaded list: newest
 // first, the caller asks for one row more than it shows to know whether
 // there are more.
 func (q *Queries) ListNotificationsPageForMember(ctx context.Context, arg ListNotificationsPageForMemberParams) ([]Notification, error) {

@@ -7,10 +7,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/semesters"
 )
 
-// mandateInfo is the minimal shape the award rules need from a mandate -
-// its covered date range, whether the position is a board position, and
-// which committee (if any) it belongs to. Ported faithfully from
-// src/lib/server/medals/medals.ts.
+// mandateInfo is what the award rules need from a mandate: its dates,
+// whether the position is a board position, and its committee (if any).
 type mandateInfo struct {
 	Start       time.Time
 	End         time.Time
@@ -19,7 +17,7 @@ type mandateInfo struct {
 }
 
 // coveredSemesters unions the semesters covered by a set of mandates,
-// sorted ascending - mirrors getSemesters.
+// sorted ascending.
 func coveredSemesters(mandates []mandateInfo) []semesters.Semester {
 	set := map[semesters.Semester]bool{}
 	for _, m := range mandates {
@@ -45,8 +43,8 @@ func filterAtMost(sems []semesters.Semester, after semesters.Semester) []semeste
 	return out
 }
 
-// volunteerMedalSemester mirrors volunteerMedalSemester: awarded after the
-// 2nd distinct semester volunteered (sems is already sorted ascending).
+// volunteerMedalSemester is when the volunteer medal is awarded: after the
+// 2nd distinct semester volunteered (sems is sorted ascending).
 func volunteerMedalSemester(sems []semesters.Semester) (semesters.Semester, bool) {
 	if len(sems) < 2 {
 		return 0, false
@@ -54,7 +52,7 @@ func volunteerMedalSemester(sems []semesters.Semester) (semesters.Semester, bool
 	return sems[1], true
 }
 
-// committeeMedalSemester mirrors committeeMedalSemester: awarded after the
+// committeeMedalSemester is when a committee's medal is awarded: after the
 // 6th distinct semester volunteered for that committee.
 func committeeMedalSemester(sems []semesters.Semester) (semesters.Semester, bool) {
 	if len(sems) < 6 {
@@ -63,7 +61,7 @@ func committeeMedalSemester(sems []semesters.Semester) (semesters.Semester, bool
 	return sems[5], true
 }
 
-// gammalOchAcklig mirrors gammalOchÄckligSemester: needs >=8 total
+// gammalOchAcklig is when "Gammal och äcklig" is awarded: needs >=8 total
 // volunteer semesters, or >=6 volunteer + >=2 board semesters. Awarding
 // semester is the min(7, max(index of the 2nd board semester in sorted
 // volunteer semesters, 5))-th sorted volunteer semester, or the 8th

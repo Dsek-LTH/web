@@ -17,11 +17,8 @@ func toOpeningHour(row db.Markdown, loc string) CafeOpeningHours {
 	}
 }
 
-// shiftRow adapts the shared cafe_shifts-plus-worker column shape
-// (ListCafeShiftsInRangeRow is currently the only query producing it, but
-// keeping it a named adapter type matches the internal/booking/
-// internal/committees precedent for joined rows over a plain inline
-// struct literal at the call site).
+// shiftRow is a cafe shift joined with its worker
+// (ListCafeShiftsInRangeRow).
 type shiftRow struct {
 	ID                pgtype.UUID
 	Date              pgtype.Timestamp

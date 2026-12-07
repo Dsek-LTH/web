@@ -40,7 +40,7 @@
   let newYear = $state<number | null>(null);
 
   // A new season starts out with the latest one's dates moved to its year
-  // (the old fixed dates if there is none), so usually only the days need
+  // (fixed default dates if there is none), so usually only the days need
   // adjusting; changing the year moves them along.
   const template = $derived<Dates>(
     seasons[0] ?? {

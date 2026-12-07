@@ -1,5 +1,5 @@
-// Package songs is the songbook domain. Ported from
-// src/routes/(app)/songbook/*.
+// Package songs is the song archive (/songarchive) and the printed
+// songbook's entries (songbook.go).
 package songs
 
 import (
@@ -38,18 +38,16 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx), sanitizer: sanitize.UGC()}
 }
 
-// canSeeDeleted mirrors the old app's canAccessDeletedSongs: only a caller
-// holding SongDelete may request/see soft-deleted songs (list's
+// canSeeDeleted: only a caller holding SongDelete may see soft-deleted
+// songs (list's
 // includeDeleted, or a single song lookup that would otherwise 404).
 func canSeeDeleted(ctx context.Context) bool {
 	identity, ok := auth.FromContext(ctx)
 	return ok && identity.Has(apinames.SongDelete)
 }
 
-// List and Get both require SongRead - unlike Markdown/Alert's public
-// reads, the old Song ZModel gates ALL reads behind "song:read"
-// (`@@allow("read", has(auth().policies, "song:read"))`), not just
-// mutations - a real distinction to preserve, not an oversight to relax.
+// List and Get both require SongRead: unlike most content, songs aren't
+// public.
 func (s *Service) List(ctx context.Context, params ListParams) ([]Song, int, error) {
 	if err := auth.Require(ctx, apinames.SongRead); err != nil {
 		return nil, 0, err
@@ -226,11 +224,9 @@ func (s *Service) Restore(ctx context.Context, slugStr string) error {
 	return nil
 }
 
-// Categories returns the raw distinct category list - for the create/edit
-// forms' datalist autocomplete (mirrors getExistingCategories). Use
-// GroupedCategories for the list page's filter chips, which need the
-// grouped id->display-name map instead - two different shapes for two
-// different old-app call sites, not a redundant pair.
+// Categories returns every category in use, for the create/edit forms'
+// autocomplete. The list page's filter chips use GroupedCategories
+// instead.
 func (s *Service) Categories(ctx context.Context, includeDeleted bool) ([]string, error) {
 	raw, err := s.rawCategories(ctx, includeDeleted)
 	if err != nil {
@@ -291,9 +287,8 @@ func (s *Service) Melodies(ctx context.Context, includeDeleted bool) ([]string, 
 	return out, nil
 }
 
-// uniqueSlug mirrors slugifySongTitle from
-// src/routes/(app)/songbook/create/helpers.ts: slugify the title, then
-// suffix with a count if that slug prefix is already in use.
+// uniqueSlug slugifies the title, then adds a count if that slug is
+// already in use.
 func (s *Service) uniqueSlug(ctx context.Context, title string) (string, error) {
 	base := slug.Slugify(title)
 	prefix := dbutil.EscapeLike(base)

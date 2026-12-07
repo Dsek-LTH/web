@@ -5,7 +5,7 @@
 // markdown, "[@Name](/members/<studentId>)" - the name in it can go stale
 // if the member renames themselves, which is why the frontend re-renders
 // mentions from these members instead (replaceCommentTags in
-// src/lib/utils/client/commentTagging.ts).
+// apps/web/src/lib/utils/client/commentTagging.ts).
 package mentions
 
 import (
@@ -18,7 +18,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// tagRegex mirrors tagRegex in src/lib/utils/client/commentTagging.ts.
+// tagRegex is the same as the frontend's in commentTagging.ts.
 var tagRegex = regexp.MustCompile(`\[([^\]]*)\]\(/members/([^)]+)\)`)
 
 // StudentIDs returns the distinct student IDs mentioned across contents,

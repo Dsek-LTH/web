@@ -9,8 +9,8 @@ WHERE sqlc.narg('api_name')::text IS NULL OR ap.api_name = sqlc.narg('api_name')
 ORDER BY ap.api_name, ap.created_at;
 
 -- name: ListAPINameGrantCounts :many
--- Every apiName with at least one grant, and how many - the admin access
--- page's per-apiName badges (upstream #1291).
+-- Every apiName with at least one grant, and how many, for the admin
+-- access page.
 SELECT api_name, count(*)::int AS grant_count
 FROM api_access_policies
 GROUP BY api_name
@@ -36,12 +36,9 @@ RETURNING id, api_name, role, student_id, created_at;
 DELETE FROM api_access_policies WHERE id = $1;
 
 -- name: ListPoliciesForRolesOrStudentID :many
--- Mirrors hooks.server.helpers.ts's getAccessPolicies: a policy applies if
--- it's granted to any of the caller's derived roles, or to their
--- student_id specifically. Pass a NULL student_id for an anonymous caller
--- (no derived roles are ever real student ids) - "student_id = NULL" never
--- matches, which is the same no-op the old code got from Prisma ignoring
--- an undefined filter.
+-- A policy applies if it's granted to any of the caller's roles, or to
+-- their student_id. Pass a NULL student_id for an anonymous caller:
+-- "student_id = NULL" never matches.
 SELECT api_name
 FROM api_access_policies
 WHERE role = ANY(sqlc.arg('roles')::text[])

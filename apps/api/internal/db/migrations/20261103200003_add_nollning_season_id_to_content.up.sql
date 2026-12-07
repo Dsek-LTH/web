@@ -1,6 +1,5 @@
--- Direct FK replacing the old `[NOLLNING]`-tag-name-prefix convention
--- (src/lib/components/postReveal/types.ts's NOLLNING_TAG_PREFIX, matched
--- via startsWith against tags.name_sv) for "is this article/event part of
+-- Direct FK replacing the old app's convention of a tag whose name starts
+-- with "[NOLLNING]" for "is this article/event part of
 -- nollning, and which year's". A direct FK gives referential integrity
 -- and composes with ordinary topical tags instead of overloading them.
 ALTER TABLE articles ADD COLUMN nollning_season_id UUID REFERENCES nollning_seasons (id);

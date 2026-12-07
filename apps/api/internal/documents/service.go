@@ -31,9 +31,8 @@ func NewService(store storage.Backend, documentsBucket, filesBucket string) *Ser
 	return &Service{store: store, documentsBucket: documentsBucket, filesBucket: filesBucket}
 }
 
-// meetingPrefixByType mirrors documents/+page.server.ts's prefixByType -
-// the sub-prefix appended to "public/{year}/" when listing documentsBucket
-// for a given tab.
+// meetingPrefixByType is what each tab lists below "public/{year}/" in
+// documentsBucket.
 var meetingPrefixByType = map[string]string{
 	TypeBoardMeeting: "S",
 	TypeGuildMeeting: "",
@@ -53,7 +52,7 @@ func toDocumentFile(o storage.Object) StoredFile {
 
 // isGuildMeeting reports whether a meeting folder is a guild meeting's
 // ("HTM..."/"VTM..."). The folders are hand-named, so case and leading
-// spaces are ignored (main #1593).
+// spaces are ignored.
 func isGuildMeeting(name string) bool {
 	name = strings.TrimSpace(name)
 	return hasPrefixFold(name, "HTM") || hasPrefixFold(name, "VTM")
@@ -65,10 +64,10 @@ func hasPrefixFold(s, prefix string) bool {
 
 // ListMeetings lists one year's meetings of one kind. Board meetings are the
 // "S..." folders, guild meetings "HTM..."/"VTM..." (in any case), other
-// meetings every folder but those; SRD meetings are the documents bucket's "Möte ..."
-// folders together with the files bucket's public/srd/{year}, where files
-// outside a "SRD..." or "Möte ..." folder (from before the folders) are
-// meetings of their own, named after the file.
+// meetings every folder but those; SRD meetings are the documents bucket's
+// "Möte ..." folders together with the files bucket's public/srd/{year},
+// where files outside a "SRD..." or "Möte ..." folder (from before the
+// folders) are meetings of their own, named after the file.
 func (s *Service) ListMeetings(ctx context.Context, docType string, year int) ([]Meeting, error) {
 	if err := auth.Require(ctx, apinames.FileDocumentsRead); err != nil {
 		return nil, err
@@ -122,9 +121,8 @@ func (s *Service) ListMeetings(ctx context.Context, docType string, year int) ([
 
 // ListRequirements lists one year's requirement profiles, grouped by
 // folder: the path between public/kravprofiler/{year} and the file name,
-// usually the guild meeting or committee (main #1516 dropped the year the
-// folder names used to start with). Files right in the year's folder have
-// the folder "".
+// usually the guild meeting or committee. Files right in the year's
+// folder have the folder "".
 func (s *Service) ListRequirements(
 	ctx context.Context,
 	year int,
@@ -160,7 +158,7 @@ func (s *Service) ListRequirements(
 }
 
 // requirementFolder is the folder a requirement profile is in below
-// public/kravprofiler/{year}: main's getRequirementProfileFolder.
+// public/kravprofiler/{year}.
 func requirementFolder(key string) string {
 	parts := strings.Split(key, "/")
 	if len(parts) <= 4 {
@@ -171,7 +169,7 @@ func requirementFolder(key string) string {
 
 // ListRequirementFolders lists the folders requirement profiles have been
 // uploaded to in any year, one level deep and sorted, for the upload form
-// to suggest (main #1516). Needs fileHandler:files:read.
+// to suggest. Needs fileHandler:files:read.
 func (s *Service) ListRequirementFolders(ctx context.Context) ([]string, error) {
 	if err := auth.Require(ctx, apinames.FileFilesRead); err != nil {
 		return nil, err
@@ -197,14 +195,14 @@ func (s *Service) ListRequirementFolders(ctx context.Context) ([]string, error) 
 // firstDocumentYear is the guild's founding year.
 const firstDocumentYear = 1962
 
-// uploadTarget resolves an upload type to its bucket/prefix/create-policy,
-// matching documents/upload/helpers.ts's typeToPath table exactly.
+// uploadTarget resolves an upload type to its bucket, prefix and create
+// policy.
 func (s *Service) uploadTarget(
 	uploadType string,
 	year int,
 	folder string,
 ) (bucket, prefix, createPolicy string, err error) {
-	// The old upload form's bounds: from the guild's founding to next year.
+	// From the guild's founding to next year.
 	if last := time.Now().Year() + 1; year < firstDocumentYear || year > last {
 		return "", "", "", invalidf("year %d is outside %d-%d", year, firstDocumentYear, last)
 	}
@@ -449,11 +447,7 @@ func (s *Service) Update(
 }
 
 // DeleteRequirement removes one requirement-profile file. Requirement
-// files only ever live in filesBucket (see uploadTarget), so - unlike
-// Delete - there's no type-derived bucket ambiguity to resolve; this fixes
-// the same class of bug documents/requirements/+page.server.ts's own
-// deleteFile action had (it always targeted documentsBucket, where
-// requirement files never live).
+// profiles are always in filesBucket (see uploadTarget).
 func (s *Service) DeleteRequirement(ctx context.Context, id string) error {
 	if err := auth.Require(ctx, apinames.FileFilesDelete); err != nil {
 		return err
@@ -461,19 +455,12 @@ func (s *Service) DeleteRequirement(ctx context.Context, id string) error {
 	return s.store.Remove(ctx, s.filesBucket, []string{id})
 }
 
-// miscPrefix is admin/minio's fixed MISCELLANEOUS_FILES_PREFIX - "a page
-// to upload files to the server and get a link back", the old app's own
-// doc comment for it.
+// miscPrefix is where /admin/minio stores files: a page to upload files
+// and get a link back.
 const miscPrefix = "public/miscellaneous"
 
-// ListMisc lists admin/minio's browser - every file under miscPrefix (plus
-// any subfolder prefix a caller has uploaded into) in filesBucket. Requires
-// FileFilesRead, matching fileHandler.ts's real getInBucket check (the old
-// page's own load() additionally required FILES.BUCKET(...).CREATE before
-// even calling getInBucket - a stricter, redundant outer gate for a page
-// whose only real purpose is uploading, not replicated as a second
-// requirement here since the real enforced check inside fileHandler was
-// always just READ).
+// ListMisc lists /admin/minio's files: everything under miscPrefix in
+// filesBucket, subfolders included. Requires FileFilesRead.
 func (s *Service) ListMisc(ctx context.Context) ([]StoredFile, error) {
 	if err := auth.Require(ctx, apinames.FileFilesRead); err != nil {
 		return nil, err
@@ -491,7 +478,7 @@ func (s *Service) ListMisc(ctx context.Context) ([]StoredFile, error) {
 
 // GetMisc returns one file under miscPrefix, for pages that serve a file
 // from there to signed-in members only (e.g. /dcompassen/2026). Any
-// signed-in member, like the old route's check.
+// signed-in member may.
 func (s *Service) GetMisc(ctx context.Context, name string) ([]byte, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -510,10 +497,9 @@ func (s *Service) GetMisc(ctx context.Context, name string) ([]byte, error) {
 	return data, nil
 }
 
-// miscUploadKey mirrors admin/minio's upload action: `prefix` (default
-// "/") is appended to miscPrefix, with the resulting "//" collapsed and any
-// trailing slash trimmed, exactly as the old
-// `${MISCELLANEOUS_FILES_PREFIX}${prefix}`.replace("//", "/") did.
+// miscUploadKey is the folder an /admin/minio upload goes to: prefix
+// (default "/") appended to miscPrefix, with the first "//" collapsed
+// and any trailing slash trimmed.
 func miscUploadKey(prefix, name, originalFilename string) string {
 	full := strings.Replace(miscPrefix+prefix, "//", "/", 1)
 	full = strings.TrimSuffix(full, "/")
@@ -541,8 +527,8 @@ func (s *Service) UploadMisc(
 	return &StoredFile{ID: key, Name: path.Base(key), URL: url}, nil
 }
 
-// DeleteMisc removes one file from admin/minio's browser, gated on
-// FileFilesDelete (matching fileHandler.ts's remove() check).
+// DeleteMisc removes one file from /admin/minio. Requires
+// FileFilesDelete.
 func (s *Service) DeleteMisc(ctx context.Context, id string) error {
 	if err := auth.Require(ctx, apinames.FileFilesDelete); err != nil {
 		return err

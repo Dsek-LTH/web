@@ -7,10 +7,8 @@
   import { toast } from "$lib/stores/toast";
   import type { Snippet } from "svelte";
 
-  // Pure-proxy mutation:
-  // calls the Go API directly from the client, no SvelteKit server action,
-  // no zod - Go's own auth.Require(apinames.NewsArticleDelete)/author
-  // bypass is the only real gate either way (see
+  // Deleting calls Go directly from the browser, with no SvelteKit action
+  // or zod in between: Go decides who may delete (see
   // apps/api/internal/articles.Service.Delete).
   let {
     slug,

@@ -28,7 +28,7 @@
     "https://raw.githubusercontent.com/Dsek-LTH/grafik/refs/heads/main/guild/dsek/color.svg";
 
   // `lightImageUrl` is the icon for light theme, `darkImageUrl` for dark theme
-  // — mirrors the behaviour of CommitteeIcon.
+  // — like CommitteeIcon.
   let dark = $derived(
     imageOverride ??
       (other

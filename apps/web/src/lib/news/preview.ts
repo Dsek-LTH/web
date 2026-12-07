@@ -68,8 +68,8 @@ export const getPreviewBody = (
 
 /**
  * Builds everything the editor preview needs from the current form state. The
- * image ordering and cover rules intentionally mirror what the server action
- * persists for create and update, so the preview does not promise a different
+ * image ordering and cover rules are the same as what the server action
+ * saves for create and update, so the preview does not promise a different
  * article than the one that will be saved.
  */
 export const buildArticlePreview = ({

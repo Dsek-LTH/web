@@ -10,11 +10,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// Member/Tag/Comment are aliased from internal/apitypes (same members/tags
-// tables articles already uses) rather than defined here - see that
-// package's doc comment for why: huma's OpenAPI schema registry panics on
-// two same-named-but-distinct Go structs once both internal/articles and
-// internal/events register routes on one huma.API.
+// Shared DTOs, aliased from internal/apitypes (see its doc comment for
+// why).
 type (
 	Member    = apitypes.Member
 	Tag       = apitypes.Tag
@@ -22,12 +19,8 @@ type (
 	Committee = apitypes.Committee
 )
 
-// EventSummary is the list-view shape: going/interested/comments are counts
-// only, not full lists - EventDetail adds the full lists. This
-// deliberately diverges from the old Prisma getAllEvents/getEvent, which
-// both eagerly loaded full going/interested/comment lists even for list
-// views - the same "summary vs detail"
-// split articles' ArticleSummary/ArticleDetail already established.
+// EventSummary is the list-view shape: going/interested/comments are
+// counts only; EventDetail adds the full lists.
 type EventSummary struct {
 	ID                 string    `json:"id"`
 	Slug               string    `json:"slug"                         doc:"URL key."`
@@ -52,9 +45,9 @@ type EventSummary struct {
 	Author             Member    `json:"author"                       doc:"Who created the event."`
 	Tags               []Tag     `json:"tags"`
 	// CommitteeID/Committee are the organizing committee picked in the
-	// event form (upstream #1198) - Organizer still carries its Swedish
-	// name as text (see Service.resolveCommittee). Committee is a minimal
-	// sub-object (id, name, shortName, symbolUrl), nil without one.
+	// event form; Organizer carries its Swedish name as text too (see
+	// Service.resolveCommittee). Committee has only id, name, shortName
+	// and symbolUrl, and is nil without one.
 	CommitteeID     *string    `json:"committeeId,omitempty" doc:"The organizing committee."`
 	Committee       *Committee `json:"committee,omitempty"   doc:"The organizing committee: id, name, shortName and symbolUrl only."`
 	CommentCount    int        `json:"commentCount"`
@@ -71,18 +64,14 @@ type EventDetail struct {
 	// TaggedMembers are the members @mentioned in Comments (by the
 	// "[@Name](/members/<studentId>)" markdown the comment form inserts),
 	// so the frontend can render each mention with the member's current
-	// name - replaces the old SvelteKit-side getAllTaggedMembers Prisma
-	// lookup the event/article detail pages used to run after the fact.
+	// name.
 	TaggedMembers []Member `json:"taggedMembers" doc:"Members @mentioned in the comments, with their current names."`
 	Going         []Member `json:"going"`
 	Interested    []Member `json:"interested"`
-	// CanEdit/CanDelete are the acting identity's own permissions on this
-	// event, computed server-side from the same checks Update/Delete
-	// themselves enforce (see Service.detail) - CanEdit mirrors Update's
-	// author-or-EventUpdate bypass, CanDelete mirrors Delete's
-	// EventDelete-only check (no author bypass - see Delete's doc comment).
-	// The frontend reads these rather than recompute them: Go is the only
-	// place authorization is decided.
+	// CanEdit/CanDelete are whether the caller may edit (author or
+	// EventUpdate) or delete (EventDelete) this event, from the same checks
+	// Update and Delete make. The frontend reads these rather than deciding
+	// itself.
 	CanEdit   bool `json:"canEdit"   doc:"Whether the caller may edit the event (its author, or event:update)."`
 	CanDelete bool `json:"canDelete" doc:"Whether the caller may delete the event (event:delete)."`
 	// Recurring is the series this event belongs to (its type, separation
@@ -100,10 +89,9 @@ type EventList struct {
 	PageCount int            `json:"pageCount" doc:"Number of pages at this pageSize."`
 }
 
-// EditScope selects how a write to one occurrence of a recurring series
-// affects its siblings - shared by Update and Delete, mirroring the old
-// TS actionType enum ("THIS" | "FUTURE" | "ALL"). Meaningless (treated as
-// This) for an event that isn't part of a series.
+// EditScope selects how an edit or delete of one occurrence of a
+// recurring series affects the others. For an event that isn't part of a
+// series it is always This.
 type EditScope string
 
 const (
@@ -131,10 +119,9 @@ type Recurrence struct {
 	EndAt           time.Time     `json:"endAt"           doc:"The series' last day (inclusive)."`
 }
 
-// EventInput is the writable shape of an event, shared by create and
-// update (update is full-replace / PUT semantics, same convention as
-// articles.ArticleInput - see its doc comment). Recurring is only
-// meaningful on Create; Update/Delete take EditScope instead.
+// EventInput is an event's writable fields, for create and update (which
+// replaces every field). Recurring is only used on create; Update and
+// Delete take EditScope instead.
 type EventInput struct {
 	TitleSv            string      `json:"titleSv"`
 	TitleEn            *string     `json:"titleEn"`

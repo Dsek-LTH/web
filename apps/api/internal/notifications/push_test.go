@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// Mirrors upstream's push.test.ts getUnregisteredTokens case.
 func TestUnregisteredTokens(t *testing.T) {
 	var res expoPushResponse
 	raw := `{"data":[

@@ -24,15 +24,11 @@
   }: {
     isEditing: boolean;
     phadderGroups: Array<components["schemas"]["PhadderGroup"]>;
-    // Only groups belonging to the currently-active nollning season are
-    // offered - season is the real concept now, not classYear-matches-a-
-    // bare-year (see backend's Phase 2 nollning redesign). null outside
-    // any active season, in which case nothing is offered.
+    // Only the current nollning season's groups are offered; outside a
+    // season (null) none are.
     currentSeasonId: string | null;
     data: SuperValidated<PhadderGroupSchema>;
-    // Only `.id` is actually read (see the Dialog.Root open condition below)
-    // - loosened from the full Prisma `Member` type since this page is now
-    // Go-backed for its core profile fields.
+    // Only `.id` is read (see the Dialog.Root open condition below).
     viewedMember: { id: string };
     showModal: boolean;
   } = $props();

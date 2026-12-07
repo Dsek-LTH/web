@@ -5,23 +5,15 @@ import (
 	"sort"
 )
 
-// rawNotification is one row straight from the notifications table, plus
-// its resolved sender - the input to groupNotifications, mirroring
-// ExpandedNotification.
+// rawNotification is one row from the notifications table plus its
+// resolved sender: the input to groupNotifications.
 type rawNotification struct {
 	NotificationGroup
 	fromAuthor *NotificationAuthor
 }
 
-// groupAuthorNames mirrors group.ts's groupAuthorNames - the
-// "John Smith, Jane Doe och 3 andra" text for a merged group.
-//
-// Real bug fixed while porting, not replicated: the old TS's exactly-3-
-// authors branch read `getAuthorName(secondAuthor)` into `thirdAuthorName`
-// (a copy-paste typo - it should have read the third author), so a group of
-// exactly 3 always displayed the second author's name twice. Unambiguous
-// typo, not a design choice - same class of fix as songbook's minutes
-// substring comma bug.
+// groupAuthorNames is the "John Smith, Jane Doe och 3 andra" text for a
+// merged group.
 func groupAuthorNames(authors []NotificationAuthor) string {
 	n := len(authors)
 	if n == 0 {
@@ -41,11 +33,9 @@ func groupAuthorNames(authors []NotificationAuthor) string {
 	return fmt.Sprintf("%s, %s och %s", first, authors[1].Name, authors[2].Name)
 }
 
-// getGroupTexts mirrors getGroupTexts - synthesizes a merged group's
-// title/message. Only called for types where shouldMergeNotifications is
-// true (see mergeNotifications below), matching the old switch's coverage
-// exactly (it panics on an unhandled type; NEW_ARTICLE/COMMENT/etc. never
-// reach here since they never merge).
+// getGroupTexts writes a merged group's title and message. It's only
+// called for types where shouldMergeNotifications is true (see
+// mergeNotifications below), and handles each of them.
 func getGroupTexts(g NotificationGroup) (title, message string) {
 	names := groupAuthorNames(g.Authors)
 	switch NotificationType(g.Type) {
@@ -62,10 +52,8 @@ func getGroupTexts(g NotificationGroup) (title, message string) {
 	case TypePing:
 		return g.Title, fmt.Sprintf("%s har pingat dig", names)
 	default:
-		// Matches the old code's thrown error for an unmerged type reaching
-		// here - shouldn't happen since mergeNotifications only calls this
-		// when shouldMergeNotifications[type] is true, and every true entry
-		// is handled above.
+		// Unreachable: mergeNotifications only calls this for the types
+		// handled above.
 		return g.Title, g.Message
 	}
 }
@@ -127,9 +115,9 @@ func toGroup(n rawNotification) NotificationGroup {
 	}
 }
 
-// mergeNotifications mirrors mergeNotifications: a same-(type,link) bucket
-// either collapses into one Group (if shouldMergeNotifications[type]) or
-// stays as one Group per notification.
+// mergeNotifications turns a bucket of same-(type, link) notifications
+// into one Group (if shouldMergeNotifications[type]) or one Group per
+// notification.
 func mergeNotifications(bucket []rawNotification) []NotificationGroup {
 	if len(bucket) == 1 {
 		return []NotificationGroup{toGroup(bucket[0])}
@@ -144,10 +132,9 @@ func mergeNotifications(bucket []rawNotification) []NotificationGroup {
 	return []NotificationGroup{mergeGroup(bucket)}
 }
 
-// groupNotifications mirrors groupNotifications - buckets by (type, link),
-// merges each bucket, then re-sorts every resulting Group latest-first
-// (bucketing loses the original ordering, same as the old Object-keyed
-// implementation).
+// groupNotifications buckets notifications by (type, link), merges each
+// bucket, then sorts the groups newest first again (bucketing loses the
+// order).
 func groupNotifications(notifications []rawNotification) []NotificationGroup {
 	order := make([]string, 0)
 	buckets := make(map[string][]rawNotification)

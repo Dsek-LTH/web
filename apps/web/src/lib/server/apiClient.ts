@@ -8,24 +8,13 @@ import type { paths } from "$lib/api/schema";
 /**
  * A per-request Go API client for `.server.ts` load/action code.
  *
- * $lib/api/client's shared `api` singleton is correct for real browser
- * fetches (the browser's own cookie jar attaches the session cookie and
- * stores any Set-Cookie response automatically - nothing to do there).
- * But a call made from inside the Node process itself - a
- * `+page.server.ts` load or form action - is a server-to-server request
- * with no browser involved at any point, so `credentials: "include"` has
- * no ambient cookie jar to draw from and silently does nothing. This is
- * the exact same problem src/lib/server/goAuth.ts's fetchIdentity() has
- * always had to solve by hand for its own call to Go's /me; this
- * generalizes that same forwarding to every other endpoint a
- * `.server.ts` file calls.
+ * On the server there's no browser cookie jar, so the shared `api` from
+ * $lib/api/client calls Go anonymously there. This client sends the
+ * caller's cookies with every call and passes any Set-Cookie (a refreshed
+ * session) back, as fetchIdentity in goAuth.ts does for /me.
  *
- * By the time any route's load/action runs, hooks.server.ts's
- * identityHandle has already called fetchIdentity() once for this same
- * request (and, via forwardSetCookies, already rewritten event.cookies if
- * Go silently refreshed the session) - so reading from event.cookies here
- * rather than the raw incoming request header always sees that freshest
- * value, not a stale one.
+ * The cookies come from event.cookies, which already holds a session Go
+ * refreshed earlier in this request (identityHandle runs first).
  */
 export function serverApi(event: RequestEvent) {
   const client = createClient<paths>({

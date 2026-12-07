@@ -58,9 +58,6 @@ export const loadHomeData = async (event: RequestEvent) => {
   const lastBoardMeeting = boardMeetings.pop();
 
   // NEWS
-  // Ordered by publishedAt (the Go API's only order), not createdAt like
-  // the old query - these only diverge for an article edited well after a
-  // scheduled publish, which doesn't matter for a 3-item homepage widget.
   const newsPromise = api
     .GET("/articles", { params: { query: { pageSize: 4 } } })
     .then((res) => res.data?.articles ?? []);
@@ -69,8 +66,7 @@ export const loadHomeData = async (event: RequestEvent) => {
   const endDate = dayjs(now).add(6, "day").endOf("day").toDate();
 
   // EVENTS
-  // Every event overlapping this week, from Go's range listing (upstream
-  // switched this to an overlap check too).
+  // Every event overlapping this week.
   const eventsPromise = api
     .GET("/events", {
       params: {
@@ -111,11 +107,8 @@ export const loadHomeData = async (event: RequestEvent) => {
     m.home_change(),
   ].at(Math.floor(Math.random() * 5))!;
 
-  // Elections
-  // Ordered soonest-closing first (the Go API's only order for this list),
-  // not newest-announced first like the old query - a deliberate
-  // simplification for a 3-item homepage widget rather than adding a
-  // second order variant to the endpoint.
+  // ELECTIONS
+  // Soonest-closing first.
   const electionsPromise = api
     .GET("/elections")
     .then((res) => (res.data ?? []).slice(0, 3));

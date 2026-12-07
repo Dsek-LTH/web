@@ -6,14 +6,11 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// committeeRow is the scalar shape every sqlc-generated committee row type
-// shares (ListCommitteesWithCountsRow, GetCommitteeByShortNameRow,
-// db.Committee, ...) - sqlc generates a distinct Go struct per query even
-// when the columns are identical, so callers adapt their row into this one
-// with a trivial field-for-field copy, then call toCommittee once. This is
-// the single place Committee's field resolution (Name/Description from
-// their Sv/En pairs) lives, rather than at every construction site - see
-// toPosition below for the same pattern.
+// committeeRow is the columns every committee row type shares
+// (ListCommitteesWithCountsRow, GetCommitteeByShortNameRow, db.Committee,
+// ...). sqlc generates a struct per query even when the columns are the
+// same, so callers copy their row into this one and convert it with
+// toCommittee, which resolves Name/Description in one place.
 type committeeRow struct {
 	ID            pgtype.UUID
 	NameSv        string
@@ -26,17 +23,13 @@ type committeeRow struct {
 	MonoImageUrl  pgtype.Text
 	SymbolUrl     pgtype.Text
 	BannerUrl     pgtype.Text
-	// IsBannerTextLight is a pointer here (unlike the live DB column, which
-	// is a plain NOT NULL bool) so a caller that never fetched this column
-	// - GetPosition's minimal joined committee sub-object, which only
-	// selects name/shortName - can leave it nil and have toCommittee omit
-	// it, rather than have it default to a possibly-wrong `false`.
+	// IsBannerTextLight is a pointer (the column is NOT NULL) so a
+	// query that doesn't select it, like GetPosition's, leaves it out
+	// instead of reporting false.
 	IsBannerTextLight *bool
 	PreviewUrl        pgtype.Text
-	// MandateCount/MemberCount are nil for row types that don't compute
-	// them (e.g. db.Committee, UpdateCommittee's return) - toCommittee
-	// passes nil straight through, matching Committee's own "nil where not
-	// populated" convention for these two fields.
+	// MandateCount/MemberCount are nil for row types that don't count
+	// them (e.g. db.Committee, UpdateCommittee's result).
 	MandateCount *int64
 	MemberCount  *int64
 }
@@ -64,11 +57,10 @@ func toCommittee(r committeeRow, loc string) Committee {
 	}
 }
 
-// positionRow is the scalar shape every sqlc-generated position row type
-// shares (ListPositionsRow, GetPositionRow, UpdatePositionRow, ...) - same
-// adapt-then-convert pattern as committeeRow above. Committee/EmailAliases
-// aren't part of this shape since they're populated conditionally by the
-// caller (not every position fetch joins a committee or looks up aliases).
+// positionRow is the columns every position row type shares
+// (ListPositionsRow, GetPositionRow, UpdatePositionRow, ...), like
+// committeeRow. The caller fills in Committee and EmailAliases where it
+// fetched them.
 type positionRow struct {
 	ID            string
 	NameSv        string

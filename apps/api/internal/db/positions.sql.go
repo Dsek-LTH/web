@@ -40,9 +40,8 @@ type GetPositionRow struct {
 	CommitteeShortName pgtype.Text `json:"committee_short_name"`
 }
 
-// Joins the committee (name/shortName), unlike UpdatePosition -
-// the position detail page links/displays the committee without a second
-// request.
+// Joins the committee's name and short name, which the position page
+// shows and links to.
 func (q *Queries) GetPosition(ctx context.Context, id string) (GetPositionRow, error) {
 	row := q.db.QueryRow(ctx, getPosition, id)
 	var i GetPositionRow
@@ -110,10 +109,9 @@ type ListBoardRow struct {
 
 // Board positions (board_member=true, active=true) with their current
 // holder, one row per position (LEFT JOIN LATERAL picks at most the most
-// recently-started active mandate; NULL member fields mean vacant) - backs
-// GET /board. Staben redaction (hiding organizing-committee positions from
-// viewers without MemberSeeStaben) happens in committees.Service.ListBoard,
-// not here - this query returns the unredacted set.
+// recently-started active mandate; NULL member fields mean vacant), for
+// GET /board. committees.Service.ListBoard hides staben's positions from
+// those who may not see them.
 func (q *Queries) ListBoard(ctx context.Context) ([]ListBoardRow, error) {
 	rows, err := q.db.Query(ctx, listBoard)
 	if err != nil {

@@ -9,8 +9,7 @@ import (
 // ListEvents/GetEventBySlug/GetEventRowBySlug. The three sqlc row types are
 // structurally identical (same SELECT list, same column order) so callers
 // convert with a plain Go type conversion, e.g.
-// toEventSummary(db.ListEventsRow(row), locale) - same pattern as
-// internal/articles.toArticleSummary.
+// toEventSummary(db.ListEventsRow(row), locale).
 func toEventSummary(row db.ListEventsRow, loc string) EventSummary {
 	shortSv := dbutil.TextPtr(row.ShortDescriptionSv)
 	shortEn := dbutil.TextPtr(row.ShortDescriptionEn)

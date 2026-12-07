@@ -1,5 +1,4 @@
-// Package readme serves issues of the README newsletter. Ported from
-// src/routes/(app)/readme/[year]/[number].
+// Package readme serves issues of the README newsletter.
 package readme
 
 import (
@@ -34,7 +33,7 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// Get returns issue number of year. Public, like the old page.
+// Get returns issue number of year. Public.
 func (s *Service) Get(ctx context.Context, year, number int32) (*ReadmeIssue, error) {
 	row, err := s.queries.GetReadmeIssue(ctx, db.GetReadmeIssueParams{Year: year, Number: number})
 	if errors.Is(err, pgx.ErrNoRows) {

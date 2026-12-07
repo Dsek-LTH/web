@@ -10,10 +10,6 @@ import (
 // Scheduler drives the two time-based steps of a release's lifecycle
 // in-process: running the grace-window lottery at opens_at+grace_window, and
 // periodically sweeping expired offers so the waitlist keeps advancing.
-// Kept in-process (rather than delegating to an external scheduler over
-// HTTP) since ticket-service itself owns all the time-sensitive data, and a
-// live per-release timer plus a cheap periodic sweep needs no durable
-// cross-service scheduling.
 type Scheduler struct {
 	svc *Service
 }

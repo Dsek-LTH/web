@@ -84,8 +84,8 @@ var prismaMigrations = []string{
 	"20261103200000_add_member_birth_date",
 }
 
-// portedPrismaMigrations are Prisma migrations main gained after the
-// squash, each ported to a Go migration after the baseline that skips what
+// portedPrismaMigrations are Prisma migrations the old app gained after the
+// squash, each redone as a Go migration after the baseline that skips what
 // already exists. A database may have run any of them under Prisma before
 // switching, so adoption accepts them on top of prismaMigrations; `up` then
 // runs the Go versions, which change nothing where Prisma already did.

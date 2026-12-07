@@ -1,6 +1,3 @@
-// Package api wires the article/tag/upload endpoints through huma
-// (github.com/danielgtaylor/huma/v2) on top of the stdlib net/http mux -
-// see huma_articles.go.
 package api
 
 import (
@@ -90,12 +87,11 @@ func OpenAPI() *huma.OpenAPI {
 	return registerRoutes(http.NewServeMux(), Services{}).OpenAPI()
 }
 
-// NewRouter registers every endpoint. Every request is authenticated via
-// authenticator before reaching a handler; handlers and Service methods
-// read "who is doing this" from the request context (see internal/auth),
-// never from the request body. oidcClient is nil when AUTH_MOCK is active
-// (see cmd/api) - /auth/login, /auth/callback, /auth/logout are simply not
-// registered in that case, same as a real deployment never mocking auth.
+// NewRouter registers every endpoint. authenticator resolves every
+// request's identity before its handler runs; handlers and services read
+// the acting member from the context (see internal/auth), never from the
+// request body. oidcClient is nil with AUTH_MOCK, and then /auth/* isn't
+// registered.
 func NewRouter(
 	s Services,
 	authenticator auth.Authenticator,
@@ -156,11 +152,8 @@ func registerRoutes(mux *http.ServeMux, s Services) huma.API {
 	registerReadmeRoutes(api, s.Readme)
 	registerSearchRoutes(api, s.Search)
 
-	// Plain handlers: their responses aren't JSON, or (Salto, the password
-	// sync) they take a raw body. They're still behind the same middleware.
-	// This exact path is polled by the university's own Salto door-lock
-	// system, unauthenticated - see SaltoHandler's doc comment and
-	// apps/web/src/routes/(app)/salto/README.md ("this URL must not be changed").
+	// Plain handlers, for Salto's plain-text list and the password sync's raw
+	// body. They're still behind the same middleware.
 	handlePlain(mux, "GET /salto/{door}", SaltoHandler(s.Doors))
 	handlePlain(
 		mux,
@@ -265,12 +258,9 @@ func (s *statusRecorder) WriteHeader(code int) {
 // Unwrap lets http.ResponseController reach the real writer (flushing).
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
-// withCORS echoes allowedOrigin (SvelteKit's own origin, PUBLIC_FRONTEND_URL)
-// rather than "*", and sets Allow-Credentials - required now that the
-// session cookie (see internal/auth) rides along on every request, since
-// browsers reject "*" combined with credentialed requests outright. This is
-// the revisit the old comment here flagged as coming once real auth
-// existed.
+// withCORS allows allowedOrigin (the frontend, PUBLIC_FRONTEND_URL) with
+// credentials, so the browser sends the session cookie. Browsers reject
+// "*" for credentialed requests, so the origin is echoed.
 func withCORS(allowedOrigin string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

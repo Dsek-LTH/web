@@ -1,5 +1,5 @@
-// Package alerts is the site-wide banner-message domain. Ported from
-// src/routes/(app)/admin/alerts and the old api/closeAlert endpoint.
+// Package alerts is the site-wide banner messages, managed at
+// /admin/alerts, which members can dismiss for themselves.
 package alerts
 
 import (
@@ -23,8 +23,8 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// validSeverities mirrors the old app's zod enum - Alert.svelte's
-// severity-to-icon map has no fallback for anything else.
+// validSeverities are the severities Alert.svelte has an icon for; it has
+// no fallback for anything else.
 var validSeverities = map[string]bool{
 	"info": true, "success": true, "warning": true, "error": true,
 }
@@ -37,10 +37,8 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// List is a public read (matches the old ZModel's @@allow("read", true)) -
-// non-removed alerts, each with ClosedByMe resolved for the acting identity
-// when one exists (false for an anonymous caller, same as "hasn't closed
-// it").
+// List lists the alerts that aren't removed, for anyone. ClosedByMe is
+// whether the acting member dismissed it (always false when anonymous).
 func (s *Service) List(ctx context.Context) ([]Alert, error) {
 	rows, err := s.queries.ListActiveAlerts(ctx)
 	if err != nil {
@@ -127,12 +125,8 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-// Close records the acting member's dismissal of an alert - a self-service
-// action requiring only a real (non-anonymous) identity, not AlertManage,
-// matching the old api/closeAlert endpoint's actual behavior (it had no
-// explicit authorize() call at all - any logged-in member could close any
-// alert for themselves; that's the real gate being replicated here, not a
-// gap being introduced).
+// Close dismisses an alert for the acting member. Any signed-in member
+// may dismiss any alert for themselves; it needs no policy.
 func (s *Service) Close(ctx context.Context, id string) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {

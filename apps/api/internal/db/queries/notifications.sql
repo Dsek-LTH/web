@@ -41,9 +41,8 @@ SELECT count(*) FROM notifications WHERE member_id = $1 AND read_at IS NULL;
 -- name: GetAuthorForNotification :one
 -- Resolves the display identity of a notification's sender: the plain
 -- member fields, plus (if the author acted via a mandate) that mandate's
--- position name - mirrors getAuthorName's "Mandate" branch. Custom-author
--- bylines never send notifications in practice (no call site does), so
--- that branch isn't modeled here. author_is_staben is the same check as
+-- position name. Nothing sends notifications as a custom byline, so those
+-- aren't handled. author_is_staben is the same check as
 -- in queries/articles.sql: posted as a staben mandate, or by a member in
 -- staben today (nollning.StabenView hides the sender then).
 SELECT a.id, m.first_name, m.nickname, m.last_name, m.picture_path,
@@ -74,9 +73,9 @@ SELECT member_id FROM authors WHERE id = sqlc.arg(id);
 SELECT DISTINCT "A" AS member_id FROM _member_tag_subscriptions WHERE "B" = ANY(sqlc.arg(tag_ids)::uuid[]);
 
 -- name: ListMembersWithSubscriptionSetting :many
--- Members subscribed to settingType, optionally narrowed to a specific
--- candidate id list (mirrors sendNotification's memberIds intersection),
--- and to members following one of tag_ids when given (announcements).
+-- Members subscribed to settingType, optionally narrowed to a list of
+-- candidate ids, and to members following one of tag_ids when given
+-- (announcements).
 -- Excludes fromMemberID (the sender) and any member already notified about
 -- this exact (type, link, fromAuthorId) unless allowDuplicates.
 -- The already-notified members are one uncorrelated NOT IN subquery
@@ -103,9 +102,8 @@ WHERE (sqlc.narg(candidate_ids)::uuid[] IS NULL OR m.id = ANY(sqlc.narg(candidat
   );
 
 -- name: ListAllMemberIDs :many
--- Every member id - used for the ALWAYS_ON settingType bucket, which
--- (per SUBSCRIPTION_SETTINGS_MAP) has no subscription_settings row
--- requirement at all.
+-- Every member id, for ALWAYS_ON notifications, which can't be turned
+-- off and so need no subscription_settings row.
 SELECT id FROM members
 WHERE (sqlc.narg(candidate_ids)::uuid[] IS NULL OR id = ANY(sqlc.narg(candidate_ids)::uuid[]))
   AND (sqlc.narg(exclude_member_id)::uuid IS NULL OR id != sqlc.narg(exclude_member_id)::uuid);
@@ -159,13 +157,12 @@ SELECT key, value FROM admin_settings WHERE key = ANY(sqlc.arg(keys)::text[]);
 SELECT id, name_sv, name_en, color FROM tags WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: GetMemberNameForNotification :one
--- Resolves a member's display name for message text the real Notifier
--- synthesizes itself (e.g. "X har gillat din nyhet") - mirrors getFullName's
--- inputs exactly (fullName in service.go is the Go port of getFullName).
+-- A member's name for the notification texts the Notifier writes itself
+-- (e.g. "X har gillat din nyhet"); see fullName in service.go.
 SELECT first_name, nickname, last_name FROM members WHERE id = $1;
 
 -- name: ListNotificationsPageForMember :many
--- One page of the bell's lazily-loaded list (upstream #4846a125): newest
+-- One page of the bell's lazily-loaded list: newest
 -- first, the caller asks for one row more than it shows to know whether
 -- there are more.
 SELECT id, title, message, type, link, read_at, member_id, created_at,

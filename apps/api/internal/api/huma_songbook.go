@@ -19,9 +19,9 @@ type songBookEntryOutput struct {
 }
 
 // registerSongBookRoutes registers the printed songbook's entries (which
-// song is on which page/number, upstream #1283) - a song itself is
-// managed through /songs. A position or song that's already in the book
-// answers 409, with "position" or "song" in the detail.
+// song is on which page and number); the songs themselves are managed
+// through /songs. A position or song that's already in the book answers
+// 409, with "position" or "song" in the detail.
 func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 	tags := []string{"Songs"}
 

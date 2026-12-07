@@ -94,11 +94,10 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 	})
 }
 
-// SearchSyncPasswordHandler starts a rebuild for a caller holding
-// SYNC_PASSWORD (sent as the raw request body) rather than a session - the
-// old POST /api/sync, which SvelteKit still serves at that URL as a proxy
-// to this one for whatever external job calls it. An empty password never
-// matches.
+// SearchSyncPasswordHandler starts an index rebuild for a caller that
+// sends SYNC_PASSWORD as the raw request body, instead of a session. The
+// search-index cron job calls SvelteKit's /api/sync, which proxies here.
+// An empty password never matches.
 func SearchSyncPasswordHandler(svc *search.Service, password string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 1024))

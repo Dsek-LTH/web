@@ -1,10 +1,8 @@
 import { api } from "$lib/api/client";
 import { error } from "@sveltejs/kit";
 
-// This page's +page.svelte is still <NotImplemented /> (the (nollning)/
-// route tree's product UI isn't built yet); the load is real regardless.
-// It uses the current season instead of the old hardcoded `year: 2025`
-// filter.
+// The current season's phadder groups. The page itself isn't built yet
+// (<NotImplemented />).
 export const load = async (event) => {
   const currentRes = await api.GET("/nollning/current", { fetch: event.fetch });
   const seasonId = currentRes.data?.season?.id;

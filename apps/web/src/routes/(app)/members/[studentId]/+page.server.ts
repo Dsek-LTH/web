@@ -30,13 +30,9 @@ export const load: PageServerLoad = async (event) => {
     api.GET("/members/{studentId}", {
       params: { path: { studentId } },
     }),
-    // Fetches 5 and filters out Custom-byline articles client-side rather
-    // than server-side (the Go API's authorStudentId filter matches on
-    // the underlying member regardless of byline type, since a custom
-    // byline still has a real member behind it) - this can under-fill to
-    // fewer than 5 on a profile with several custom-authored articles,
-    // which is an acceptable trade for not widening the Go API's filter
-    // surface for this one profile-page widget.
+    // The member's latest 5 articles, without those under a custom byline
+    // (Go's authorStudentId filter includes them, since a member wrote
+    // them), so it can show fewer than 5.
     api
       .GET("/articles", {
         params: { query: { authorStudentId: studentId, pageSize: 5 } },
@@ -99,10 +95,8 @@ export const load: PageServerLoad = async (event) => {
     nollaIn,
   };
 
-  // Go's MemberAccess itself only ever returns real data for the caller's
-  // own studentId (empty otherwise) - the member.id check here just skips
-  // the network round-trip entirely when viewing someone else's profile,
-  // not a duplicated authorization decision.
+  // Go only shows door access on the member's own profile; this check just
+  // skips the call on anyone else's.
   const doorAccess =
     member.id === user?.memberId
       ? await api

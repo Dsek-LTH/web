@@ -1,4 +1,4 @@
--- The photo gallery's albums (main's Prisma migrations
+-- The photo gallery's albums (the old app's Prisma migrations
 -- 20261020130000_add_photo_albums and 20261113233058_remove_album_image_count,
 -- squashed). Production applied those under Prisma before the switch to Go,
 -- so this is written to be a no-op there: adoptPrismaDatabase accepts a

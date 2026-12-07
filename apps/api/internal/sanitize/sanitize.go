@@ -9,10 +9,9 @@ import (
 )
 
 // Policy is bluemonday's UGC policy, except that quotes in text stay quotes.
-// bluemonday escapes ' and " in text as &#39; and &#34;, which the old
-// DOMPurify didn't; since what's stored is markdown (or plain text), the
-// entities would show up in edit forms, code spans, the calendar feed and
-// notifications.
+// bluemonday escapes ' and " in text as &#39; and &#34;; since what's
+// stored is markdown (or plain text), the entities would show up in edit
+// forms, code spans, the calendar feed and notifications.
 type Policy struct {
 	policy *bluemonday.Policy
 }

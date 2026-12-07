@@ -35,11 +35,8 @@ type CreateMemberRow struct {
 	ClassProgramme pgtype.Text `json:"class_programme"`
 }
 
-// Minimal port of src/lib/utils/member.ts's createMember: just the bare
-// Member row. Default subscription_settings/tag-subscription seeding
-// (previously a documented gap here) now happens as a separate step right
-// after this insert - see internal/auth's resolveOrCreateMember and
-// internal/notifications.Service.SeedDefaults (Phase 9).
+// A new member, created on their first login (internal/auth's
+// resolveOrCreateMember, which then sets up their notification settings).
 func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (CreateMemberRow, error) {
 	row := q.db.QueryRow(ctx, createMember,
 		arg.StudentID,
@@ -179,9 +176,8 @@ type GetMemberProfileRow struct {
 	NollningGroupID pgtype.UUID `json:"nollning_group_id"`
 }
 
-// Full column set for a member's own profile page, unlike
-// GetMemberByStudentID's minimal projection (built only for author
-// resolution).
+// Every column, for a member's profile page (GetMemberByStudentID selects
+// only a few).
 func (q *Queries) GetMemberProfile(ctx context.Context, studentID pgtype.Text) (GetMemberProfileRow, error) {
 	row := q.db.QueryRow(ctx, getMemberProfile, studentID)
 	var i GetMemberProfileRow
@@ -230,10 +226,8 @@ type ListMembersRow struct {
 	ClassYear      pgtype.Int4 `json:"class_year"`
 }
 
-// Mirrors the old members-directory page's filter: both params are
-// optional (a NULL narg matches everything) - the old TS route required
-// classYear, but that was a SvelteKit-page UX constraint (it needed a
-// value to pre-fill a dropdown), not an intentional API restriction.
+// The member directory's filter: both are optional (NULL matches
+// everything).
 func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error) {
 	rows, err := q.db.Query(ctx, listMembers, arg.ClassYear, arg.ClassProgramme)
 	if err != nil {

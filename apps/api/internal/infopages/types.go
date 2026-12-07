@@ -1,5 +1,5 @@
-// Package infopages serves the section-based pages at /info/{slug} (main
-// #1543, "new companies page"): a page is a list of sections (a hero,
+// Package infopages serves the section-based pages at /info/{slug}, such
+// as the companies page: a page is a list of sections (a hero,
 // categories, text and image blocks, a footer), each with Swedish and
 // English text, edited in place on the page itself. Separate from
 // internal/markdown, whose named markdown documents other pages (the cafe,

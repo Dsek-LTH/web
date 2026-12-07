@@ -1,9 +1,7 @@
 -- name: ListSongs :many
--- show_deleted toggles between two mutually exclusive views (mirroring the
--- old app's "show-deleted" query param on the songbook list page): the
--- normal active-songs list (false/unset) or the trash view of only
--- soft-deleted songs (true) - never both at once, unlike GetSongBySlug's
--- include_deleted below, which unions.
+-- show_deleted picks one of two views: the songs that aren't deleted
+-- (false/unset), or only the deleted ones (true). Unlike GetSongBySlug's
+-- include_deleted, it never lists both.
 SELECT id, title, lyrics, melody, category, created_at, updated_at, deleted_at, slug, video
 FROM songs
 WHERE (
@@ -27,8 +25,7 @@ WHERE (
         WHERE category ILIKE '%' || c || '%'
     )
   )
--- Newest first - the song archive's order since upstream #1283 (it was
--- alphabetical when this list was the songbook itself).
+-- Newest first, the song archive's order.
 ORDER BY created_at DESC NULLS LAST, title ASC
 LIMIT $1 OFFSET $2;
 
@@ -57,11 +54,8 @@ WHERE (
   );
 
 -- name: GetSongBySlug :one
--- include_deleted here means "also visible if deleted" (a union, unlike
--- ListSongs' show_deleted above, which is an exclusive toggle) - mirrors the
--- old app's detail-page load, which bypasses the deletedAt filter entirely
--- for a caller holding song:delete rather than requiring a separate
--- "viewing the trash" mode.
+-- include_deleted finds the song whether it's deleted or not (unlike
+-- ListSongs' show_deleted), for callers who may see deleted songs.
 SELECT id, title, lyrics, melody, category, created_at, updated_at, deleted_at, slug, video
 FROM songs
 WHERE slug = $1 AND (sqlc.narg('include_deleted')::bool IS TRUE OR deleted_at IS NULL);

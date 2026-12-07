@@ -30,7 +30,7 @@ var ErrNotFound = errors.New("events: not found")
 
 // ErrInvalidInput is wrapped into errors caused by malformed caller input
 // (e.g. a UUID that doesn't parse), so the API layer can map them to 422
-// instead of 500 - same convention as internal/articles.
+// instead of 500.
 var ErrInvalidInput = errors.New("events: invalid input")
 
 func invalidf(format string, args ...any) error {
@@ -42,13 +42,9 @@ const defaultPageSize = 10
 // MaxPageSize is the most events one page of List holds.
 const MaxPageSize = 500
 
-// Service is the events domain/service layer, mirroring
-// internal/articles.Service's shape and conventions (typed inputs, acting
-// identity always read from context via internal/auth, never from request
-// bodies). It additionally holds a *pgxpool.Pool (not just db.DBTX) because
-// creating a recurring series needs a real transaction across the
-// RecurringEvent row and every occurrence's Event row - the only place in
-// this port that needs one; see Create.
+// Service is the events domain. It holds a *pgxpool.Pool as well as the
+// queries because creating a recurring series is one transaction across
+// the series row and every occurrence (see Create).
 //
 // Going/interested notify the organizer - see setAttendance.
 type Service struct {
@@ -149,9 +145,7 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]EventSummary, 
 	return summaries, pageCount, nil
 }
 
-// Get returns a non-removed event by slug - the public detail view. The
-// old TS getEvent() applied no removed_at filter at all here; fixed rather
-// than replicated.
+// Get returns a non-removed event by slug - the public detail view.
 func (s *Service) Get(ctx context.Context, slug string) (*EventDetail, error) {
 	row, err := s.queries.GetEventBySlug(ctx, dbutil.ToText(&slug))
 	if err != nil {
@@ -165,9 +159,8 @@ func (s *Service) Get(ctx context.Context, slug string) (*EventDetail, error) {
 
 // GetDeleted returns an event by slug like Get, but also when it is
 // soft-deleted - for an editor loading an event they might need to manage.
-// A deleted event is only returned to someone who may edit or delete it
-// (the old app let event:delete holders read removed events), with
-// RemovedAt set.
+// A deleted event is only returned to someone who may edit or delete it,
+// with RemovedAt set.
 func (s *Service) GetDeleted(ctx context.Context, eventSlug string) (*EventDetail, error) {
 	row, err := s.queries.GetEventRowBySlug(ctx, dbutil.ToText(&eventSlug))
 	if err != nil {
@@ -195,8 +188,8 @@ func (s *Service) GetDeleted(ctx context.Context, eventSlug string) (*EventDetai
 	return detail, nil
 }
 
-// validateInput makes the checks the old event form's zod schema made,
-// and keeps the VARCHAR(255) columns from overflowing into a 500.
+// validateInput checks an event's fields, including the lengths of the
+// VARCHAR(255) columns, which would otherwise fail with a 500.
 func validateInput(in EventInput) error {
 	err := validate.First(
 		validate.Required("titleSv", in.TitleSv),
@@ -223,11 +216,9 @@ func validateInput(in EventInput) error {
 // series: one RecurringEvent row plus one Event row per computed
 // occurrence (see expandOccurrences), every occurrence sharing the same
 // content but its own start/end datetime and its own sequentially-suffixed
-// slug ("my-event", "my-event-2", ...). The series path runs inside a
-// transaction (the only place this Service needs one) since a partial
-// series would be a real user-visible bug, unlike the non-recurring path's
-// two independent statements (create, then set tags) which - same as
-// internal/articles.Service.Create - aren't transactional together.
+// slug ("my-event", "my-event-2", ...). A series is created in one
+// transaction, so it's never left half made; a single event's two
+// statements (create, then set tags) aren't.
 func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, error) {
 	if err := auth.Require(ctx, apinames.EventCreate); err != nil {
 		return nil, err
@@ -377,12 +368,10 @@ func (s *Service) createParams(
 }
 
 // resolveCommittee validates in.CommitteeID (the organizing committee
-// picked in the event form, upstream #1198) and, when set, overwrites
-// in.Organizer with the committee's Swedish name - organizer stays the
-// free-text column everything that only knows about text (the ICS feed,
-// older clients) reads, so it's kept in sync rather than dropped. Unset
-// keeps whatever free-text organizer the caller sent, for events with no
-// committee.
+// picked in the event form) and, when set, overwrites in.Organizer with
+// the committee's Swedish name: the free-text organizer is what the ICS
+// feed and older clients read. Without a committee the caller's free-text
+// organizer is kept.
 func (s *Service) resolveCommittee(ctx context.Context, in *EventInput) (pgtype.UUID, error) {
 	committeeID, err := dbutil.ParseUUIDPtr(in.CommitteeID)
 	if err != nil {
@@ -402,23 +391,17 @@ func (s *Service) resolveCommittee(ctx context.Context, in *EventInput) (pgtype.
 	return committeeID, nil
 }
 
-// Update replaces every writable field of an event (PUT semantics, not a
-// partial patch - same convention as articles). scope controls how a
+// Update replaces every writable field of an event. scope controls how a
 // recurring occurrence's siblings are affected:
 //   - This (default, and the only meaningful value for a non-recurring
 //     event): only this occurrence is touched.
 //   - Future/All: every sibling in the series (from this occurrence
 //     onward, or all of them) gets the same new content, but each keeps
 //     its own original date - only the submitted start/end time-of-day
-//     shifts, reconstructed in Europe/Stockholm per sibling. This mirrors
-//     the old TS updateEvent's FUTURE/ALL branch exactly.
+//     shifts, reconstructed in Europe/Stockholm per sibling.
 //
-// Unlike articles.Service.Update, the acting identity never replaces
-// author_id here - see the doc comment on db.UpdateEventParams's query.
-// Events deliberately diverge from articles on this point: author_id is a
-// permission anchor here (the original author can still edit), not a
-// displayed byline, so reassigning it would hand edit rights to every
-// editor and take them from the organizer.
+// Editing never changes author_id: it decides who may edit the event
+// besides event:update holders, so the original author keeps that right.
 func (s *Service) Update(
 	ctx context.Context,
 	eventSlug string,
@@ -455,7 +438,8 @@ func (s *Service) Update(
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
-	// Same "only gate an actual change" rule as articles.Service.Update.
+	// Every save sends every field, so only a changed nollningSeasonId
+	// needs the permission.
 	if nollningSeasonID != current.NollningSeasonID {
 		if err := auth.Require(ctx, apinames.NollningContentAssociate); err != nil {
 			return nil, err
@@ -545,13 +529,9 @@ func (s *Service) Update(
 	return s.getBySlugUnfiltered(ctx, updatedSlug)
 }
 
-// Delete soft-deletes an event (sets removed_at); it does not remove the
-// row. Unlike Update, there's no "author of this event" bypass - only
-// apinames.EventDelete, matching the old TS removeEventAction's real
-// permission check exactly (its canEdit-style author bypass is an
-// edit-only allowance, not a delete one). scope works like Update's,
-// except the old FUTURE branch's missing return path isn't reproduced - Delete always completes for whichever
-// scope was requested.
+// Delete soft-deletes an event (sets removed_at). It needs
+// apinames.EventDelete; being the author isn't enough. scope works like
+// Update's.
 func (s *Service) Delete(ctx context.Context, eventSlug string, scope EditScope) error {
 	if err := auth.Require(ctx, apinames.EventDelete); err != nil {
 		return err
@@ -586,9 +566,8 @@ func (s *Service) Delete(ctx context.Context, eventSlug string, scope EditScope)
 }
 
 // SetGoing marks the acting member as going, clearing any "interested"
-// mark - going and interested are mutually exclusive by convention (see
-// internal/db/queries/event_attendance.sql's doc comment), enforced here
-// rather than left to fixed call sites the way the old TS code did.
+// mark: a member is one or the other (see
+// internal/db/queries/event_attendance.sql).
 func (s *Service) SetGoing(ctx context.Context, eventSlug string) error {
 	return s.setAttendance(ctx, eventSlug, true, false)
 }
@@ -655,12 +634,9 @@ func (s *Service) setAttendance(
 		return fmt.Errorf("commit: %w", err)
 	}
 
-	// Notify the organizer only when going/interested is being *set*, not
-	// cleared - mirrors interestedGoing.ts, which only ever called
-	// sendNotification inside its isGoing/isInterested branches. Best-effort:
-	// logged, never fails the RSVP itself, same convention as booking's
-	// notifyNewBookingRequest. Self-RSVPs are silently excluded by
-	// notifications.Service.Send's own sender-exclusion, not re-checked here.
+	// Notify the organizer when going/interested is set, not cleared.
+	// Best-effort: a failure is logged and doesn't fail the RSVP. Send
+	// leaves out the sender, so RSVPing to your own event notifies nobody.
 	n := integrations.EventNotification{
 		EventID:           dbutil.UUIDStr(eventID),
 		Slug:              eventSlug,
@@ -681,10 +657,7 @@ func (s *Service) setAttendance(
 	return nil
 }
 
-// AddComment ports the events entity-type branch of src/lib/zod/comments.ts,
-// but gated on apinames.EventComment - the old code only checked "is
-// someone logged in", with no policy check at all despite
-// apiNames.EVENT.COMMENT existing.
+// AddComment adds a comment to an event. Requires apinames.EventComment.
 func (s *Service) AddComment(ctx context.Context, eventSlug, content string) (*Comment, error) {
 	if err := auth.Require(ctx, apinames.EventComment); err != nil {
 		return nil, err
@@ -728,13 +701,7 @@ func (s *Service) AddComment(ctx context.Context, eventSlug, content string) (*C
 }
 
 // RemoveComment lets a comment's own author, or anyone holding
-// apinames.EventCommentDelete, delete it - the old ZModel's two
-// EventComment delete rules (see internal/comments.CanDelete). The old TS
-// removeCommentAction("EVENT") itself had no authorization check at all
-// (any visitor could delete any comment), a real bug fixed here, not
-// replicated. The author
-// half was missing from the first Go port and added in the Phase 12
-// upstream sync, once upstream's restored comment UI (#1390) relied on it.
+// apinames.EventCommentDelete, delete it (see internal/comments.CanDelete).
 func (s *Service) RemoveComment(ctx context.Context, eventSlug, commentID string) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
@@ -892,10 +859,8 @@ func (s *Service) detail(ctx context.Context, row db.ListEventsRow) (*EventDetai
 
 	canEdit, canDelete := false, false
 	if identity, ok := auth.FromContext(ctx); ok {
-		// Mirrors Update's author-or-EventUpdate bypass and Delete's
-		// EventDelete-only check (no author bypass, see Delete's doc
-		// comment) exactly - one implementation of "can this identity
-		// touch this event", read here instead of duplicated.
+		// The same checks Update (author or EventUpdate) and Delete
+		// (EventDelete only) make.
 		canEdit = (identity.MemberID != "" && dbutil.UUIDStr(row.AuthorMemberID) == identity.MemberID) ||
 			identity.Has(apinames.EventUpdate)
 		canDelete = identity.Has(apinames.EventDelete)

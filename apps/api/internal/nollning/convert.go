@@ -30,12 +30,9 @@ func toPhadderGroup(row db.PhadderGroup) PhadderGroup {
 	}
 }
 
-// memberRow is the small subset of member columns every phadder-group
-// membership query (ListNollorForGroup/ListPhaddrarForGroup) selects, in
-// the same field order/types as both of those sqlc-generated row types -
-// letting toMember accept either via a plain struct conversion instead of
-// duplicating this literal at each call site (same adapter pattern as
-// internal/committees/convert.go's committeeRow/positionRow).
+// memberRow is the member columns the phadder-group membership queries
+// (ListNollorForGroup/ListPhaddrarForGroup) both select, so toMember
+// takes either row with a plain type conversion.
 type memberRow struct {
 	ID          pgtype.UUID
 	StudentID   pgtype.Text

@@ -24,7 +24,7 @@ func TestPhadderRoleOnlyCountsTheCurrentSeason(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	svc := nollning.NewService(tx)
-	// Phadder roles are only shown to signed-in members (T28).
+	// Phadder roles are only shown to signed-in members.
 	ctx = auth.ContextWithIdentity(ctx, e.as(1).identity)
 
 	year, err := svc.NollaYear(ctx)

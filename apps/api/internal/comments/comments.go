@@ -11,8 +11,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/auth"
 )
 
-// MaxLength matches the comment form's zod limit and article_comments'
-// VARCHAR(255) column (upstream #1390).
+// MaxLength is article_comments' VARCHAR(255) column.
 const MaxLength = 255
 
 var ErrInvalidContent = errors.New("invalid comment content")
@@ -32,8 +31,7 @@ func Normalize(content string) (string, error) {
 
 // CanDelete reports whether identity may delete a comment written by
 // commentMemberID: moderators holding deletePolicy, or the comment's own
-// author - the old ZModel's two @@allow("delete", ...) rules on
-// ArticleComment/EventComment.
+// author.
 func CanDelete(identity *auth.Identity, deletePolicy, commentMemberID string) bool {
 	if identity == nil {
 		return false

@@ -14,11 +14,7 @@ const identities = new WeakMap<RequestEvent, Promise<GoIdentity>>();
 /**
  * Calls Go's GET /me, forwarding this request's cookies there and forwarding
  * back any Set-Cookie it issues (e.g. a re-issued dsek_session after a
- * silent token refresh - see RealAuthenticator.Authenticate). This is a
- * server-to-server call to a different origin, so unlike a direct browser
- * fetch to the Go API (which the browser handles natively), nothing
- * forwards cookies in either direction automatically - it has to be done
- * by hand here.
+ * silent token refresh). On the server nothing does that by itself.
  *
  * Memoized per request: hooks.server.ts asks twice (paraglide's locale
  * strategy, then identityHandle). Two calls with the same expired session
@@ -71,10 +67,8 @@ export function isGoBackendUrl(url: string | URL): boolean {
 
 /**
  * Parses a Go response's Set-Cookie header(s) (e.g. a re-issued
- * dsek_session after a silent token refresh) back into SvelteKit's own
- * cookie jar - shared with src/lib/server/apiClient.ts's serverApi, which
- * needs the exact same forwarding for every other Go endpoint, not just
- * /me.
+ * dsek_session after a silent token refresh) into SvelteKit's cookies, so
+ * they reach the browser. serverApi (apiClient.ts) uses it too.
  */
 export function forwardSetCookies(response: Response, cookies: Cookies) {
   for (const header of response.headers.getSetCookie()) {

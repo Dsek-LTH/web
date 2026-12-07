@@ -1,8 +1,7 @@
-// Package semesters ports src/lib/utils/semesters.ts's academic-semester
-// encoding verbatim - a semester is 2*year (spring, "VT") or 2*year+1
-// (fall, "HT"), which sorts correctly as a plain integer. Used by
-// internal/medals, whose award rules are all expressed in terms of
-// distinct semesters volunteered, not calendar dates.
+// Package semesters numbers academic semesters: a semester is 2*year
+// (spring, "VT") or 2*year+1 (fall, "HT"), which sorts correctly as a
+// plain integer. The frontend's semesters.ts does the same. Used by
+// internal/medals, whose rules count semesters volunteered.
 package semesters
 
 import (
@@ -33,9 +32,8 @@ func Term(s Semester) string {
 	return "HT"
 }
 
-// StartDate mirrors semesters.ts's startDate: VT starts Jan 1, HT starts
-// Jul 1, in local time (matching the old app's plain `new Date(year,
-// month, 1)` - no explicit timezone, same ambiguity carried over).
+// StartDate is when a semester starts: VT on 1 January, HT on 1 July, in
+// the server's local time.
 func StartDate(s Semester) time.Time {
 	month := time.January
 	if !isSpring(s) {
@@ -44,8 +42,8 @@ func StartDate(s Semester) time.Time {
 	return time.Date(Year(s), month, 1, 0, 0, 0, 0, time.Local)
 }
 
-// EndDate mirrors semesters.ts's endDate: VT ends Jul 1 (exclusive), HT
-// ends Jan 1 of the following year (exclusive).
+// EndDate is when a semester ends (exclusive): VT on 1 July, HT on 1
+// January the following year.
 func EndDate(s Semester) time.Time {
 	if isSpring(s) {
 		return time.Date(Year(s), time.July, 1, 0, 0, 0, 0, time.Local)
@@ -53,8 +51,7 @@ func EndDate(s Semester) time.Time {
 	return time.Date(Year(s)+1, time.January, 1, 0, 0, 0, 0, time.Local)
 }
 
-// FromDate mirrors dateToSemester: month is 0-indexed in JS (>= 6 means
-// Jul+), Go's time.Month is 1-indexed, so the equivalent cutoff is >= 7.
+// FromDate is the semester a date is in: HT from July on.
 func FromDate(t time.Time) Semester {
 	s := Semester(t.Year() * 2)
 	if t.Month() >= time.July {
@@ -74,8 +71,7 @@ func Range(start, end Semester) []Semester {
 	return out
 }
 
-// Covered mirrors coveredSemesters: every semester between the two dates'
-// semesters, inclusive, deduplicated.
+// Covered is every semester between the two dates' semesters, inclusive.
 func Covered(start, end time.Time) []Semester {
 	return Range(FromDate(start), FromDate(end))
 }

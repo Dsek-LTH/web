@@ -3,12 +3,10 @@ import type { Infer } from "sveltekit-superforms";
 import { z } from "zod";
 import { getYoutubeVideoId } from "$lib/utils/youtube";
 
-// Mirrors the Go API's Author shape directly (flat `position`, not a
-// nested `mandate.position`) - see $lib/components/AuthorCard.svelte. This is what the picker in
-// ArticleForm.svelte binds to; on submit it's reduced to the
-// `{mandateId?, customId?}` the Go API's AuthorInput actually wants (see
-// $lib/news/server/actions.ts) - the member is always resolved
-// server-side from the acting identity, never sent here.
+// The Go API's Author shape (see $lib/components/AuthorCard.svelte), which
+// ArticleForm.svelte's author picker binds to. On submit it's reduced to
+// the `{mandateId?, customId?}` of Go's AuthorInput (see
+// $lib/news/server/actions.ts); Go takes the member from the session.
 const memberSchema = z.object({
   id: z.string(),
   studentId: z.string().optional(),

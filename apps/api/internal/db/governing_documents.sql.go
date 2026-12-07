@@ -44,10 +44,8 @@ FROM documents
 WHERE id = $1 AND deleted_at IS NULL
 `
 
-// Unconstrained by type, unlike GetGoverningDocumentByID above - the list
-// page's delete action operates on any document by id regardless of type
-// (MEETING/OTHER/etc. included), matching the old app's
-// prisma.document.delete({where:{id}}) exactly.
+// Any type, unlike GetGoverningDocumentByID: the list page can delete any
+// document.
 func (q *Queries) GetAnyGoverningDocumentByID(ctx context.Context, id pgtype.UUID) (Document, error) {
 	row := q.db.QueryRow(ctx, getAnyGoverningDocumentByID, id)
 	var i Document
@@ -69,8 +67,8 @@ FROM documents
 WHERE id = $1 AND deleted_at IS NULL AND type IN ('POLICY', 'GUIDELINE')
 `
 
-// Constrained to POLICY/GUIDELINE, matching the old app's edit-lookup
-// query - the other enum values have no create/edit UI anywhere.
+// Only policies and guidelines: the other types can't be created or
+// edited.
 func (q *Queries) GetGoverningDocumentByID(ctx context.Context, id pgtype.UUID) (Document, error) {
 	row := q.db.QueryRow(ctx, getGoverningDocumentByID, id)
 	var i Document

@@ -1,10 +1,7 @@
-// Package integrations declares the external systems article handling
-// depends on: push notifications, the Discord webhook, and image storage.
-// Each started out as an interface with only a mock implementation
-// (mock.go), so callers could be written against the real shape first;
-// the real implementations live in internal/notifications and
-// internal/storage. (Scheduled publishing had a Scheduler interface here
-// too; it was replaced by internal/articles' own announcement sweep.)
+// Package integrations declares the external systems the domains depend
+// on: push notifications, the Discord webhook, and image storage. The real
+// implementations are in internal/notifications and internal/storage;
+// mock.go has do-nothing ones.
 package integrations
 
 import (
@@ -13,11 +10,9 @@ import (
 	"time"
 )
 
-// ArticleNotification is what a Notifier/Webhooker needs to
-// announce a new article. AuthorID is the authors.id used for the article's
-// byline (added in Phase 9 for the real Notifier/Webhooker - see
-// internal/notifications) - not necessarily a "self" author for
-// AuthorMemberID, since an article can be posted under a mandate's byline.
+// ArticleNotification is what a Notifier/Webhooker needs to announce a new
+// article. AuthorID is the article's byline (authors.id), which may be a
+// mandate's rather than AuthorMemberID's own.
 type ArticleNotification struct {
 	ArticleID        string
 	Slug             string
@@ -32,8 +27,7 @@ type ArticleNotification struct {
 	Nollning bool
 }
 
-// LikeNotification is what Notifier.NotifyLike needs to announce a like -
-// mirrors likesAction's sendNotification call.
+// LikeNotification is what Notifier.NotifyLike needs to announce a like.
 type LikeNotification struct {
 	ArticleID             string
 	Slug                  string
@@ -43,8 +37,7 @@ type LikeNotification struct {
 }
 
 // EventNotification is what Notifier needs for an RSVP (going/interested)
-// notification to an event's organizer - mirrors interestedGoing.ts's two
-// sendNotification calls.
+// notification to an event's organizer.
 type EventNotification struct {
 	EventID           string
 	Slug              string
@@ -56,8 +49,7 @@ type EventNotification struct {
 // BookingRequestNotification is what a Notifier needs for booking's two
 // notification points: a new request (to the building manager, "km
 // mastare") and a status change (to the original booker). Status is only
-// set for the latter - real implementations ignore fields they don't need,
-// same as ArticleNotification above.
+// set for the latter.
 type BookingRequestNotification struct {
 	BookingRequestID string
 	Event            string

@@ -12,8 +12,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/auth"
 )
 
-// Expected values come from the old prismaIdToMeiliId, so existing
-// Meilisearch document ids stay the same.
+// The expected ids are the ones the old app made, so existing Meilisearch
+// documents keep theirs.
 func TestMeiliID(t *testing.T) {
 	cases := map[string]string{
 		"dsek.infu.dwww":                       "ZHNlay5pbmZ1LmR3d3c",
@@ -152,7 +152,7 @@ func TestSearchRejectsUnknownIndex(t *testing.T) {
 	}
 }
 
-// The command palette's per-index search (main #1546): each index on its
+// The command palette's per-index search: each index on its
 // own with its own limit and offset, members only when signed in, and each
 // index's total passed on.
 func TestSearchPerIndex(t *testing.T) {

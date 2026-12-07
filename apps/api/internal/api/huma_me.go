@@ -15,8 +15,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/members"
 )
 
-// Me is what hooks.server.ts reads instead of doing its own OIDC +
-// role/policy derivation: Go is the session authority.
+// Me is the caller's identity, which SvelteKit's hooks.server.ts reads on
+// every request: ids, roles and policies.
 type Me struct {
 	StudentID string    `json:"studentId"        doc:"Empty for an anonymous caller."`
 	MemberID  string    `json:"memberId"         doc:"Empty for an anonymous caller."`

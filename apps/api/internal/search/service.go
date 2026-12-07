@@ -1,7 +1,6 @@
 // Package search is the cross-entity search over Meilisearch: a full
 // rebuild of every index from the database (and the meeting-document
 // bucket), and a federated query across the indexes a caller picks.
-// Ported from src/lib/search/* and src/routes/(app)/api/search.
 package search
 
 import (
@@ -49,8 +48,7 @@ type Service struct {
 }
 
 // NewService returns a Service; with no MeiliHost, every call returns
-// ErrUnavailable instead of failing at startup (the old app also only
-// failed when search was first used).
+// ErrUnavailable instead of the server failing at startup.
 func NewService(pool *pgxpool.Pool, store storage.Backend, cfg Config) *Service {
 	s := &Service{
 		queries:        db.New(pool),
@@ -87,7 +85,7 @@ const truncateAt = 60
 
 // Search runs one federated query across q.Indexes. The members index
 // needs a signed-in caller - like the member directory itself - and is
-// silently left out otherwise; the old endpoint let anyone search members.
+// silently left out otherwise.
 func (s *Service) Search(ctx context.Context, q Query) ([]Hit, error) {
 	if s.meili == nil {
 		return nil, ErrUnavailable
@@ -157,8 +155,7 @@ type PerIndexResults struct {
 // SearchPerIndex searches each of q.Indexes on its own, q.Limit hits from
 // each starting at q.Offset, and says about how many each has in all - for
 // the command palette, which shares its slots out between the indexes that
-// have hits (main #1546). The members index needs a signed-in caller, as
-// in Search.
+// have hits. The members index needs a signed-in caller, as in Search.
 func (s *Service) SearchPerIndex(ctx context.Context, q Query) (*PerIndexResults, error) {
 	if s.meili == nil {
 		return nil, ErrUnavailable
@@ -216,8 +213,8 @@ func (s *Service) SearchPerIndex(ctx context.Context, q Query) (*PerIndexResults
 	return out, nil
 }
 
-// toHit shapes one raw Meilisearch hit the way the old /api/search did:
-// for English, every fooEn field that is set is also exposed as foo; every
+// toHit shapes one raw Meilisearch hit: for English, every fooEn field
+// that is set is also exposed as foo; every
 // string that isn't used as a link is cut to truncateAt characters.
 // Meilisearch's own underscore-prefixed fields are dropped, apart from
 // reading the index name out of _federation, and so are null fields (at

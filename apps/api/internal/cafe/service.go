@@ -1,10 +1,6 @@
-// Package cafe is the committees/cafe domain behind /cafe/* - shift
-// scheduling, ciabatta-of-the-week, and opening-hours listing for the cafe
-// committee. Ported from
-// src/routes/(app)/committees/cafe/+page.server.ts. The committee page
-// itself (about text, positions, banner) is already served by
-// internal/committees (Phase 1) - this package only covers the
-// cafe-specific tabs that page adds on top.
+// Package cafe is the café committee's own features behind /cafe/*: shift
+// scheduling, the ciabatta of the week and the opening hours. The
+// committee page itself comes from internal/committees.
 package cafe
 
 import (
@@ -41,16 +37,9 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// ListOpeningHours is a public read - every "cafe:open*"-named markdowns
-// row, ordered by name, matching the old load()'s
-// prisma.markdown.findMany({where: {name: {startsWith: "cafe:open"}},
-// orderBy: {name: "asc"}}) exactly. Writing an opening-hours page reuses
-// the already-shipped generic markdown.Service (PUT /info-pages/{slug}) rather
-// than a bespoke endpoint here - the old app's own updateHours action
-// already just delegated to the same generic updateMarkdown helper,
-// one page per submit, so pointing a future frontend at /info-pages/{slug}
-// directly isn't a functionality reduction, just skipping a redundant
-// wrapper.
+// ListOpeningHours lists every markdown page named "cafe:open*", by name,
+// for anyone. They're edited like any markdown page, through
+// PUT /info-pages/{slug}.
 func (s *Service) ListOpeningHours(ctx context.Context) ([]CafeOpeningHours, error) {
 	rows, err := s.queries.ListMarkdownsByPrefix(ctx, "cafe:open%")
 	if err != nil {
@@ -65,23 +54,10 @@ func (s *Service) ListOpeningHours(ctx context.Context) ([]CafeOpeningHours, err
 	return out, nil
 }
 
-// GetSchedule is a public-ish read: shifts and the ciabatta-of-the-week for
-// one calendar week, resolving to the current ISO week when year/week are
-// omitted. A caller without CafeSeeAllWeeks can only view the current week
-// through two weeks out (matching the old app's `weekNum < currentWeek ||
-// weekNum > currentWeek + 2` bound exactly) - checked here as a data-
-// dependent 403, not auth.Require, since it isn't a fixed policy gate.
-//
-// Deliberate deviation from the old app: it computed a target week as
-// `dayjs().startOf("year").add(weekNum-1, "week")` and rendered week
-// numbers via dayjs's weekOfYear plugin, which (in its default, no-locale-
-// override configuration) uses a non-ISO "week 1 contains Jan 1, weeks
-// start on Sunday" convention with its own idiosyncratic year-boundary
-// rules. This package uses real ISO-8601 week semantics (Go's
-// time.Time.ISOWeek(), Monday-start, week 1 contains the year's first
-// Thursday) instead of porting that algorithm - a deliberate simplification,
-// since ISO weeks are the unsurprising standard choice. Revisit only if a real consumer needs bit-for-bit dayjs parity for
-// specific historical week numbers.
+// GetSchedule returns the shifts and the ciabatta of the week for one ISO
+// week (Monday to Sunday), the current one when year/week are omitted.
+// Without CafeSeeAllWeeks a caller may only view the current week through
+// two weeks ahead; other weeks answer 403.
 func (s *Service) GetSchedule(ctx context.Context, year, week *int32) (*CafeSchedule, error) {
 	targetYear, targetWeek, err := resolveTargetWeek(ctx, year, week)
 	if err != nil {
@@ -156,8 +132,7 @@ func resolveTargetWeek(ctx context.Context, year, week *int32) (int32, int32, er
 }
 
 // mondayOfISOWeek returns the Monday (00:00 UTC) of the given ISO-8601
-// week - see GetSchedule's doc comment for why this package uses real ISO
-// week semantics rather than porting dayjs's weekOfYear plugin.
+// week.
 func mondayOfISOWeek(year, week int) time.Time {
 	// Jan 4th always falls in ISO week 1.
 	jan4 := time.Date(year, time.January, 4, 0, 0, 0, 0, time.UTC)
@@ -199,16 +174,11 @@ func validTimeSlot(t TimeSlot) bool {
 	return false
 }
 
-// SetShift signs the caller (or, with CafeEditWorkers, a specified member)
-// up for a shift, quits an existing one, or reassigns one - a single
-// endpoint mirroring the old updateSchedule action's toggle design (a
-// caller always knows from the schedule it just rendered whether a slot is
-// taken and by whom, so it always has enough information to know which of
-// the three outcomes it's asking for).
-//
-// Requires an identity - a real, necessary explicit check to add: the old
-// action had none, relying on `worker` ending up empty/undefined for an
-// anonymous caller and the resulting prisma create failing incidentally.
+// SetShift toggles a shift for the caller, or with CafeEditWorkers for
+// another member: it signs them up for a free shift, takes them off their
+// own, or (admins only) hands someone else's to them. The caller knows
+// from the schedule it shows which of these a click means. Requires a
+// signed-in member.
 func (s *Service) SetShift(ctx context.Context, in CafeShiftToggleInput) (*CafeShiftResult, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
@@ -278,10 +248,8 @@ func (s *Service) createShift(
 		return nil, invalidf("cannot sign up for a shift in the past")
 	}
 	if !isAdmin {
-		// Matches the old app's real behavior: this checks the *acting*
-		// identity's own other shifts that day, not the target's - which
-		// only matters here since isAdmin already guards every path where
-		// target != identity.
+		// One shift per day. Only non-admins get here, and they can only
+		// sign themselves up, so the caller's shifts are the target's.
 		for _, d := range dayShifts {
 			if d.TimeSlot != db.TimeSlots(slot) &&
 				d.WorkerStudentID.Valid && d.WorkerStudentID.String == identity.StudentID {
@@ -314,12 +282,8 @@ func (s *Service) resolveExistingShift(
 	existing db.ListCafeShiftsInRangeRow,
 ) (*CafeShiftResult, error) {
 	if existing.WorkerStudentID.Valid && existing.WorkerStudentID.String == targetStudentID {
-		// Quitting one's own shift (or, for an admin, anyone's). Day-
-		// granular cutoff (must be more than a day out), a deliberate
-		// simplification of the old app's exact `shiftDate >
-		// dayjs().add(1, "day")` instant comparison and its two distinct
-		// "too close"/"already passed" error messages - not preserved
-		// since nothing renders this page yet to display them.
+		// Quitting one's own shift (or, for an admin, anyone's). Non-admins
+		// must quit more than a day before the shift's date.
 		if !isAdmin && !date.After(today().AddDate(0, 0, 1)) {
 			return nil, invalidf("too close to the shift date to cancel")
 		}
@@ -360,8 +324,7 @@ func (s *Service) reloadShift(ctx context.Context, id pgtype.UUID) (*CafeShift, 
 	return &shift, nil
 }
 
-// SetCiabatta upserts the ciabatta-of-the-week for a given (year, week),
-// matching the old editWeeklyCiabatta action's prisma upsert exactly.
+// SetCiabatta sets the ciabatta of the week for a given year and week.
 func (s *Service) SetCiabatta(
 	ctx context.Context,
 	year, week int32,

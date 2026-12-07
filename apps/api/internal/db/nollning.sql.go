@@ -24,10 +24,8 @@ type ClearMandatePhadderGroupForMemberParams struct {
 	PhadderInId pgtype.UUID `json:"phadderInId"`
 }
 
-// Mirrors the old removePhadder action: clears every one of this member's
-// mandates currently tagged to this group (not just the single "active"
-// one FindActivePhadderMandate would pick), matching the old code's
-// `mandates.map(...)` bulk-disconnect over every matching mandate.
+// Removes a phadder from a group: unlinks every one of the member's
+// mandates linked to it, not just the one FindActivePhadderMandate picks.
 func (q *Queries) ClearMandatePhadderGroupForMember(ctx context.Context, arg ClearMandatePhadderGroupForMemberParams) error {
 	_, err := q.db.Exec(ctx, clearMandatePhadderGroupForMember, arg.MemberID, arg.PhadderInId)
 	return err
@@ -42,9 +40,7 @@ type ClearMemberPhadderGroupParams struct {
 	NollningGroupID pgtype.UUID `json:"nollning_group_id"`
 }
 
-// Only clears if the member is currently in exactly this group - mirrors
-// the old Prisma `disconnect`, which is a no-op unless the relation
-// actually exists.
+// Only clears it if the member is in this group.
 func (q *Queries) ClearMemberPhadderGroup(ctx context.Context, arg ClearMemberPhadderGroupParams) error {
 	_, err := q.db.Exec(ctx, clearMemberPhadderGroup, arg.ID, arg.NollningGroupID)
 	return err
@@ -160,10 +156,9 @@ type FindActivePhadderMandateRow struct {
 	EndDate    pgtype.Date `json:"end_date"`
 }
 
-// The member's phadder/uppdrag mandate overlapping the group's season
-// window, ordered like the old getPhadderMandates (position id asc, i.e.
-// "phadder" before "uppdrag", then start_date asc) so the first row is the
-// same one the old TS picked with `mandates?.[0]`.
+// The member's phadder/uppdrag mandates overlapping the group's season,
+// "phadder" before "uppdrag", then oldest first; the caller takes the
+// first.
 func (q *Queries) FindActivePhadderMandate(ctx context.Context, arg FindActivePhadderMandateParams) (FindActivePhadderMandateRow, error) {
 	row := q.db.QueryRow(ctx, findActivePhadderMandate, arg.MemberID, arg.SeasonEnd, arg.SeasonStart)
 	var i FindActivePhadderMandateRow
@@ -439,8 +434,7 @@ type ListPhadderGroupsRow struct {
 	PhadderCount int64            `json:"phadder_count"`
 }
 
-// Nolla/phadder counts alongside each group, mirroring
-// ListCommitteesWithCounts' count-subquery pattern.
+// Every group with its nolla and phadder counts.
 func (q *Queries) ListPhadderGroups(ctx context.Context, seasonID pgtype.UUID) ([]ListPhadderGroupsRow, error) {
 	rows, err := q.db.Query(ctx, listPhadderGroups, seasonID)
 	if err != nil {

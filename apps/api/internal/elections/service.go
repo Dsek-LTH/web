@@ -1,9 +1,7 @@
-// Package elections is the committee-election-announcement domain behind
-// /elections. Ported from src/routes/(app)/elections/*. There is no
-// in-house ballot mechanism at all - Election.link just points to an external form
-// (Google Forms or similar); actual voting never touches this backend.
-// "Yrka" (motion submission) isn't here either: it's a plain email the
-// SvelteKit app sends, with no DB model.
+// Package elections is the committees' election announcements at
+// /elections. Voting happens elsewhere: Election.link points to an
+// external form. Nominations (/yrka) aren't here either; SvelteKit sends
+// them as an email.
 package elections
 
 import (
@@ -37,11 +35,8 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// List is a public read (matches the old ZModel's @@allow("read", true)) -
-// only elections that haven't expired yet, soonest-closing first, matching
-// the old /elections page exactly. There is no "all elections, including
-// expired" listing anywhere in the old app either - once an election
-// expires it drops out of every list, including its own edit-page link.
+// List lists the elections that haven't closed yet, soonest-closing
+// first, for anyone. A closed election isn't listed anywhere.
 func (s *Service) List(ctx context.Context) ([]Election, error) {
 	rows, err := s.queries.ListOpenElections(ctx)
 	if err != nil {
@@ -55,9 +50,8 @@ func (s *Service) List(ctx context.Context) ([]Election, error) {
 	return out, nil
 }
 
-// Get is also a public read, unconstrained by expiry - used by the edit
-// page to look up an election regardless of whether it has already
-// expired, matching prisma.election.findFirst({where: {id}}).
+// Get returns an election, closed or not, for anyone (the edit page uses
+// it).
 func (s *Service) Get(ctx context.Context, id string) (*Election, error) {
 	electionID, err := dbutil.ParseUUID(id)
 	if err != nil {
@@ -75,10 +69,7 @@ func (s *Service) Get(ctx context.Context, id string) (*Election, error) {
 	return &e, nil
 }
 
-// Create requires ElectionCreate - a real, necessary explicit check to add:
-// the old app's create action had no authorize() call at all, relying
-// purely on ZenStack's model-level @@allow policy. Go has no such fallback
-// layer.
+// Create requires ElectionCreate.
 func (s *Service) Create(ctx context.Context, in ElectionInput) (*Election, error) {
 	if err := auth.Require(ctx, apinames.ElectionCreate); err != nil {
 		return nil, err
@@ -103,9 +94,7 @@ func (s *Service) Create(ctx context.Context, in ElectionInput) (*Election, erro
 	return s.Get(ctx, dbutil.UUIDStr(row.ID))
 }
 
-// Update requires ElectionUpdate - same "old app had no explicit check"
-// note as Create above. Full-replace (every field must be resent),
-// matching articles/events/songs/booking's own update convention.
+// Update replaces every field of an election. Requires ElectionUpdate.
 func (s *Service) Update(ctx context.Context, id string, in ElectionInput) (*Election, error) {
 	if err := auth.Require(ctx, apinames.ElectionUpdate); err != nil {
 		return nil, err
@@ -137,12 +126,8 @@ func (s *Service) Update(ctx context.Context, id string, in ElectionInput) (*Ele
 	return s.Get(ctx, id)
 }
 
-// Delete requires ElectionDelete - a hard delete, since the elections table
-// has no removed_at/deleted_at column at all. No frontend consumer exists
-// for this in the old app (there was never a delete button anywhere), but
-// the policy string already existed unused in apiNames.ts's crud("election")
-// group - wiring it up is a genuinely new capability, not a replicated
-// gap, same call as Booking's bookable/category CRUD.
+// Delete removes an election for good (there's no removed_at). Requires
+// ElectionDelete.
 func (s *Service) Delete(ctx context.Context, id string) error {
 	if err := auth.Require(ctx, apinames.ElectionDelete); err != nil {
 		return err

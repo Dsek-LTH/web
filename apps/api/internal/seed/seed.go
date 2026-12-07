@@ -523,7 +523,7 @@ func (s *seeder) bookings() error {
 		{"Sektionsbilen", ""},
 		{"Lila Soundboks", ""},
 		{"Råsa Soundboks", ""},
-		// A fixed id, like the old seed (some links point at it).
+		// A fixed id, since some links point at it.
 		{"Styrelserummet", "99854837-fdb9-4dba-85fc-86a5c514253c"},
 	}
 	for _, b := range bookables {

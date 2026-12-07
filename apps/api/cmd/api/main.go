@@ -76,11 +76,9 @@ func main() {
 	queries := db.New(pool)
 	nollningSvc := nollning.NewService(pool)
 
-	// PUSH_MOCK gates only the real Expo network call (in-app Notification
-	// rows are always created for real) - default true (mock/no-op) unless
-	// explicitly set to "false", same "explicit opt-in to real, loud either
-	// way" shape as AUTH_MOCK/STORAGE_MOCK. This should stay true for any
-	// non-production environment that may hold real device tokens.
+	// PUSH_MOCK only stops the push sends to Expo; in-app notifications are
+	// always created. Pushes are mocked unless it is exactly "false", so an
+	// environment that may hold real device tokens never pushes by accident.
 	pushMock := os.Getenv("PUSH_MOCK") != "false"
 	if pushMock {
 		slog.Info(
@@ -95,13 +93,9 @@ func main() {
 			"PUBLIC_FRONTEND_URL is not set - required for CORS now that requests carry credentials (see internal/api.withCORS)",
 		)
 	}
-	// Go has no built-in dev/prod distinction the way e.g. Node has
-	// NODE_ENV - this is the closest free signal available: a real
-	// deployment MUST set PUBLIC_FRONTEND_URL to its real origin for
-	// login redirects/CORS to work at all (see internal/api.withCORS), so
-	// it can't accidentally still say "localhost" there the way an
-	// inherited AUTH_MOCK=true from the git-tracked .env could
-	// accidentally still say "true".
+	// A deployment must set PUBLIC_FRONTEND_URL to its real origin for
+	// login and CORS to work, so a non-localhost value means we're
+	// deployed, even if AUTH_MOCK=true leaked in from the tracked .env.
 	frontendURL, err := url.Parse(frontendOrigin)
 	if err != nil {
 		logging.Fatal("PUBLIC_FRONTEND_URL is not a valid URL", "err", err)
@@ -161,8 +155,7 @@ func main() {
 		notifications.NewRealWebhooker(notificationSvc),
 		store,
 	)
-	// Announces articles as they go live (future-dated ones included) -
-	// replaces the external scheduler-service.
+	// Announces scheduled articles when they go live.
 	go articleSvc.RunAnnouncementLoop(context.Background(), time.Minute)
 	eventSvc := events.NewService(pool, realNotifier)
 	memberSvc := members.NewService(pool, store, mustEnv("PUBLIC_BUCKETS_MEMBERS"))
@@ -251,8 +244,6 @@ func main() {
 
 	addr := os.Getenv("ADDR")
 	if addr == "" {
-		// Not :8080, which the old scheduler-service used to claim in local
-		// dev.
 		addr = ":8090"
 	}
 
@@ -308,8 +299,9 @@ func mockIdentity(ctx context.Context, queries *db.Queries) (*auth.Identity, err
 	}, nil
 }
 
-// newRealAuth builds the OIDC client and RealAuthenticator - the default
-// (AUTH_MOCK unset or not "true"): the mock must be an explicit opt-in, never a silent fallback for missing config.
+// newRealAuth builds the OIDC client and the real authenticator. It's used
+// unless AUTH_MOCK=true; missing settings are an error rather than a
+// silent fallback to the mock.
 func newRealAuth(
 	ctx context.Context,
 	queries *db.Queries,
@@ -334,9 +326,9 @@ func newRealAuth(
 	issuer := required[1].value
 	sessionCodec := auth.NewSessionCodec(required[0].value)
 
-	// Empty for the dev provider (a public PKCE client - see .env's comment
-	// on this var); a real deployment's confidential provider has one, which
-	// switches NewOIDCClient onto HS256 verification (see its doc comment).
+	// Empty for the dev provider, a public PKCE client. A deployment's
+	// confidential client has one, which makes NewOIDCClient verify ID
+	// tokens with HS256 (see its doc comment).
 	clientSecret := os.Getenv("AUTH_AUTHENTIK_CLIENT_SECRET")
 
 	oidcClient, err := auth.NewOIDCClient(
@@ -345,7 +337,7 @@ func newRealAuth(
 		required[2].value, // client ID
 		clientSecret,
 		required[3].value+"/auth/callback", // callback URL
-		issuer+"end-session/",              // matches lib/utils/auth.ts's signOut() exactly
+		issuer+"end-session/",              // Authentik's logout page
 		required[4].value,                  // frontend URL, for post-login redirect
 		sessionCodec,
 		queries,
@@ -363,9 +355,7 @@ func newRealAuth(
 	), nil
 }
 
-// mustEnv reads a required env var or fails fast - same "explicit opt-in,
-// never a silent fallback" stance newRealAuth already takes for its own
-// required vars.
+// mustEnv reads a required environment variable, exiting if it is unset.
 func mustEnv(name string) string {
 	value := os.Getenv(name)
 	if value == "" {
@@ -374,10 +364,9 @@ func mustEnv(name string) string {
 	return value
 }
 
-// newStorage builds the real MinIO-backed Store (see internal/storage) -
-// the default unless STORAGE_MOCK=true
-// opts out for local dev without MinIO credentials configured, same
-// "explicit opt-in, never a silent fallback" shape as AUTH_MOCK.
+// newStorage builds the MinIO-backed store. It's used unless
+// STORAGE_MOCK=true, which local development without MinIO credentials
+// needs.
 func newStorage() (*storage.Store, error) {
 	port := mustEnv("MINIO_PORT")
 	if _, err := strconv.Atoi(port); err != nil {

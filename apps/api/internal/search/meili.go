@@ -12,9 +12,8 @@ import (
 	"time"
 )
 
-// meiliClient is a small client for the handful of Meilisearch endpoints
-// search needs, rather than an SDK dependency - same reasoning as
-// internal/notifications' Expo client.
+// meiliClient is a small client for the few Meilisearch endpoints search
+// needs, instead of an SDK dependency.
 type meiliClient struct {
 	host   string
 	apiKey string
@@ -81,9 +80,8 @@ type task struct {
 	Error  *meiliError `json:"error"`
 }
 
-// enqueue runs a request that answers with an enqueued task and waits for
-// that task to finish, like the old syncHelpers.ts waitForTask (60s
-// timeout).
+// enqueue runs a request that answers with an enqueued task and waits (up
+// to 60 seconds) for that task to finish.
 func (c *meiliClient) enqueue(ctx context.Context, method, path string, body any) error {
 	var enq enqueuedTask
 	if err := c.do(ctx, method, path, body, &enq); err != nil {

@@ -4,10 +4,9 @@ import { getYearOrThrowSvelteError } from "$lib/utils/url";
 import type { PageLoad } from "./$types";
 import { DocumentTypes as dt, isMeetingType } from "./types";
 
-// Ported from +page.server.ts to a universal load calling the Go backend
-// (apps/api/internal/documents.Service.ListMeetings). The board/guild/SRD/other
-// filter+grouping logic (and notice/agenda/minutes resolution) now happens
-// server-side in Go instead of here.
+// Go (documents.Service.ListMeetings) picks the meetings of the tab's
+// kind, groups their files and finds each one's notice, agenda and
+// minutes.
 export const load: PageLoad = async ({ fetch, url }) => {
   const year = getYearOrThrowSvelteError(url);
   const requested = url.searchParams.get("type");

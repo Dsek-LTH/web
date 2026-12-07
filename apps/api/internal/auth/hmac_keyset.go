@@ -6,16 +6,13 @@ import (
 	josejwt "github.com/go-jose/go-jose/v4"
 )
 
-// hmacKeySet verifies HS256-signed ID tokens using the client secret as the
-// HMAC key - the OIDC spec's mechanism for confidential clients whose
-// provider signs symmetrically (prod's Authentik provider, which has a real
-// client secret) rather than asymmetrically/JWKS-verifiable (dev's, a
-// public PKCE client Authentik signs with RS256). go-oidc's built-in
-// RemoteKeySet only ever does JWKS lookups and explicitly excludes HS256
-// from the algorithms it will even consider (see its supportedAlgorithms
-// list), so there's no library-provided way to verify this - hence this
-// small custom oidc.KeySet, the documented extension point for exactly
-// this ("an in-memory set of keys delivered out-of-band").
+// hmacKeySet verifies HS256-signed ID tokens with the client secret as the
+// HMAC key, which is how OIDC verifies tokens for a confidential client
+// whose provider signs them symmetrically: production's Authentik provider.
+// (The dev provider is a public client whose tokens are RS256, checked
+// against its JWKS.) go-oidc's RemoteKeySet only does JWKS lookups and
+// won't consider HS256, so this is a small oidc.KeySet of our own, the
+// extension point go-oidc offers for keys "delivered out-of-band".
 type hmacKeySet struct {
 	secret []byte
 }

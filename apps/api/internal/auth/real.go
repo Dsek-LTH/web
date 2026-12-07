@@ -14,15 +14,11 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/db"
 )
 
-// StabenInjector is the one piece of internal/nollning RealAuthenticator
-// needs: whether/how to grant apinames.MemberSeeStaben by default, and
-// which year auth.DerivedRoles' "nolla" pseudo-role should use. Declared
-// here (rather than RealAuthenticator taking a *nollning.Service directly)
-// so this package doesn't import internal/nollning - internal/nollning's
-// own Service methods use auth.Require/auth.FromContext like every other
-// domain service, and importing it back from here would create an import
-// cycle. nollning.Service satisfies this interface structurally; cmd/api
-// wires the concrete value in.
+// StabenInjector is what RealAuthenticator needs from internal/nollning:
+// whether to grant apinames.MemberSeeStaben, and which year DerivedRoles'
+// "nolla" role uses. It's an interface because internal/nollning imports
+// this package, so this one can't import it back; cmd/api passes
+// nollning.Service in.
 type StabenInjector interface {
 	InjectStabenPolicy(ctx context.Context, policies []string) ([]string, error)
 	NollaYear(ctx context.Context) (int, error)
@@ -56,7 +52,7 @@ func NewRealAuthenticator(
 }
 
 // NewAnonymousAuthenticator resolves every request as anonymous, with the
-// policies real auth gives a caller without a session.
+// policies real auth gives a caller without a session. It is
 // NewCookieGatedMockAuthenticator's fallback.
 func NewAnonymousAuthenticator(queries *db.Queries, nollning StabenInjector) Authenticator {
 	return anonymousAuthenticator{&RealAuthenticator{queries: queries, nollning: nollning}}
@@ -115,9 +111,8 @@ func (a *RealAuthenticator) Authenticate(
 }
 
 func (a *RealAuthenticator) anonymousIdentity(ctx context.Context) (*Identity, error) {
-	// classYear is nil for an anonymous identity, so the nolla year never
-	// actually matters here - passed as 0 purely to satisfy DerivedRoles'
-	// signature.
+	// An anonymous identity has no class year, so the nolla year
+	// doesn't matter.
 	roles := DerivedRoles(nil, false, nil, nil, 0)
 	policies, err := a.queries.ListPoliciesForRolesOrStudentID(
 		ctx,

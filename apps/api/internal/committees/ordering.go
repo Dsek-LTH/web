@@ -2,13 +2,9 @@ package committees
 
 import "sort"
 
-// Hand-curated editorial display order for positions within a committee (or
-// on the board page), ported verbatim from
-// src/lib/utils/committee-ordering/{enums,sort}.ts. There is no backing DB
-// column for this - it's genuine business/editorial data (who's listed
-// first), not derived from anything queryable. Position IDs not present in
-// the relevant table are left in their original (query) order, matching
-// the old comparePositions' "preserve order if undefined" behavior.
+// The order positions are listed in within a committee and on the board
+// page. It's an editorial choice (who's listed first) with no database
+// column behind it. Positions not listed here keep their query order.
 
 var boardOrder = []string{
 	"dsek.ordf",

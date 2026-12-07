@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// Cases taken from the TypeScript role derivation this replaced, to keep
-// parity with it.
 func TestDerivedRoles(t *testing.T) {
 	cases := []struct {
 		name      string

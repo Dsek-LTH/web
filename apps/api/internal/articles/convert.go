@@ -13,9 +13,9 @@ import (
 // toArticleSummary(db.ListArticlesRow(row), locale, staben).
 //
 // A byline showing who is in staben (author_is_staben) is blanked for
-// callers who may not see staben, like the old Author read rule: the
-// member, mandate and author ids are left out. Custom bylines stay, since
-// they don't show the member behind them.
+// callers who may not see staben: the member, mandate and author ids are
+// left out. Custom bylines stay, since they don't show the member behind
+// them.
 func toArticleSummary(
 	row db.ListArticlesRow,
 	loc string,

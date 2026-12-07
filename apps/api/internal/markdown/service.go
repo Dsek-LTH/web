@@ -1,12 +1,8 @@
-// Package markdown is the generic named-page CMS domain behind the old
-// /info-pages/{slug} routes. Ported from src/routes/(app)/info/[slug] and
-// admin/info, unifying their two previously-divergent create paths/policy
-// groups into one: markdown:create/markdown:update as the base policies,
-// plus a per-page grant (pageUpdatePolicy) given to whoever creates a page.
-// Distinct from internal/committees' own private reuse of the
-// same `markdowns` table for each committee's about/links text under
-// {shortName}/{shortName}_links keys - that package still calls
-// db.Queries.GetMarkdown directly and is unaffected by this one.
+// Package markdown is the named markdown pages at /info-pages/{slug}.
+// markdown:create and markdown:update cover every page; whoever creates a
+// page also gets that page's own update policy (pageUpdatePolicy).
+// internal/committees reads its about and links texts from the same
+// table directly.
 package markdown
 
 import (
@@ -33,12 +29,8 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// pageUpdatePolicy builds the per-page dynamic ACL string
-// (fmt.Sprintf("markdowns:%s:update", slug), plural - matching the live
-// table/old TS naming, deliberately distinct from the singular
-// apinames.MarkdownUpdate base policy) - not a const since it's
-// per-instance: any plain string works with auth.Require/Identity.Has, no
-// enum involved.
+// pageUpdatePolicy is a page's own update policy,
+// "markdowns:{slug}:update" (plural, unlike apinames.MarkdownUpdate).
 func pageUpdatePolicy(name string) string {
 	return fmt.Sprintf("markdowns:%s:update", name)
 }
@@ -52,7 +44,7 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx), sanitizer: sanitize.UGC()}
 }
 
-// Get is a public read (matches the old ZModel's @@allow("read", true)).
+// Get returns a page, for anyone.
 func (s *Service) Get(ctx context.Context, name string) (*InfoPage, error) {
 	row, err := s.queries.GetMarkdown(ctx, name)
 	if err != nil {
@@ -66,10 +58,8 @@ func (s *Service) Get(ctx context.Context, name string) (*InfoPage, error) {
 	return page, nil
 }
 
-// CanEditPage runs the same check Update enforces, without erroring - for
-// computing Page.CanEdit (and the cafe opening hours' canEdit, which are
-// pages too). A non-existent or absent identity (anonymous
-// caller) simply can't edit, same as everywhere else.
+// CanEditPage runs Update's check without erroring, for Page.CanEdit
+// (and the café opening hours', which are pages too).
 func CanEditPage(ctx context.Context, name string) bool {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
@@ -78,18 +68,11 @@ func CanEditPage(ctx context.Context, name string) bool {
 	return identity.Has(apinames.MarkdownUpdate) || identity.Has(pageUpdatePolicy(name))
 }
 
-// Create requires MarkdownCreate and fails if the page already exists (a
-// real create, not an upsert-as-create). On success it auto-grants the
-// creating member a page-scoped update policy
-// (pageUpdatePolicy(name) = "markdowns:{name}:update") via a direct
-// api_access_policies insert - mirroring the old info/[slug]/edit create
-// action's real side effect exactly. This bypasses
-// accesspolicies.Service.Create deliberately: that method itself requires
-// AccessPolicyCreate, a policy an ordinary page-creating member won't hold
-// - the grant here is a system-triggered side effect of a successful
-// MarkdownCreate, not a new access-policy-management action the caller is
-// separately asking for, so it goes straight through db.Queries like
-// internal/committees already does for its own read of this same table.
+// Create makes a page; it requires MarkdownCreate and fails if the page
+// exists. The creator is granted the page's own update policy
+// (pageUpdatePolicy) directly, not through accesspolicies.Service.Create,
+// which would need a policy for managing grants the creator doesn't
+// have.
 func (s *Service) Create(ctx context.Context, name string, in InfoPageInput) (*InfoPage, error) {
 	if err := auth.Require(ctx, apinames.MarkdownCreate); err != nil {
 		return nil, err
@@ -130,10 +113,7 @@ func (s *Service) Create(ctx context.Context, name string, in InfoPageInput) (*I
 	return page, nil
 }
 
-// Update requires either the base MarkdownUpdate policy or the caller's
-// page-scoped grant from Create above - mirrors articles'/events' "own
-// resource or policy" bypass pattern, just with a dynamic per-page string
-// instead of an author-id comparison.
+// Update requires MarkdownUpdate or the page's own update policy.
 func (s *Service) Update(ctx context.Context, name string, in InfoPageInput) (*InfoPage, error) {
 	if err := auth.Require(ctx, apinames.MarkdownUpdate); err != nil {
 		identity, ok := auth.FromContext(ctx)

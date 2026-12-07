@@ -14,8 +14,8 @@ import (
 
 // groupsFile is each meeting folder's sidecar, mapping a file's path in the
 // folder to its group: {"version": 1, "files": {"Motion.pdf": "Motion 1"}}.
-// The format is the old SvelteKit app's (src/lib/files/documentGroups.ts),
-// so sidecars it wrote keep working.
+// The old SvelteKit app wrote the same format, so its sidecars keep
+// working.
 const groupsFile = "_groups.json"
 
 func isReservedName(name string) bool { return name == groupsFile }

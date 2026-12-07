@@ -18,9 +18,7 @@ import apiNames from "$lib/utils/apiNames";
 
 const MISCELLANEOUS_FILES_PREFIX = `public/miscellaneous`;
 
-// fileHandler:files:read/create/delete (Go's apinames.FileFiles*) are
-// enforced by Go itself now (internal/documents.Service's ListMisc/
-// UploadMisc/DeleteMisc) - no authorize() call here.
+// Go requires fileHandler:files:read/create/delete.
 
 export const load = async (event) => {
   // The page is for uploading; listing the files only needs files:read,
@@ -30,9 +28,7 @@ export const load = async (event) => {
   if (res.response.status === 401 || res.response.status === 403)
     goError(res.response, res.error, "Failed to load files");
   if (res.error) {
-    // Matches the old load's own fileHandler.getInBucket(...).catch(...) -
-    // a storage error shouldn't fail the whole page, just leave the list
-    // empty.
+    // A storage error leaves the list empty rather than failing the page.
     console.error("Error fetching files", res.error);
   }
   return {

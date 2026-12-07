@@ -105,9 +105,8 @@ const apiNames = {
     SEE_ALL_WEEKS: "cafe:see_all_weeks",
     DAY_MANAGER: "cafe:day_manager",
   },
-  // The free-ticket releases (internal/tickets, upstream #1325) reuse the
-  // old webshop's policies, so existing grants keep working - only these
-  // two, the rest of the webshop group went with the shop.
+  // The free-ticket releases (internal/tickets) use these two policies of
+  // the removed webshop, so existing grants keep working.
   WEBSHOP: {
     CREATE: "webshop:create",
     MANAGE: "webshop:manage",

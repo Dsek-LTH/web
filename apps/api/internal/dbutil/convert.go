@@ -1,7 +1,5 @@
-// Package dbutil holds small pgtype<->Go conversion helpers shared by every
-// domain service layer (internal/articles, internal/events, ...) that talks
-// to internal/db - extracted once the same ~10 functions started getting
-// duplicated across packages, same reasoning as internal/slug.
+// Package dbutil holds small pgtype<->Go conversion helpers the domain
+// packages share.
 package dbutil
 
 import (
@@ -77,8 +75,7 @@ func ParseUUIDs(ss []string) ([]pgtype.UUID, error) {
 }
 
 // TextOrInvalid treats both a nil and an empty string as "not provided",
-// matching the TS backend's `filters.search && filters.search.length > 0`
-// check for search filters.
+// as search filters want.
 func TextOrInvalid(s *string) pgtype.Text {
 	if s == nil || *s == "" {
 		return pgtype.Text{}
@@ -110,9 +107,8 @@ func ToTimestamptz(t *time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
-// ResolveName picks en if locale is "en" and it's set, sv otherwise - the
-// server-side replacement for Prisma's old translationExtension fallback
-// rule. Responses carry both the raw pair and the resolved value.
+// ResolveName picks en if locale is "en" and it's set, sv otherwise.
+// Responses carry both the raw pair and the resolved value.
 func ResolveName(sv string, en *string, locale string) string {
 	if locale == "en" && en != nil && *en != "" {
 		return *en

@@ -34,7 +34,7 @@ var (
 	mdInline   = regexp.MustCompile("\\*\\*|__|~~|`+")
 )
 
-// plainText is a small stand-in for the old markdownToTxt: it drops images,
+// plainText turns markdown into plain text: it drops images,
 // keeps link text, removes HTML tags, heading/quote/list markers and
 // emphasis, decodes entities and collapses whitespace.
 func plainText(markdown string) string {

@@ -16,8 +16,7 @@ import (
 // falling back to the repo's .env) inside a rolled-back transaction, and
 // skips without one. It pins how a door policy's role is matched against
 // position ids: literally as a prefix (a "_" in the role is not a LIKE
-// wildcard), except the virtual role "_", which has always matched every
-// position (the old app sent it to Postgres unescaped as '_%').
+// wildcard), except the role "_", which matches every position.
 func TestSaltoRolePrefixMatching(t *testing.T) {
 	_ = godotenv.Load("../../.env")
 	dsn := os.Getenv("POSTGRES_URL")
@@ -45,10 +44,10 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	// t35.a_b holds a literal "_"; t35.aXb only matches "t35.a_b%" if the
+	// pfx.a_b holds a literal "_"; pfx.aXb only matches "pfx.a_b%" if the
 	// "_" is treated as a wildcard.
 	for pos, sid := range map[string]string{
-		"t35.a_b": "t35lit", "t35.aXb": "t35wild", "t35.other": "t35other",
+		"pfx.a_b": "pfxlit", "pfx.aXb": "pfxwild", "pfx.other": "pfxother",
 	} {
 		exec(`INSERT INTO positions (id, name_sv) VALUES ($1, $1)`, pos)
 		exec(`INSERT INTO members (student_id) VALUES ($1)`, sid)
@@ -56,7 +55,7 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 			SELECT id, $2, current_date - 1, current_date + 1, current_date
 			FROM members WHERE student_id = $1`, sid, pos)
 	}
-	for door, role := range map[string]string{"t35-literal": "t35.a_b", "t35-any": "_"} {
+	for door, role := range map[string]string{"pfx-literal": "pfx.a_b", "pfx-any": "_"} {
 		exec(`INSERT INTO doors (name, verbose_name) VALUES ($1, $1)`, door)
 		exec(`INSERT INTO door_access_policies (door_name, role) VALUES ($1, $2)`, door, role)
 	}
@@ -71,11 +70,11 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 		return ids
 	}
 
-	if got := allowed("t35-literal"); !slices.Equal(got, []string{"t35lit"}) {
-		t.Errorf(`role "t35.a_b" allowed %v, want only [t35lit] ("_" must match literally)`, got)
+	if got := allowed("pfx-literal"); !slices.Equal(got, []string{"pfxlit"}) {
+		t.Errorf(`role "pfx.a_b" allowed %v, want only [pfxlit] ("_" must match literally)`, got)
 	}
-	got := allowed("t35-any")
-	for _, sid := range []string{"t35lit", "t35wild", "t35other"} {
+	got := allowed("pfx-any")
+	for _, sid := range []string{"pfxlit", "pfxwild", "pfxother"} {
 		if !slices.Contains(got, sid) {
 			t.Errorf(
 				`role "_" allowed %v, want every current mandate holder (missing %s)`,
@@ -85,7 +84,7 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 		}
 	}
 
-	// A door nobody may open is an error, never an empty list (#1589).
+	// A door nobody may open is an error, never an empty list.
 	exec(`INSERT INTO doors (name, verbose_name) VALUES ('t1589-empty', 't1589-empty')`)
 	if ids, err := svc.ResolveAllowedStudentIDs(
 		ctx,

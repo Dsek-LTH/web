@@ -16,7 +16,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// The printed songbook (upstream #1283): which song is on which page and
+// The printed songbook: which song is on which page and
 // number. Every song lives in the archive (/songarchive, the rest of this
 // package); an entry just places one of them in the book. Reads and writes
 // use the same song:* policies as the archive itself.
@@ -51,7 +51,7 @@ type SongBookEntryInput struct {
 
 type SongBookListParams struct {
 	// Search is a page number if it parses as a positive integer, a title
-	// search otherwise - same rule as upstream's songbook list.
+	// search otherwise.
 	Search   string
 	Page     int
 	PageSize int

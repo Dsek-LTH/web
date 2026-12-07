@@ -45,10 +45,9 @@ export const scheduleLoad = async (event: PageServerLoadEvent) => {
 export type ScheduleLoadData = Awaited<ReturnType<typeof scheduleLoad>>;
 
 export const scheduleActions = (): Actions => ({
-  // Go's POST /cafe/shifts/toggle collapses sign-up/quit/reassign into one
-  // toggle-based endpoint (see internal/cafe.Service.SetShift's doc
-  // comment) - this action just translates its result into the same
-  // message keys the old prisma-based version used.
+  // Go's POST /cafe/shifts/toggle signs up, quits or reassigns (see
+  // internal/cafe.Service.SetShift); this turns its result into the page's
+  // message.
   updateSchedule: async (event) => {
     const { request, locals } = event;
     const form = await superValidate(request, zod4(scheduleForm));
@@ -71,8 +70,8 @@ export const scheduleActions = (): Actions => ({
           type: "error",
         });
       }
-      // Go's 422 details name the broken rule; map them back onto the
-      // old messages.
+      // Go's 422 details name the broken rule; map them onto translated
+      // messages.
       const detail = res.error.detail ?? "";
       const msg = detail.includes("does not exist")
         ? m.cafe_error_worker_not_exist({ name: targetStudentId })

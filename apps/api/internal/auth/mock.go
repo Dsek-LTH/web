@@ -21,9 +21,8 @@ type MockAuthenticator struct {
 	anonymous Authenticator
 }
 
-// NewMockAuthenticator logs loudly on construction - this must never be
-// wired up silently, including (especially) if this code is ever pointed
-// at a real deployment before real auth exists.
+// NewMockAuthenticator logs loudly on construction, so mocked auth is
+// never on unnoticed.
 func NewMockAuthenticator(identity *Identity) *MockAuthenticator {
 	slog.Warn(
 		"auth: MOCK authenticator active - every request is treated as authenticated as this member with all policies. This must never run against a real deployment.",

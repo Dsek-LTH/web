@@ -36,9 +36,7 @@
     data.user?.policies?.includes(apiNames.SONG.DELETE),
   );
 
-  // Pure-proxy mutations: call the Go API
-  // directly, no SvelteKit action - Go's own
-  // auth.Require(apinames.SongDelete) is the only real gate either way.
+  // These call Go directly; Go checks song:delete.
   async function removeSong() {
     const res = await api.DELETE("/songs/{slug}", {
       params: { path: { slug: song.slug } },

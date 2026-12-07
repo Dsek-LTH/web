@@ -87,7 +87,8 @@
 
   /**
    * Member ids coming from search results are base64-encoded (see
-   * prismaIdToMeiliId), while ids from the database are plain UUIDs.
+   * searchDocumentId in $lib/search/searchHelpers), while ids from the
+   * database are plain UUIDs.
    */
   const memberIdFromId = (id: string | undefined) => {
     if (!id) return undefined;

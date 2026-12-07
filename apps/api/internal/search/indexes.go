@@ -5,9 +5,8 @@ import (
 	"regexp"
 )
 
-// The Meilisearch index names, unchanged from the old
-// src/lib/search/searchTypes.ts so an existing Meilisearch instance keeps
-// working across the switch.
+// The Meilisearch index names. They're the old app's, so an existing
+// Meilisearch instance keeps working.
 const (
 	IndexMembers            = "members"
 	IndexEvents             = "events"
@@ -19,7 +18,7 @@ const (
 	IndexMeetingDocuments   = "meetingDocuments"
 )
 
-// Indexes lists every index, in the order the old app declared them.
+// Indexes lists every index.
 var Indexes = []string{
 	IndexMembers,
 	IndexEvents,
@@ -43,9 +42,7 @@ type indexSettings struct {
 	TypoTolerance        *typoTolerance `json:"typoTolerance,omitempty"`
 }
 
-// indexDef is one index's settings plus how a query searches it - a port
-// of the old searchTypes.ts meilisearchConstants and searchHelpers.ts'
-// getFederatedWeight/getSearchableAttributes.
+// indexDef is one index's settings plus how a query searches it.
 type indexDef struct {
 	settings indexSettings
 	// weight is the index's federated search weight.
@@ -177,8 +174,8 @@ var indexDefs = map[string]indexDef{
 	},
 }
 
-// linkAttributes is every index's links, flattened - the old app applied
-// one shared list to every hit regardless of its index, kept that way.
+// linkAttributes is every index's links, flattened: one list applies to
+// every hit, whatever its index.
 var linkAttributes = func() map[string]bool {
 	set := map[string]bool{}
 	for _, def := range indexDefs {
@@ -193,8 +190,9 @@ var nonMeiliIDChars = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
 
 // meiliID turns a database id into a valid Meilisearch document id
 // (a-z, A-Z, 0-9, - and _ only). Position ids contain dots and possibly
-// åäö, so - like the old prismaIdToMeiliId - this base64s the UTF-8 bytes
-// and drops the characters base64 adds that Meilisearch rejects.
+// åäö, so this base64s the UTF-8 bytes and drops the characters base64
+// adds that Meilisearch rejects. The old app made the same ids, so
+// existing documents keep theirs.
 func meiliID(id string) string {
 	return nonMeiliIDChars.ReplaceAllString(base64.StdEncoding.EncodeToString([]byte(id)), "")
 }

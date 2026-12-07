@@ -1,5 +1,4 @@
--- Free-ticket releases (upstream #1325's ticket-service, folded into this
--- backend during the Phase 12 upstream sync - see internal/tickets).
+-- Free-ticket releases (see internal/tickets).
 
 -- name: CreateRelease :one
 INSERT INTO ticket_release (
@@ -189,8 +188,8 @@ WHERE q.status = 'granted';
 
 -- name: ListTicketRoster :many
 -- Everyone with a confirmed ticket for one release, in the order they
--- asked for it (the old roster's order), with the member behind each
--- (member_id holds a student id).
+-- asked for it, with the member behind each (member_id holds a student
+-- id).
 SELECT e.member_id, e.requested_at, e.updated_at, e.status,
        m.first_name, m.last_name, m.nickname, m.picture_path, m.food_preference,
        (m.id IS NOT NULL)::bool AS is_member

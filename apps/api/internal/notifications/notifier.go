@@ -12,11 +12,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/integrations"
 )
 
-// RealNotifier implements integrations.Notifier for real, replacing
-// MockNotifier. Each method mirrors one old TS sendNotification call site
-// exactly; title/message text is synthesized here rather than passed in, matching
-// how the mocked interface was already shaped (callers pass structured
-// facts, not pre-rendered strings).
+// RealNotifier implements integrations.Notifier. Callers pass what
+// happened; the notification's title and message are written here.
 type RealNotifier struct {
 	svc *Service
 }
@@ -27,8 +24,8 @@ func NewRealNotifier(svc *Service) *RealNotifier {
 
 var _ integrations.Notifier = (*RealNotifier)(nil)
 
-// stockholm is the time zone booking times are written in, like the old
-// app's toAppTime: they're stored and passed around in UTC.
+// stockholm is the time zone booking times are written in; they're stored
+// and passed around in UTC.
 var stockholm = mustLoadLocation("Europe/Stockholm")
 
 func mustLoadLocation(name string) *time.Location {
@@ -39,12 +36,12 @@ func mustLoadLocation(name string) *time.Location {
 	return loc
 }
 
-// bookingTime formats t as the old app's "DD/MM HH:mm" in Swedish time.
+// bookingTime formats t as "DD/MM HH:mm" in Swedish time.
 func bookingTime(t time.Time) string {
 	return t.In(stockholm).Format("02/01 15:04")
 }
 
-// NotifyNewArticle mirrors sendNewArticleNotification.
+// NotifyNewArticle notifies the members following the article's tags.
 func (n *RealNotifier) NotifyNewArticle(
 	ctx context.Context,
 	a integrations.ArticleNotification,
@@ -92,7 +89,7 @@ func (n *RealNotifier) NotifyNewArticle(
 	return n.svc.Send(ctx, params)
 }
 
-// NotifyLike mirrors likesAction's sendNotification call.
+// NotifyLike notifies an article's author of a like.
 func (n *RealNotifier) NotifyLike(ctx context.Context, l integrations.LikeNotification) error {
 	likerName, err := n.svc.memberFullName(ctx, l.LikedByMemberID)
 	if err != nil {
@@ -109,13 +106,8 @@ func (n *RealNotifier) NotifyLike(ctx context.Context, l integrations.LikeNotifi
 	})
 }
 
-// NotifyNewBookingRequest mirrors sendNotificationToKM.
-//
-// Accepted deviation, not replicated: the old app always used the
-// bookable's English name (bookable.nameEn) in this message regardless of
-// anyone's locale; BookingRequestNotification.BookableNames carries the
-// already-resolved (locale-aware) name instead, since booking.Service has
-// no reason to track both variants just for this one English-only string.
+// NotifyNewBookingRequest notifies the building manager (KM) of a new
+// booking request. The bookable names are in the booker's language.
 func (n *RealNotifier) NotifyNewBookingRequest(
 	ctx context.Context,
 	b integrations.BookingRequestNotification,
@@ -137,7 +129,8 @@ func (n *RealNotifier) NotifyNewBookingRequest(
 	})
 }
 
-// NotifyBookingRequestStatus mirrors notifyBooker. The reviewing admin
+// NotifyBookingRequestStatus tells the booker their request was accepted
+// or rejected. The reviewing admin
 // (RequesterMemberID here) is the sender, so they're shown as such and
 // aren't notified when reviewing their own request.
 func (n *RealNotifier) NotifyBookingRequestStatus(
@@ -158,7 +151,7 @@ func (n *RealNotifier) NotifyBookingRequestStatus(
 	return n.svc.Send(ctx, params)
 }
 
-// NotifyEventGoing mirrors interestedGoing.ts's isGoing branch.
+// NotifyEventGoing tells an event's author someone is going.
 func (n *RealNotifier) NotifyEventGoing(
 	ctx context.Context,
 	e integrations.EventNotification,
@@ -166,7 +159,7 @@ func (n *RealNotifier) NotifyEventGoing(
 	return n.notifyEventRSVP(ctx, e, TypeEventGoing, "kommer på ditt event.")
 }
 
-// NotifyEventInterested mirrors interestedGoing.ts's isInterested branch.
+// NotifyEventInterested tells an event's author someone is interested.
 func (n *RealNotifier) NotifyEventInterested(
 	ctx context.Context,
 	e integrations.EventNotification,
@@ -174,7 +167,7 @@ func (n *RealNotifier) NotifyEventInterested(
 	return n.notifyEventRSVP(ctx, e, TypeEventInterested, "är intresserad av ditt event.")
 }
 
-// NotifyPing mirrors pings.ts's sendNotification call.
+// NotifyPing tells a member they were pinged.
 func (n *RealNotifier) NotifyPing(ctx context.Context, p integrations.PingNotification) error {
 	senderName, err := n.svc.memberFullName(ctx, p.FromMemberID)
 	if err != nil {
@@ -212,7 +205,7 @@ func (n *RealNotifier) notifyEventRSVP(
 	})
 }
 
-// memberFullName resolves getFullName(member) for message text.
+// memberFullName is a member's name (see fullName) for message text.
 func (s *Service) memberFullName(ctx context.Context, memberID string) (string, error) {
 	uuid, err := dbutil.ParseUUID(memberID)
 	if err != nil {
@@ -229,9 +222,8 @@ func (s *Service) memberFullName(ctx context.Context, memberID string) (string, 
 	), nil
 }
 
-// memberPlainName mirrors sendNotificationToKM's `${booker.firstName}
-// ${booker.lastName}` - deliberately not getFullName (no nickname
-// formatting), matching that one call site's literal template exactly.
+// memberPlainName is a member's first and last name, without the
+// nickname, for the booking-request message.
 func (s *Service) memberPlainName(ctx context.Context, memberID string) (string, error) {
 	uuid, err := dbutil.ParseUUID(memberID)
 	if err != nil {

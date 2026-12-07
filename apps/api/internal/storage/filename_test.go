@@ -2,7 +2,6 @@ package storage
 
 import "testing"
 
-// Main's prepareNameForFilesystem tests (src/lib/files/utils.test.ts, #1541).
 func TestPreparedFilename(t *testing.T) {
 	for _, tc := range []struct{ name, file, ext, want string }{
 		{"Föredragningslista över åäö", "x.pdf", "", "Föredragningslista över åäö.pdf"},

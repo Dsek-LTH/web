@@ -9,16 +9,9 @@ import { APP_TIMEZONE } from "$lib/utils/datetime";
 import dayjs from "dayjs";
 import { goError } from "$lib/utils/access";
 
-// core:access:door:create/delete (Go's apinames.DoorCreate/DoorDelete) are
-// enforced by the Go API itself - see apps/api/internal/doors. No
-// authorize() call here: authorization is Go's alone. The old app's
-// createSchema also validated "does this member/role actually exist" via a
-// direct Prisma query in an async .refine() - that check now lives
-// server-side in Go (Service.CreateAccessPolicy) instead, since validation
-// isn't re-implemented in TypeScript; the create
-// action below surfaces Go's rejection back onto the subject field the same
-// way committees/nollu/groups/manage's addNolla/addPhadder actions already
-// do for an equivalent Go-side existence check.
+// Go requires core:access:door:create/delete, and checks that the member
+// or role exists (Service.CreateAccessPolicy); the create action shows
+// Go's refusal on the subject field.
 export const load: PageServerLoad = async (event) => {
   const { params, parent } = event;
   const { doors } = await parent();
@@ -72,9 +65,8 @@ const createSchema = z
     { message: m.admin_doors_banRuleRequireReason(), path: ["reason"] },
   )
   .refine(
-    // Banning groups is not implemented (Go rejects this too - see
-    // Service.CreateAccessPolicy - this refine just gives instant
-    // client-side feedback instead of a round-trip).
+    // Banning groups is not implemented (Go refuses it too; this just
+    // answers without a round trip).
     (data) => !(data.type === "role" && data.mode === "deny"),
     { message: "Not implemented", path: ["mode"] },
   );

@@ -112,8 +112,8 @@ type ListAPINameGrantCountsRow struct {
 	GrantCount int32  `json:"grant_count"`
 }
 
-// Every apiName with at least one grant, and how many - the admin access
-// page's per-apiName badges (upstream #1291).
+// Every apiName with at least one grant, and how many, for the admin
+// access page.
 func (q *Queries) ListAPINameGrantCounts(ctx context.Context) ([]ListAPINameGrantCountsRow, error) {
 	rows, err := q.db.Query(ctx, listAPINameGrantCounts)
 	if err != nil {
@@ -195,12 +195,9 @@ type ListPoliciesForRolesOrStudentIDParams struct {
 	StudentID pgtype.Text `json:"student_id"`
 }
 
-// Mirrors hooks.server.helpers.ts's getAccessPolicies: a policy applies if
-// it's granted to any of the caller's derived roles, or to their
-// student_id specifically. Pass a NULL student_id for an anonymous caller
-// (no derived roles are ever real student ids) - "student_id = NULL" never
-// matches, which is the same no-op the old code got from Prisma ignoring
-// an undefined filter.
+// A policy applies if it's granted to any of the caller's roles, or to
+// their student_id. Pass a NULL student_id for an anonymous caller:
+// "student_id = NULL" never matches.
 func (q *Queries) ListPoliciesForRolesOrStudentID(ctx context.Context, arg ListPoliciesForRolesOrStudentIDParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, listPoliciesForRolesOrStudentID, arg.Roles, arg.StudentID)
 	if err != nil {

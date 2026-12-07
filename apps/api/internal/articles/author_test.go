@@ -13,8 +13,8 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// An editor who isn't the author keeps the article's byline; before, the
-// editor became the author and the author lost the right to edit it.
+// An editor who isn't the author keeps the article's byline, so the
+// author doesn't lose the right to edit it.
 func TestEditingSomeoneElsesArticleKeepsTheAuthor(t *testing.T) {
 	h := newHarness(t)
 	h.svc.sanitizer = sanitize.UGC()

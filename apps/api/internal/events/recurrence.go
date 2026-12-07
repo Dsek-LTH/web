@@ -7,10 +7,8 @@ import (
 
 const stockholmTZ = "Europe/Stockholm"
 
-// maxOccurrences caps how many rows a single recurring-event create can
-// materialize - a safety valve against a pathological input (e.g. DAILY
-// with a huge date range) that the old TS code's unbounded while loop
-// didn't have.
+// maxOccurrences caps how many events one recurring series can create,
+// against inputs like DAILY over a huge date range.
 const maxOccurrences = 366
 
 type occurrence struct {
@@ -19,10 +17,9 @@ type occurrence struct {
 }
 
 // All recurrence math works on Stockholm calendar dates and wall-clock
-// times, and only turns them back into instants at the very end - the same
-// approach as upstream's src/lib/events/recurrence.ts (#1322), which this
-// file mirrors. time.Date with a real *time.Location resolves a wall-clock
-// time on a given date correctly across DST, so no offset math is needed.
+// times, and only turns them back into instants at the very end.
+// time.Date with a real *time.Location resolves a wall-clock time on a
+// given date correctly across DST, so no offset math is needed.
 
 // civilDate is a calendar date with no time or offset.
 type civilDate struct {
@@ -58,8 +55,8 @@ func (d civilDate) addDays(n int) civilDate {
 }
 
 // addMonths adds n months, clamping to the target month's last day (Jan 31
-// + 1 month = Feb 28/29) the way dayjs's add(n, "month") does, instead of
-// overflowing into the following month like time.AddDate.
+// + 1 month = Feb 28/29) instead of overflowing into the following month
+// like time.AddDate.
 func (d civilDate) addMonths(n int) civilDate {
 	first := time.Date(d.Year, d.Month+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
 	lastDay := first.AddDate(0, 1, -1).Day()

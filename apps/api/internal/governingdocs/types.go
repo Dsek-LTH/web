@@ -21,11 +21,8 @@ type GoverningDocument struct {
 	UpdatedAt time.Time    `json:"updatedAt"`
 }
 
-// GoverningDocumentInput is the create/update body - Type is restricted to
-// POLICY/GUIDELINE (validated in Service), matching the old
-// governingDocumentSchema's zod constraint even though the DB enum has
-// more values (MEETING/OTHER/etc. exist but have no create/edit UI
-// anywhere in the old app either).
+// GoverningDocumentInput is the create and update body. Type must be
+// POLICY or GUIDELINE (see writableTypes).
 type GoverningDocumentInput struct {
 	Title string       `json:"title"`
 	URL   string       `json:"url"`

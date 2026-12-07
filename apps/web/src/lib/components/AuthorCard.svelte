@@ -17,11 +17,8 @@
     lazy = false,
   }: {
     class?: string;
-    // Matches the Go API's Author shape directly - flat `position`, not a
-    // nested `mandate.position`. Picked down to
-    // just the fields used below, not the full Position/CustomAuthor
-    // schemas, so this also accepts the article-form's lighter-weight
-    // author-option shape (see $lib/news/schema.ts).
+    // The Go API's Author shape, picked down to the fields used below, so
+    // the article form's author options fit too (see $lib/news/schema.ts).
     author: {
       type: Author["type"];
       member: Author["member"];

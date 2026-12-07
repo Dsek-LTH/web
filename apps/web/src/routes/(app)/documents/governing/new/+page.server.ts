@@ -9,10 +9,7 @@ import { serverApi } from "$lib/server/apiClient";
 import { goError, requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-// governing_document:write is enforced by the Go API itself
-// (apps/api/internal/governingdocs) - a real, necessary explicit check Go
-// adds that the old app's action never had (it relied purely on
-// ZenStack's model-level policy, with no fallback for a Go-backed world).
+// Go requires governing_document:write to create.
 export const load: PageServerLoad = async ({ locals }) => {
   requirePolicy(locals.user, apiNames.GOVERNING_DOCUMENT.CREATE);
   return { form: await superValidate(zod4(governingDocumentSchema)) };

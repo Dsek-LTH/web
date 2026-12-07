@@ -23,8 +23,8 @@ type ListCommitteesWithMedalsRow struct {
 	NameEn pgtype.Text `json:"name_en"`
 }
 
-// Committees eligible for a committee medal - excludes the same fixed
-// short_name set the old app hardcoded (valb/other/dchip/medalj).
+// Committees with a committee medal: all but valb, other, dchip and
+// medalj.
 func (q *Queries) ListCommitteesWithMedals(ctx context.Context) ([]ListCommitteesWithMedalsRow, error) {
 	rows, err := q.db.Query(ctx, listCommitteesWithMedals)
 	if err != nil {
@@ -66,10 +66,8 @@ type ListMandatesForMembersBeforeRow struct {
 	CommitteeID pgtype.UUID `json:"committee_id"`
 }
 
-// All mandates (not just active-during-the-window ones) for a given member
-// set, that started before the cutoff - mirrors the old app's allMandates
-// query, which only bounds start_date (no end_date filter) since award
-// semesters are computed by intersecting with "after" in Go, not in SQL.
+// Every mandate of the given members that started before the cutoff, not
+// only those in the window; Go works out the semesters they count for.
 func (q *Queries) ListMandatesForMembersBefore(ctx context.Context, arg ListMandatesForMembersBeforeParams) ([]ListMandatesForMembersBeforeRow, error) {
 	rows, err := q.db.Query(ctx, listMandatesForMembersBefore, arg.MemberIds, arg.Cutoff)
 	if err != nil {
@@ -107,9 +105,8 @@ type ListMemberIDsWithMandateActiveDuringParams struct {
 	WindowStart pgtype.Date `json:"window_start"`
 }
 
-// Distinct members who held any mandate active during [start, end) - the
-// candidate set medalRecipients scopes its per-member computation to,
-// mirroring the old app's mandatesInAfter query exactly.
+// Members who held a mandate during [start, end): the candidates for a
+// medal that semester.
 func (q *Queries) ListMemberIDsWithMandateActiveDuring(ctx context.Context, arg ListMemberIDsWithMandateActiveDuringParams) ([]pgtype.UUID, error) {
 	rows, err := q.db.Query(ctx, listMemberIDsWithMandateActiveDuring, arg.WindowEnd, arg.WindowStart)
 	if err != nil {
@@ -144,9 +141,8 @@ type ListMemberMandatesWithPositionRow struct {
 	CommitteeID pgtype.UUID `json:"committee_id"`
 }
 
-// Full mandate history for one member, joined to board_member/committee_id
-// - everything memberMedals (src/lib/server/medals/medals.ts) needs to
-// compute that member's own medal semesters.
+// A member's whole mandate history, with what medals.MemberMedals needs
+// to work out their medal semesters.
 func (q *Queries) ListMemberMandatesWithPosition(ctx context.Context, memberID pgtype.UUID) ([]ListMemberMandatesWithPositionRow, error) {
 	rows, err := q.db.Query(ctx, listMemberMandatesWithPosition, memberID)
 	if err != nil {

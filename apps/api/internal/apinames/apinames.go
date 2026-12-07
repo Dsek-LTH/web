@@ -1,7 +1,6 @@
 // Package apinames declares the authorization policy strings this API
-// checks, mirroring ../../../web/src/lib/utils/apiNames.ts's NEWS block. Kept
-// as plain string constants (not a richer type) to match that file
-// directly - a diff against it is how you'd notice these drifting.
+// checks. apps/web/src/lib/utils/apiNames.ts has the same strings for the
+// frontend's show/hide decisions; keep the two in step.
 package apinames
 
 const (
@@ -15,14 +14,13 @@ const (
 	NewsArticleCommentDelete = "news:article:comment:delete"
 
 	// WebshopCreate/WebshopManage gate free-ticket releases (internal/
-	// tickets, upstream #1325): creating one, and editing one or reading
-	// its roster (which shows food preferences). They're the old webshop's
-	// policy names, kept so existing grants carry over.
+	// tickets): creating one, and editing one or reading its roster (which
+	// shows food preferences). They're the removed webshop's policy names,
+	// kept so existing grants carry over.
 	WebshopCreate = "webshop:create"
 	WebshopManage = "webshop:manage"
 
-	// TagsCreate/TagsUpdate mirror apiNames.TAGS's crud() group - the tag
-	// admin page (/news/tags, upstream #1291).
+	// TagsCreate/TagsUpdate gate the tag admin page (/news/tags).
 	TagsCreate = "tags:create"
 	TagsUpdate = "tags:update"
 
@@ -38,15 +36,15 @@ const (
 	MemberPing     = "core:member:ping"
 	// MemberUser lets a member see other members' birth dates.
 	MemberUser = "member:user"
-	// MemberSeeStaben mirrors the old apiNames.MEMBER.SEE_STABEN exactly -
-	// granted to everyone outside a nollning season, opt-in only during one
-	// (see internal/nollning.Service.InjectStabenPolicy).
+	// MemberSeeStaben lets a member see Staben's positions. Everyone has it
+	// outside a nollning season; during one, only those granted it (see
+	// internal/nollning.Service.InjectStabenPolicy).
 	MemberSeeStaben = "member:see_staben"
 
 	CommitteeUpdate = "core:committee:update"
 
 	// NotificationSend gates sending an announcement without an article
-	// (/news/notify, main #1552).
+	// (/news/notify).
 	NotificationSend = "notification:send"
 
 	// MedalsManage gates the medal recipients CSV (GET /medals.csv), which
@@ -63,17 +61,14 @@ const (
 	AccessPolicyCreate = "core:access:api:create"
 	AccessPolicyDelete = "core:access:api:delete"
 
-	// NollningContentAssociate gates setting/changing an article's or
-	// event's nollning_season_id - one shared policy across both domains
-	// rather than a per-domain pair, since it's the same real-world permission
-	// ("can mark content as nollning-related") regardless of content type.
+	// NollningContentAssociate gates setting or changing an article's or
+	// event's nollning_season_id. One policy covers both: it's the same
+	// permission ("can mark content as nollning content") for either.
 	NollningContentAssociate = "nollning:content:associate"
-	// NollningSeasonManage gates nollning_seasons admin CRUD - new, the old
-	// TS app had no dedicated policy for this (the AdminSetting rows it
-	// replace were gated generically by admin:settings:*).
+	// NollningSeasonManage gates creating, editing and deleting nollning
+	// seasons.
 	NollningSeasonManage = "nollning:season:manage"
-	// NollningPhadderGroupsManage mirrors the old
-	// apiNames.NOLLNING.MANAGE_PHADDER_GROUPS exactly.
+	// NollningPhadderGroupsManage gates managing phadder groups.
 	NollningPhadderGroupsManage = "nollning:phaddrar:groups:manage"
 
 	// Songbook.
@@ -83,42 +78,36 @@ const (
 	SongUpdate = "song:update"
 	SongDelete = "song:delete"
 
-	// AlertManage mirrors the old apiNames.ALERT exactly - a single flat
-	// policy gating all admin alert mutations, not a crud() group.
+	// AlertManage gates creating and removing alerts.
 	AlertManage = "alert"
 
-	// MarkdownCreate/MarkdownUpdate are the base (any-page) policies for the
-	// generic /info CMS pages, unifying the old app's split MARKDOWNS/
-	// MARKDOWN policy groups into one.
-	// A page can also be edited via a per-page dynamic policy string
-	// ("markdowns:{slug}:update", plural, matching the live table/old TS
-	// naming) granted to that page's creator - built at call sites via
-	// fmt.Sprintf, not a const here, since it's per-instance.
+	// MarkdownCreate/MarkdownUpdate gate creating and editing any markdown
+	// page. A single page can also be edited with its own policy,
+	// "markdowns:{slug}:update", which its creator is granted; it's built
+	// where it's checked, since it differs per page.
 	MarkdownCreate = "markdown:create"
 	MarkdownUpdate = "markdown:update"
 
 	// InfoPageCreate/Update/Delete gate the section-based pages at
-	// /info/{slug} (internal/infopages, main #1543). Each page also has its
-	// own update policy, info:page:<slug>:update (infopages.UpdatePolicy).
+	// /info/{slug} (internal/infopages). Each page also has its own update
+	// policy, info:page:<slug>:update (infopages.UpdatePolicy).
 	InfoPageCreate = "info:page:create"
 	InfoPageUpdate = "info:page:update"
 	InfoPageDelete = "info:page:delete"
 
-	// GoverningDocumentRead/Write mirror the old apiNames.GOVERNING_DOCUMENT
-	// exactly - create/update/delete all share Write, only Read is separate.
+	// GoverningDocumentRead/Write gate governing documents; creating, editing
+	// and deleting all need Write.
 	GoverningDocumentRead  = "governing_document:read"
 	GoverningDocumentWrite = "governing_document:write"
 
-	// Photo albums' details (upstream #1469's gallery). Creating an album
-	// also needs FileAlbumsCreate, as uploading its pictures did upstream.
+	// Photo albums' details. Creating an album also needs FileAlbumsCreate,
+	// the policy for uploading its pictures.
 	GalleryCreate = "gallery:create"
 	GalleryUpdate = "gallery:update"
 	GalleryDelete = "gallery:delete"
 
-	// File storage (gallery, documents, files). Naming mirrors the old
-	// apiNames.FILES.BUCKET(name) exactly ("fileHandler:{bucket}:{action}"),
-	// not a fresh scheme, so existing dev-DB AccessPolicy grants for these
-	// strings carry over unchanged.
+	// File storage (gallery, documents, files), named
+	// "fileHandler:{bucket}:{action}".
 	FileAlbumsRead      = "fileHandler:albums:read"
 	FileAlbumsCreate    = "fileHandler:albums:create"
 	FileDocumentsRead   = "fileHandler:documents:read"
@@ -130,13 +119,7 @@ const (
 	FileFilesUpdate     = "fileHandler:files:update"
 	FileFilesDelete     = "fileHandler:files:delete"
 
-	// Booking. Naming mirrors
-	// the old apiNames.BOOKINGS/BOOKABLES crud() groups exactly
-	// ("booking_request:*" / "booking_request:bookable:*"), so existing
-	// dev-DB AccessPolicy grants for these strings carry over unchanged.
-	// No BookableDelete: the old zmodel never had a delete @@allow for
-	// Bookable either (create/read/update only) - not replicated as a gap,
-	// there's just genuinely no delete operation to gate.
+	// Booking. There's no BookableDelete because bookables can't be deleted.
 	BookingRequestCreate = "booking_request:create"
 	BookingRequestRead   = "booking_request:read"
 	BookingRequestUpdate = "booking_request:update"
@@ -146,57 +129,38 @@ const (
 	BookableRead   = "booking_request:bookable:read"
 	BookableUpdate = "booking_request:bookable:update"
 
-	// Elections. Naming mirrors
-	// the old apiNames.ELECTION crud() group exactly - three separate policy
-	// strings (unlike GoverningDocument's shared Write), since that's how
-	// the live ZModel actually gated create/update/delete individually. No
-	// ElectionRead: the old ZModel's @@allow("read", true) makes reads fully
-	// public, with no policy ever checked for them - not a gap, there's
-	// nothing to gate.
+	// Elections. There's no ElectionRead because elections are public.
 	ElectionCreate = "election:create"
 	ElectionUpdate = "election:update"
 	ElectionDelete = "election:delete"
 
-	// Cafe. Naming mirrors the
-	// old apiNames.CAFE group exactly - four flat policies, not a crud()
-	// group, matching the live ZModel's own shape (CafeShift/
-	// CiabattaOfTheWeek's @@allow expressions reference these same four
-	// strings directly, not a create/read/update/delete split).
+	// Cafe.
 	CafeEditWorkers   = "cafe:edit_workers"
 	CafeEditCiabattas = "cafe:edit_ciabattas"
 	CafeSeeAllWeeks   = "cafe:see_all_weeks"
 	CafeDayManager    = "cafe:day_manager"
 
-	// Doors. Naming
-	// mirrors the old apiNames.DOOR crud() group exactly
-	// ("core:access:door:*"), so existing dev-DB AccessPolicy grants carry
-	// over unchanged. No DoorUpdate: the old zmodel's DoorAccessPolicy
-	// @@allow("update", ...) existed, but no create/edit-in-place UI ever
-	// called it (the admin page only ever created new rows or deleted old
-	// ones) - not replicated as a gap, there's nothing real to port.
+	// Doors. There's no DoorUpdate because door access rules are only ever
+	// added or removed, not edited.
 	DoorRead   = "core:access:door:read"
 	DoorCreate = "core:access:door:create"
 	DoorDelete = "core:access:door:delete"
 
 	// Admin.
 
-	// AdminSettingsRead/Update/Delete mirror the old apiNames.ADMIN.SETTINGS
-	// crud() group - no AdminSettingsCreate, since the old app's single
-	// "update" action always upserted (no separate create path to gate).
+	// AdminSettingsRead/Update/Delete gate /admin/settings. There's no
+	// AdminSettingsCreate because saving a setting creates or updates it.
 	AdminSettingsRead   = "admin:settings:read"
 	AdminSettingsUpdate = "admin:settings:update"
 	AdminSettingsDelete = "admin:settings:delete"
 
-	// AdminShlinkRead/Create/Update/Delete mirror the old
-	// apiNames.ADMIN.SHLINK crud() group exactly - all four old actions had
-	// their own distinct authorize() call.
+	// AdminShlinkRead/Create/Update/Delete gate the short links (Shlink).
 	AdminShlinkRead   = "admin:shlink:read"
 	AdminShlinkCreate = "admin:shlink:create"
 	AdminShlinkUpdate = "admin:shlink:update"
 	AdminShlinkDelete = "admin:shlink:delete"
 
-	// CoreAdmin gates triggering a search-index rebuild - the policy the
-	// old admin/debug page's Meilisearch sync button checked.
+	// CoreAdmin gates rebuilding the search index.
 	CoreAdmin = "core:admin"
 
 	// YrkaSend is the one policy only SvelteKit checks: /yrka sends its
@@ -210,9 +174,9 @@ const (
 	AdminMenu = "core:access:admin:read"
 )
 
-// All lists every policy this API (or, for YrkaSend and AdminMenu, SvelteKit) checks -
-// used to build the all-permissions mock identity (see internal/auth.MockAuthenticator).
-// Extend this whenever a new policy constant is added above.
+// All lists every policy this API (or, for YrkaSend and AdminMenu,
+// SvelteKit) checks. The mock identity (internal/auth.MockAuthenticator)
+// and the dev seed grant all of them, so add every new policy here.
 func All() []string {
 	return []string{
 		NewsArticleCreate,

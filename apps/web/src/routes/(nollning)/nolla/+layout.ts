@@ -1,8 +1,8 @@
 import { redirect } from "@sveltejs/kit";
 import { api } from "$lib/api/client";
 
-// Replaces the old hardcoded CUTOFF_DATE - see backend's Phase 2 nollning
-// redesign.
+// After the theme is revealed, the nolla pages give way to the nollning
+// site.
 export const load = async (event) => {
   const res = await api.GET("/nollning/current", { fetch: event.fetch });
   if (res.data?.phase === "post_reveal") {

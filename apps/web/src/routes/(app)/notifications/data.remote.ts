@@ -3,9 +3,7 @@ import { m } from "$paraglide/messages";
 import z from "zod";
 import { serverApi } from "$lib/server/apiClient";
 
-// All three now proxy to Go's POST /notifications/mark-read / DELETE
-// /notifications (apps/api/internal/api/huma_notifications.go) instead of
-// prisma.notification.* directly.
+// These call Go's POST /notifications/mark-read and DELETE /notifications.
 
 // Lazily fetched by NotificationBell once opened, `take` grows by one page
 // per "load more" - Go returns the newest `take` notifications, grouped,

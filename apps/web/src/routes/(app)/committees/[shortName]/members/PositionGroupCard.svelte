@@ -9,8 +9,7 @@
   import * as Accordion from "$lib/components/ui/accordion/";
   import * as m from "$paraglide/messages";
 
-  // Sole consumer is the (Go-backed) committee members page - typed
-  // against the generated Go API shapes directly.
+  // Used only by the committee members page, so it takes the API's types.
   let {
     position,
     mandates,

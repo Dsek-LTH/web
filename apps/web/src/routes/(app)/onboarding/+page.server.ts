@@ -90,9 +90,8 @@ export const actions: Actions = {
 
     // Go's member update replaces every profile field, so the ones this
     // form doesn't submit (nickname, bio, ...) are carried over from the
-    // current profile rather than cleared - upstream's #1342 fix, which
-    // stops onboarding from overwriting fields it doesn't show. Email isn't
-    // part of the form or this update at all; it comes from Authentik.
+    // current profile rather than cleared. Email isn't part of the form or
+    // this update at all; it comes from Authentik.
     const currentRes = await api.GET("/members/{studentId}", {
       params: { path: { studentId } },
     });

@@ -11,18 +11,12 @@ import type { PageServerLoad } from "./$types";
 import { requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-// The nollning seasons (which replaced the old nollning_start/nollning_end
-// AdminSetting keys): the current and coming ones to edit, the ended ones
-// behind a fold, and a form for a new one.
-//
-// admin:settings:read/update/delete (Go's apinames.AdminSettings*) are
-// enforced by Go itself now (internal/adminsettings) - no authorize() call
-// here. The old update/remove actions had no authorize() call at all
-// either, so Go's check is a real fix, not a replicated gap.
+// The settings, and the nollning seasons: the current and coming ones to
+// edit, the ended ones behind a fold, and a form for a new one. Go
+// requires admin:settings:read/update/delete.
 
 export const load: PageServerLoad = async (event) => {
-  // Readers see the page with its forms disabled (T46); Go decides the
-  // writes.
+  // Readers see the page with its forms disabled; Go decides the writes.
   const { user } = event.locals;
   requirePolicy(
     user,

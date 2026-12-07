@@ -27,8 +27,7 @@ type CalendarFeed struct {
 
 // CalendarICS renders the events in feed, from a month ago onwards, as an
 // iCalendar file - what calendar apps subscribed to /events/subscribe (and
-// the nollning equivalent) poll. Public, like the event pages. Ported from
-// src/lib/server/ics/calendar.ts.
+// the nollning equivalent) poll. Public, like the event pages.
 func (s *Service) CalendarICS(ctx context.Context, feed CalendarFeed) ([]byte, error) {
 	params := db.ListEventsForCalendarParams{
 		StartsAfter:     pgtype.Timestamptz{Time: time.Now().AddDate(0, -1, 0), Valid: true},
@@ -112,8 +111,8 @@ func writeICSLine(b *strings.Builder, name, value string) {
 }
 
 // AlarmActive reports whether an event with its alarm switched on is
-// running right now - served as "true"/"false" at /api/alarm on the
-// SvelteKit side, for whatever polls it. Public, like the old endpoint.
+// running right now - served as "true"/"false" at SvelteKit's /api/alarm,
+// for whatever polls it. Public.
 func (s *Service) AlarmActive(ctx context.Context) (bool, error) {
 	active, err := s.queries.AnyAlarmActiveEventNow(ctx)
 	if err != nil {
@@ -124,7 +123,7 @@ func (s *Service) AlarmActive(ctx context.Context) (bool, error) {
 
 // SlugForID returns a non-removed event's slug, for the legacy
 // /events/id/{id} links. An event that predates slugs gets one generated
-// and saved first, the way the old endpoint backfilled them.
+// and saved first.
 func (s *Service) SlugForID(ctx context.Context, eventID string) (string, error) {
 	id, err := dbutil.ParseUUID(eventID)
 	if err != nil {

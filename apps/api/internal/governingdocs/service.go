@@ -1,6 +1,5 @@
-// Package governingdocs is the governing-documents (styrdokument) domain
-// behind /documents/governing. Ported from
-// src/routes/(app)/documents/governing/*.
+// Package governingdocs is the governing documents (styrdokument) at
+// /documents/governing.
 package governingdocs
 
 import (
@@ -25,10 +24,9 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// writableTypes mirrors the old governingDocumentSchema's zod enum -
-// MEETING/OTHER/PLAN_OF_OPERATIONS/FRAMEWORK_BUDGET/STRATEGIC_GOALS exist
-// in the DB enum but have no create/edit UI anywhere in the old app either,
-// so Create/Update don't open them up here.
+// writableTypes are the types documents can be created or edited with.
+// The enum has more (MEETING, OTHER, PLAN_OF_OPERATIONS, ...), which
+// nothing creates.
 var writableTypes = map[string]bool{"POLICY": true, "GUIDELINE": true}
 
 type Service struct {
@@ -39,9 +37,8 @@ func NewService(dbtx db.DBTX) *Service {
 	return &Service{queries: db.New(dbtx)}
 }
 
-// List requires GoverningDocumentRead (matches the old ZModel's
-// @@allow("read", has(...,"governing_document:read"))) - unlike
-// Markdown/Alert, governing documents are not a public read.
+// List lists the governing documents. Requires GoverningDocumentRead:
+// unlike most content they aren't public.
 func (s *Service) List(ctx context.Context) ([]GoverningDocument, error) {
 	if err := auth.Require(ctx, apinames.GoverningDocumentRead); err != nil {
 		return nil, err
@@ -76,10 +73,7 @@ func (s *Service) Get(ctx context.Context, id string) (*GoverningDocument, error
 	return &doc, nil
 }
 
-// Create requires GoverningDocumentWrite - a real, necessary explicit
-// check to add: the old app's new/+page.server.ts create action had no
-// authorize() call at all, relying purely on ZenStack's model-level
-// @@allow policy. Go has no such fallback layer.
+// Create requires GoverningDocumentWrite.
 func (s *Service) Create(
 	ctx context.Context,
 	in GoverningDocumentInput,
@@ -106,8 +100,7 @@ func (s *Service) Create(
 	return &doc, nil
 }
 
-// Update requires GoverningDocumentWrite - same "old app had no explicit
-// check" note as Create above.
+// Update requires GoverningDocumentWrite.
 func (s *Service) Update(
 	ctx context.Context,
 	id string,
@@ -146,10 +139,8 @@ func (s *Service) Update(
 	return &doc, nil
 }
 
-// Delete is a real soft-delete - the old
-// app's delete action did a hard prisma.document.delete despite the
-// deletedAt column existing, effectively dead schema. Fixed here to match
-// Song/Article/Event's existing soft-delete convention, not replicated.
+// Delete soft-deletes a document (sets deleted_at), like songs, articles
+// and events.
 func (s *Service) Delete(ctx context.Context, id string) error {
 	if err := auth.Require(ctx, apinames.GoverningDocumentWrite); err != nil {
 		return err
@@ -158,8 +149,8 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	if err != nil {
 		return invalidf("invalid id: %v", err)
 	}
-	// Unconstrained by type (unlike Get/Update above) - the list page's
-	// delete action can remove any document type, matching the old app.
+	// Any type, unlike Get/Update: the list page can delete any
+	// document.
 	if _, err := s.queries.GetAnyGoverningDocumentByID(ctx, docID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound

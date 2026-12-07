@@ -2,10 +2,8 @@ import { error, type NumericRange, type RequestEvent } from "@sveltejs/kit";
 import type { components } from "$lib/api/schema";
 import { serverApi } from "$lib/server/apiClient";
 
-// Free-ticket releases, served by the Go backend's internal/tickets (it
-// used to be the standalone ticket-service; folded in during the Phase 12
-// upstream sync). Kept as a small module with the same function names the
-// ticket pages already call; who may do what is decided in Go.
+// Free-ticket releases, from the Go backend's internal/tickets. Who may
+// do what is decided in Go.
 
 export class TicketServiceError extends Error {
   status: number;

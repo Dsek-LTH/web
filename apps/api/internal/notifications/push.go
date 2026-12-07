@@ -12,13 +12,11 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/metrics"
 )
 
-// expoPushEndpoint is Expo's push API - no access token is required (the
-// old app's `new Expo()` called it unauthenticated too, see
-// src/lib/utils/notifications/push.ts), so this is a plain HTTP POST rather
-// than a full SDK dependency.
+// expoPushEndpoint is Expo's push API. It needs no access token, so
+// sending is a plain HTTP POST.
 const expoPushEndpoint = "https://exp.host/--/api/v2/push/send"
 
-// expoChunkSize mirrors expo-server-sdk's own chunking limit.
+// expoChunkSize is the most messages Expo takes in one request.
 const expoChunkSize = 100
 
 type pushMessage struct {
@@ -40,17 +38,15 @@ type expoPushMessage struct {
 	Badge     int            `json:"badge"`
 }
 
-// isExpoPushToken mirrors Expo.isExpoPushToken's shape check.
+// isExpoPushToken checks a token looks like an Expo push token.
 func isExpoPushToken(token string) bool {
 	return strings.HasPrefix(token, "ExponentPushToken[") ||
 		strings.HasPrefix(token, "ExpoPushToken[")
 }
 
-// sendPush mirrors sendPushNotifications: filters to valid-looking tokens,
-// chunks, POSTs each chunk, best-effort (logs, never fails the caller -
-// Send already committed the in-app Notification rows by the time this
-// runs). Gated by pushMock, same "explicit opt-in to real" shape as
-// AUTH_MOCK/STORAGE_MOCK - see Service's doc comment.
+// sendPush sends to the valid-looking tokens in chunks. Best-effort: a
+// failure is logged, since the in-app notifications are saved by then.
+// With pushMock nothing is sent.
 func (s *Service) sendPush(ctx context.Context, messages []pushMessage) {
 	if s.pushMock {
 		slog.Info("notifications: mock push - pretending to send", "messages", len(messages))

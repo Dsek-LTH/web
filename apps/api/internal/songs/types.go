@@ -2,8 +2,7 @@ package songs
 
 import "time"
 
-// Song is the songbook detail/list shape - single-language (title/lyrics
-// have no Sv/En pair in the old app either), unlike articles/events.
+// Song is a song. Unlike articles and events it has one language only.
 type Song struct {
 	ID     string `json:"id"`
 	Title  string `json:"title"`
@@ -22,8 +21,8 @@ type Song struct {
 	DeletedAt *time.Time `json:"deletedAt,omitempty" doc:"Set if the song is soft-deleted."`
 }
 
-// SongInput is the full-replace create/update body, matching articles'/
-// events' full-replace (PUT) convention.
+// SongInput is the create and update body; an update replaces every
+// field.
 type SongInput struct {
 	Title    string  `json:"title"`
 	Lyrics   string  `json:"lyrics"`
@@ -43,8 +42,8 @@ type ListParams struct {
 	// TitleOnly limits Search to titles (the songbook editor's song
 	// picker) instead of also matching lyrics and melodies.
 	TitleOnly bool
-	// Categories ANY-matches (contains, case-insensitive) against each
-	// entry - mirroring the old app's repeated ?category= query param.
+	// Categories matches a song in any of them (contains,
+	// case-insensitive).
 	Categories []string
 	// OnlyDeleted switches to the trash view (only soft-deleted songs)
 	// instead of the normal active-songs list - an exclusive toggle, not a

@@ -1,9 +1,7 @@
--- Going/interested are mutually exclusive in the UI (see
--- internal/events.Service.SetGoing/SetInterested/ClearAttendance), but that
--- exclusivity isn't a DB constraint - same situation as the old Prisma
--- code, which only enforced it by always writing both relations together
--- from three fixed call sites. Each pair of queries below is called
--- together for that reason.
+-- A member is either going or interested, never both (see
+-- internal/events.Service.SetGoing/SetInterested/ClearAttendance). The
+-- database doesn't enforce that; the service always calls a pair of the
+-- queries below together instead.
 
 -- name: AddEventGoing :exec
 INSERT INTO _event_going ("A", "B")

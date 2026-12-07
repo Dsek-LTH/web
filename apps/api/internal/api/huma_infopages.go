@@ -17,8 +17,8 @@ type sectionPageOutput struct {
 	Body infopages.InfoSectionPage
 }
 
-// registerInfoPageRoutes serves the section-based pages at /info/{slug}
-// (main #1543). The older /info-pages/{slug} are named markdown documents.
+// registerInfoPageRoutes serves the section-based pages at /info/{slug}.
+// The older /info-pages/{slug} are named markdown documents.
 func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 	tags := []string{"Info pages"}
 

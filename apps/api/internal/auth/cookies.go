@@ -33,9 +33,9 @@ func cookieSecure() bool {
 	return strings.HasPrefix(os.Getenv("PUBLIC_FRONTEND_URL"), "https://")
 }
 
-// sessionCookieMaxAge keeps the session across browser restarts, as Auth.js's
-// did. It is securecookie's own 30-day cap (see NewSessionCodec); a refresh
-// token Authentik no longer accepts ends the session sooner.
+// sessionCookieMaxAge keeps the session across browser restarts. It is
+// securecookie's own 30-day cap (see NewSessionCodec); a refresh token
+// Authentik no longer accepts ends the session sooner.
 const sessionCookieMaxAge = 30 * 24 * 60 * 60
 
 // SetSessionCookie encodes data and sets it as the session cookie.

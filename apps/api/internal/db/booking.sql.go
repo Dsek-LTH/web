@@ -345,9 +345,8 @@ type GetCurrentKarhusmastareRow struct {
 	PicturePath pgtype.Text `json:"picture_path"`
 }
 
-// The building-manager position holder, notified on every new booking
-// request - a hardcoded position slug in the old app too (dsek.km.mastare),
-// not configurable.
+// The building manager (dsek.km.mastare), notified of every new booking
+// request.
 func (q *Queries) GetCurrentKarhusmastare(ctx context.Context) (GetCurrentKarhusmastareRow, error) {
 	row := q.db.QueryRow(ctx, getCurrentKarhusmastare)
 	var i GetCurrentKarhusmastareRow
@@ -635,10 +634,10 @@ type ListConflictingBookingRequestsRow struct {
 	BookerPicturePath pgtype.Text          `json:"booker_picture_path"`
 }
 
-// Non-blocking overlap warning - the old app never checked this at all; Go surfaces it
-// as a warning on create/update rather than rejecting the request outright.
-// DENIED requests never conflict; exclude_id lets an edit ignore its own
-// pre-existing row (NULL/unset on create, where nothing to exclude yet).
+// Requests overlapping the given time on one of the bookables, for the
+// warning on create and update (overlaps are allowed). DENIED requests
+// never conflict; exclude_id lets an edit skip its own request (NULL on
+// create).
 func (q *Queries) ListConflictingBookingRequests(ctx context.Context, arg ListConflictingBookingRequestsParams) ([]ListConflictingBookingRequestsRow, error) {
 	rows, err := q.db.Query(ctx, listConflictingBookingRequests,
 		arg.BookableIds,
@@ -796,10 +795,8 @@ type ListUpcomingBookingRequestsRow struct {
 	BookerPicturePath pgtype.Text          `json:"booker_picture_path"`
 }
 
-// Mirrors the old app's getUpcomingBookingRequests: every request starting
-// on or after `since` (callers pass now-1week, matching the old hardcoded
-// window), regardless of booker - visibility is gated at the service layer
-// (booking_request:read), not per-row ownership.
+// Every request starting on or after `since`, whoever booked it; the
+// service checks the caller may read them.
 func (q *Queries) ListUpcomingBookingRequests(ctx context.Context, since pgtype.Timestamptz) ([]ListUpcomingBookingRequestsRow, error) {
 	rows, err := q.db.Query(ctx, listUpcomingBookingRequests, since)
 	if err != nil {
@@ -933,11 +930,8 @@ type UpdateBookingRequestParams struct {
 	Status BookingRequestStatus `json:"status"`
 }
 
-// Full-replace of the editable fields, same PUT-dressed-as-PATCH
-// convention as articles/events/songs. Status is passed through explicitly
-// rather than left untouched - the service decides whether to reset it to
-// PENDING (non-admin edit) or keep the caller-supplied value (admin edit),
-// mirroring the old app's isAdmin branch exactly.
+// Replaces every editable field. The service decides the status: PENDING
+// after the booker's edit, the submitted one after an admin's.
 func (q *Queries) UpdateBookingRequest(ctx context.Context, arg UpdateBookingRequestParams) (BookingRequest, error) {
 	row := q.db.QueryRow(ctx, updateBookingRequest,
 		arg.ID,

@@ -7,9 +7,9 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-// electionRow is the scalar shape every sqlc-generated election-with-
-// committee row type shares (ListOpenElectionsRow, GetElectionByIDRow) -
-// same adapt-then-convert pattern as internal/committees' committeeRow.
+// electionRow is the columns the election-with-committee row types share
+// (ListOpenElectionsRow, GetElectionByIDRow), like
+// internal/committees' committeeRow.
 type electionRow struct {
 	ID                     pgtype.UUID
 	CommitteeID            pgtype.UUID

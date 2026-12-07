@@ -4,8 +4,8 @@ import { error } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
 // The current season's weeks, Monday to Monday in Swedish time, from the
-// week nollning starts to the week it ends (these used to be hardcoded
-// dates). Computed in Swedish time so SSR (UTC) and the browser agree.
+// week nollning starts to the week it ends. Computed in Swedish time so
+// SSR (UTC) and the browser agree.
 const seasonWeekStarts = (nollaStartAt: string, endAt: string) => {
   const first = toAppTime(nollaStartAt).startOf("day");
   let monday = first.subtract((first.day() + 6) % 7, "day");
@@ -43,8 +43,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
     error(400, "Invalid week parameter");
 
   // Before the reveal the season's events (and with them its theme) stay
-  // hidden, and the week shows the guild's general events instead, like the
-  // old page did.
+  // hidden, and the week shows the guild's general events instead.
   const revealed = current.data.phase !== "pre_reveal";
   const res = await api.GET("/events", {
     fetch,

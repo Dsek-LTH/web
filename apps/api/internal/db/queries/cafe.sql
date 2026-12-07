@@ -1,21 +1,15 @@
 -- name: ListMarkdownsByPrefix :many
--- Lists every markdowns row whose name matches prefix (a plain LIKE
--- pattern, e.g. "cafe:open%") - internal/cafe's own private reuse of the
--- markdowns table, same pattern as internal/committees' direct
--- GetMarkdown call. internal/markdown itself only ever fetches one named
--- page at a time, so this doesn't belong there.
+-- Every markdowns row whose name matches prefix, a LIKE pattern such as
+-- "cafe:open%" (the café's opening hours).
 SELECT name, markdown_sv, markdown_en
 FROM markdowns
 WHERE name LIKE sqlc.arg('prefix')
 ORDER BY name ASC;
 
 -- name: ListCafeShiftsInRange :many
--- Every shift (with its worker) in [start_date, end_date] inclusive -
--- start_date/end_date share the same TIMESTAMP(3) precision as the
--- column, so callers pass day-aligned bounds. Used both for a week's
--- worth of shifts (ListShifts) and for a single day's shifts (the
--- toggle logic in SetShift, which needs every slot for one date at once,
--- mirroring the old updateSchedule action's single dayShifts query).
+-- Every shift (with its worker) in [start_date, end_date], both
+-- inclusive; callers pass day-aligned bounds. Used for a week's shifts
+-- and for one day's (SetShift needs every slot of the day).
 SELECT cs.id, cs.date, cs."workerId", cs.time_slot,
        m.id AS worker_member_id, m.student_id AS worker_student_id,
        m.first_name AS worker_first_name, m.last_name AS worker_last_name,
@@ -26,10 +20,8 @@ WHERE cs.date >= sqlc.arg('start_date') AND cs.date <= sqlc.arg('end_date')
 ORDER BY cs.date ASC, cs.time_slot ASC;
 
 -- name: GetCafeShiftByID :one
--- Re-fetches a single shift with its worker joined, after
--- CreateCafeShift/UpdateCafeShiftWorker's own RETURNING (which has no room
--- for the join) - used to build the full Shift (with nickname/picture)
--- SetShift returns.
+-- A shift with its worker, fetched after CreateCafeShift or
+-- UpdateCafeShiftWorker, whose RETURNING can't join the worker.
 SELECT cs.id, cs.date, cs."workerId", cs.time_slot,
        m.id AS worker_member_id, m.student_id AS worker_student_id,
        m.first_name AS worker_first_name, m.last_name AS worker_last_name,
