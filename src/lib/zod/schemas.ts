@@ -43,6 +43,7 @@ export const positionSchema = z.object({
 });
 export const mandateSchema = z.object({
   id: z.string().uuid(),
+  startDate: z.date(),
   position: positionSchema,
 });
 export const customAuthorSchema = z.object({

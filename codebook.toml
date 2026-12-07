@@ -356,6 +356,7 @@ words = [
     'cta', # Call To Action
     'dedented',
     "diff's",
+    'electus',
     "else's",
     'enforceability',
     'fika',
@@ -636,6 +637,7 @@ words = [
     'datan',
     'diffning',
     'eftersexa',
+    'electus',
     'filsökväg',
     'formulärsval',
     'förbrukningsinventarie',
