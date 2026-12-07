@@ -83,9 +83,8 @@
       title: m.volunteer_documents_policies_title,
       desc: m.volunteer_documents_policies_desc,
       icon: ShieldCheck,
-      // TODO: point at /documents/governing once that page is implemented.
-      href: "https://github.com/Dsek-LTH/styrdokument",
-      external: true,
+      href: resolve("/(app)/documents/governing"),
+      external: false,
     },
     {
       title: m.volunteer_documents_gerda_title,
