@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { FileData } from "$lib/files/fileHandler";
 import {
+  compareGuildMeetings,
+  compareMeetingNumbers,
   findLatestFile,
   getMeetingFileKey,
   getMeetingFolder,
@@ -16,6 +18,9 @@ const file = (id: string, modDate?: Date): FileData => ({
   modDate,
   bucket: "documents",
 });
+
+const meetingList = (names: string[]) =>
+  names.map((name) => ({ name, files: [], groups: [] }));
 
 describe("splitDocumentPath", () => {
   it("parses the meeting from a flat file path", () => {
@@ -258,6 +263,28 @@ describe("mergeMeetings", () => {
       "C.pdf",
       "D.pdf",
     ]);
+  });
+});
+
+describe("meeting sorting", () => {
+  it("sorts meetings newest first", () => {
+    const sort = (names: string[], compare: typeof compareGuildMeetings) =>
+      meetingList(names)
+        .sort(compare)
+        .map((m) => m.name);
+
+    expect(
+      sort(
+        ["vtm2-extra", "HTM2-extra", "htm1", "Htm-Val", "HTM2"],
+        compareGuildMeetings,
+      ),
+    ).toEqual(["HTM2-extra", "HTM2", "Htm-Val", "htm1", "vtm2-extra"]);
+    expect(
+      sort(
+        ["S9", "S11", "S10", "Möte 2", "SRD10", "SRD9"],
+        compareMeetingNumbers,
+      ),
+    ).toEqual(["S11", "S10", "SRD10", "S9", "SRD9", "Möte 2"]);
   });
 });
 

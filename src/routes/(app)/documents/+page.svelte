@@ -19,6 +19,7 @@
   import Search from "@lucide/svelte/icons/search";
   import MeetingRow from "./MeetingRow.svelte";
   import MeetingDetail from "./MeetingDetail.svelte";
+  import { compareGuildMeetings, compareMeetingNumbers } from "./grouping";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
 
   let { data }: { data: PageData } = $props();
@@ -40,15 +41,14 @@
 
   let sortedMeetings = $derived.by(() => {
     const meetings = [...data.meetings].sort((a, b) => {
-      if (type === "board-meeting" || type === null) {
-        return b.name.localeCompare(a.name, "sv");
-      } else if (type === "SRD-meeting" && a.name.startsWith("SRD")) {
-        return (
-          Number.parseInt(b.name.split("SRD")[1] ?? "0") -
-          Number.parseInt(a.name.split("SRD")[1] ?? "0")
-        );
-      } else if (type === "SRD-meeting") {
-        return ("T" + a.name).localeCompare(b.name, "sv");
+      if (type === "guild-meeting") {
+        return compareGuildMeetings(a, b);
+      } else if (
+        type === "board-meeting" ||
+        type === null ||
+        type === "SRD-meeting"
+      ) {
+        return compareMeetingNumbers(a, b);
       } else {
         return a.name.localeCompare(b.name, "sv");
       }
