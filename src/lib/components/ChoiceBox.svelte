@@ -6,6 +6,11 @@
   import { Label as LabelPrimitive } from "bits-ui";
   import type { HTMLInputAttributes } from "svelte/elements";
 
+  /* eslint svelte/no-useless-mustaches: ["error", { "ignoreStringEscape": true }]
+  ----
+  Svelte doesn't seem to like &#32 so this is required to be able to get a space without
+  doing expensive tricks */
+
   let {
     title,
     description = "",
@@ -22,6 +27,31 @@
       description?: string;
       value: string;
     } = $props();
+
+  let titleElem: HTMLElement | undefined = $state();
+  let tooWide = $state<boolean[]>([]);
+  let words = $derived(title.split(" "));
+
+  $effect(() => {
+    if (!titleElem) return;
+    const el = titleElem;
+    const currentWords = words;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return;
+
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      tooWide = currentWords.map(
+        (w) => ctx.measureText(w).width > el.clientWidth,
+      );
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   $effect(() => {
     if (group && value) {
@@ -53,8 +83,14 @@
   <div
     class=" flex flex-col justify-center gap-0.5 p-0.5 text-left font-normal"
   >
-    <p class="font-sm mt-0 text-sm leading-none font-semibold">
-      {title}
+    <p
+      bind:this={titleElem}
+      class="font-sm break-word mt-0 text-sm leading-none font-semibold"
+    >
+      {#each words as word, i (i)}
+        <span class={tooWide[i] ? "break-words hyphens-auto" : ""}>{word}</span
+        >{"\x20"}
+      {/each}
     </p>
     <p
       class="text-muted-foreground group-has-[[aria-checked=true]]:text-rosa-background mt-0 text-sm"
