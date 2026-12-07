@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CommitteeLoadData } from "../../committee.server";
+  import type { CommitteeLoadData } from "./committee.server";
   import PositionGroupCard from "./PositionGroupCard.svelte";
 
   import * as m from "$paraglide/messages";
