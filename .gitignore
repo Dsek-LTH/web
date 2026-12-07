@@ -8,6 +8,7 @@ node_modules
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .zenstack_repl_history
+project.inlang/cache
 project.inlang/project_id
 tools/typdiff-wasm/target/
 *.tsbuildinfo
