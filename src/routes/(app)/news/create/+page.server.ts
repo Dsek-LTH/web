@@ -15,6 +15,7 @@ import { getCommitteeOptions } from "$lib/news/committees";
 export const load: PageServerLoad = async ({ locals }) => {
   const { prisma, user } = locals;
   authorize(apiNames.NEWS.CREATE, user);
+  const now = new Date();
 
   const [allTags, currentMemberWithMandates, committees] = await Promise.all([
     getAllTags(prisma, true),
@@ -25,11 +26,8 @@ export const load: PageServerLoad = async ({ locals }) => {
       include: {
         mandates: {
           where: {
-            startDate: {
-              lte: new Date(),
-            },
             endDate: {
-              gte: new Date(),
+              gte: now,
             },
           },
           include: {
@@ -47,7 +45,6 @@ export const load: PageServerLoad = async ({ locals }) => {
     prisma,
     currentMemberWithMandates,
   );
-  const now = new Date();
   return {
     allTags,
     authorOptions,

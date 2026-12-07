@@ -44,7 +44,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   if (!article) throw error(404, m.news_errors_articleNotFound());
   if (article.author.memberId !== user.memberId)
     authorize(apiNames.NEWS.UPDATE, user);
-  const at = article.createdAt;
+  const now = new Date();
   const memberWithMandtes = await prisma.member.findUnique({
     where: {
       id: article?.author.memberId,
@@ -52,12 +52,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     include: {
       mandates: {
         where: {
-          startDate: {
-            lte: at,
-          },
-          endDate: {
-            gte: at,
-          },
+          OR: [
+            { endDate: { gte: now } },
+            ...(article.author.mandateId
+              ? [{ id: article.author.mandateId }]
+              : []),
+          ],
         },
         include: {
           position: true,
@@ -74,7 +74,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   );
 
   const canDelete = isAuthorized(apiNames.NEWS.DELETE, user);
-  const now = new Date();
 
   return {
     allTags,

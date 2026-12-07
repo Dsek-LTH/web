@@ -19,6 +19,7 @@
 
 <SetPageTitle title={m.news_createArticle()} />
 
+<h1>{m.news_createArticle()}</h1>
 <ArticleEditor
   allTags={data.allTags}
   authorOptions={data.authorOptions}

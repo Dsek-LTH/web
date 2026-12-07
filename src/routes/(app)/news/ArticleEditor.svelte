@@ -14,6 +14,7 @@
   import type { CommitteeOption } from "$lib/news/committees";
   import { buildArticlePreview } from "$lib/news/preview";
   import * as m from "$paraglide/messages";
+  import { isElectus } from "$lib/utils/authorization";
 
   let {
     data,
@@ -106,6 +107,7 @@
     {allTags}
     {committees}
     {audiences}
+    {now}
     action={formAction}
   />
   <section class="flex min-w-0 flex-col gap-6">
@@ -120,6 +122,8 @@
             customAuthor={$form.author.customAuthor}
             type={$form.author.type}
             committee={preview.committee}
+            isElectus={!!$form.author.mandate &&
+              isElectus($form.author.mandate, createdAt)}
           />
         {/snippet}
       </ArticleContent>

@@ -6,7 +6,7 @@ overrides:
   "@prisma/internals@5.14.0-dev.34": ^6.0.0
 
 patchedDependencies:
-  devalue@5.8.1: patches/devalue@5.8.1.patch
+  devalue@5.9.4: patches/devalue@5.9.4.patch
 
 # Dependency install scripts are denied by default. The Docker build already
 # runs with --ignore-scripts, and Prisma downloads its engines on demand.

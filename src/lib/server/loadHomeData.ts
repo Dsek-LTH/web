@@ -164,9 +164,7 @@ export const loadHomeData = async ({
       id: true,
       expiresAt: true,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: { expiresAt: "asc" },
     take: 3,
   });
 
