@@ -7,6 +7,7 @@
   import Pagination from "$lib/components/Pagination.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import apiNames from "$lib/utils/apiNames";
+  import Megaphone from "@lucide/svelte/icons/megaphone";
   import dayjs from "dayjs";
 
   let { data } = $props();
@@ -32,6 +33,13 @@
   {/if}
   {#if data.user?.policies?.includes(apiNames.NEWS.CREATE)}
     <a href="/news/create"><Button>+ {m.news_create()}</Button></a>
+  {/if}
+  {#if data.user?.policies?.includes(apiNames.NOTIFICATION.SEND)}
+    <a href="/news/notify">
+      <Button variant="outline"
+        ><Megaphone class="size-4" />{m.news_notify_send()}</Button
+      >
+    </a>
   {/if}
 </div>
 

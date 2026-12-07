@@ -78,6 +78,15 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 		t.Fatalf("conflicts = %+v", conflicts)
 	}
 
+	if _, err := s.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
+		Type:  UploadMeeting,
+		Year:  year,
+		Paths: []string{"S01/big.pdf"},
+		Sizes: []int64{MaxBulkBytes + 1},
+	}); !errors.Is(err, ErrInvalidInput) {
+		t.Errorf("too large a folder: %v, want invalid input", err)
+	}
+
 	result, err := s.BulkUpload(asAdmin(), UploadMeeting, year, paths,
 		bulkFiles("a", "b", "new", "new", "e", "junk"),
 		[]string{"S01/Taken.pdf"}, []string{"S01/Skipped.pdf"})

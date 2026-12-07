@@ -1,24 +1,24 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import type { BookingCalendarEvent } from "$lib/bookings/eventTypes";
   import { getCategoryOptions } from "$lib/bookings/mappers";
   import { setCategoryFilter } from "$lib/bookings/filters";
   import * as Select from "$lib/components/ui/select";
   import * as m from "$paraglide/messages";
   import { ListFilter } from "@lucide/svelte";
+  import type { components } from "$lib/api/schema";
 
   let {
     defaultCategory,
     currentCategoryValue,
-    bookings,
+    bookables,
   }: {
     defaultCategory: { value: string; label: string };
     currentCategoryValue: string;
-    bookings: BookingCalendarEvent[];
+    bookables: Array<Pick<components["schemas"]["Bookable"], "name">>;
   } = $props();
 
-  const categories = $derived(getCategoryOptions(bookings, defaultCategory));
+  const categories = $derived(getCategoryOptions(bookables, defaultCategory));
 
   const categoryTriggerContent = $derived(
     categories.find((category) => category.value === currentCategoryValue)
@@ -59,14 +59,9 @@
     onValueChange={setCategory}
   >
     <Select.Trigger class="sx-calendar:w-fit !h-fit w-full">
-      <div class="flex w-full items-center justify-center">
-        <ListFilter class="text-primary size-4 self-center" />
-        <div
-          class="font-base text-foreground flex w-full justify-center gap-2 py-1.5 pr-1 pl-3 text-sm leading-none font-medium tracking-wide uppercase"
-        >
-          {m.booking_category()}:
-          <span class="text-primary mt-0">{categoryTriggerContent}</span>
-        </div>
+      <div class="flex w-full items-center justify-center gap-2">
+        <ListFilter class="size-4 self-center" />
+        <span class="mt-0">{categoryTriggerContent}</span>
       </div>
     </Select.Trigger>
 

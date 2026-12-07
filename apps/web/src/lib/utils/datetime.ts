@@ -7,6 +7,9 @@ dayjs.extend(timezone);
 
 export const APP_TIMEZONE = "Europe/Stockholm";
 
+export const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MS_PER_WEEK = 7 * MS_PER_DAY;
+
 /** Converts an instant to the app's wall clock. */
 export const toAppTime = (instant: dayjs.ConfigType) =>
   dayjs(instant).tz(APP_TIMEZONE);

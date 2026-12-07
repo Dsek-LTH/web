@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -72,6 +73,8 @@ func IsIgnoredBulkPath(relativePath string) bool {
 	}
 	return false
 }
+
+var errBulkTooLarge = invalidf("the files are larger than %d MB together", MaxBulkBytes/1024/1024)
 
 // bulkTarget is where one file of a bulk upload goes.
 type bulkTarget struct {
@@ -190,18 +193,22 @@ func (s *Service) planBulk(uploadType string, year int, paths []string) (*bulkPl
 type MeetingBulkConflictsInput struct {
 	Type  MeetingUploadType `json:"type"`
 	Year  int               `json:"year"`
-	Paths []string          `json:"paths" maxItems:"1000" doc:"Each file's path inside the chosen folder's parent, \"<meeting>/<file>\" or \"<meeting>/<group>/<file>\"."`
+	Paths []string          `json:"paths"           maxItems:"1000" doc:"Each file's path inside the chosen folder's parent, \"<meeting>/<file>\" or \"<meeting>/<group>/<file>\"."`
+	Sizes []int64           `json:"sizes,omitempty"                 doc:"Each file's size in bytes, in the order of paths, to check the total against the limit."`
 }
 
 // MeetingBulkConflicts is which files of a bulk upload already exist.
 type MeetingBulkConflicts struct {
 	Meeting   string   `json:"meeting"   doc:"The meeting folder the files go into."`
+	Files     int      `json:"files"     doc:"How many files would be uploaded, OS and editor files left out."`
+	Groups    []string `json:"groups"    doc:"The groups the subfolders become, in the order first seen."`
 	Conflicts []string `json:"conflicts" doc:"The paths, as sent, of files that already exist."`
 }
 
-// BulkConflicts reports which files of a bulk upload already exist, so the
-// uploader can choose to overwrite or skip each. Needs the bucket's create
-// policy.
+// BulkConflicts checks a bulk upload without storing anything: the paths
+// (and, given the sizes, the total) like BulkUpload does, which meeting
+// and groups the files go to, and which already exist, so the uploader can
+// choose to overwrite or skip each. Needs the bucket's create policy.
 func (s *Service) BulkConflicts(
 	ctx context.Context,
 	in MeetingBulkConflictsInput,
@@ -213,7 +220,26 @@ func (s *Service) BulkConflicts(
 	if err := auth.Require(ctx, plan.createPolicy); err != nil {
 		return nil, err
 	}
-	out := &MeetingBulkConflicts{Meeting: plan.meeting, Conflicts: []string{}}
+	if len(in.Sizes) > 0 {
+		if len(in.Sizes) != len(in.Paths) {
+			return nil, invalidf("%d sizes for %d paths", len(in.Sizes), len(in.Paths))
+		}
+		var total int64
+		for _, t := range plan.targets {
+			total += in.Sizes[t.index]
+		}
+		if total > MaxBulkBytes {
+			return nil, errBulkTooLarge
+		}
+	}
+	out := &MeetingBulkConflicts{
+		Meeting: plan.meeting, Files: len(plan.targets), Groups: []string{}, Conflicts: []string{},
+	}
+	for _, t := range plan.targets {
+		if t.group != "" && !slices.Contains(out.Groups, t.group) {
+			out.Groups = append(out.Groups, t.group)
+		}
+	}
 	for _, t := range plan.targets {
 		exists, err := s.store.Exists(ctx, plan.bucket, t.key)
 		if err != nil {
@@ -291,7 +317,7 @@ func (s *Service) BulkUpload(
 		total += files[t.index].Size
 	}
 	if total > MaxBulkBytes {
-		return nil, invalidf("the files are larger than %d MB together", MaxBulkBytes/1024/1024)
+		return nil, errBulkTooLarge
 	}
 	toOverwrite := make(map[string]bool, len(overwrite))
 	for _, p := range overwrite {

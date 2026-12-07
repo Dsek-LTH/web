@@ -25,6 +25,7 @@
   import type { PageData } from "./$types";
   import * as m from "$paraglide/messages";
   import apiNames from "$lib/utils/apiNames";
+  import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
 
   let { data }: { data: PageData } = $props();
 
@@ -112,6 +113,8 @@
   });
 </script>
 
+<SetPageTitle title={m.bookings()} />
+
 <!-- TODO: Dynamically load older bookings when changing dates -->
 <div
   class="sx-calendar:gap-6 sx-calendar:mt-10 mx-auto mt-6 mb-6 flex w-[var(--sx-calendar-width)] max-w-[var(--sx-calendar-max-width)] flex-col gap-5"
@@ -174,7 +177,7 @@
     </div>
   </div>
 
-  <Filter {bookings} {defaultCategory} {currentCategoryValue} />
+  <Filter bookables={data.bookables} {defaultCategory} {currentCategoryValue} />
 
   <div class="sx-calendar:hidden flex justify-between gap-3">
     <StatusItem mode="mobile" variant="ACCEPTED" count={acceptedCount} />

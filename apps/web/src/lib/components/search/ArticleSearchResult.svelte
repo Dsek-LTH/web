@@ -10,6 +10,7 @@
 </script>
 
 <Command.LinkItem
+  value={`article-${data.slug}`}
   class="flex w-full flex-row justify-between"
   href={`/news/${data.slug}`}
 >

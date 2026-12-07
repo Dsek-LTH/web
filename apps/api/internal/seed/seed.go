@@ -477,6 +477,13 @@ func (s *seeder) doors() error {
 			return err
 		}
 	}
+	// iDét always opens for someone, so /salto/idet has a list to serve
+	// (an empty one answers 503).
+	if err := s.exec(`
+		INSERT INTO door_access_policies (door_name, student_id, information)
+		VALUES ('idet', $1, 'Seeded so the door is never empty')`, s.studentIDs[0]); err != nil {
+		return err
+	}
 	for range 50 {
 		door := doorList[s.f.IntN(len(doorList))].name
 		var role, studentID *string

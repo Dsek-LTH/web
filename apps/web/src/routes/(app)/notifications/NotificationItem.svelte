@@ -2,6 +2,7 @@
   import { Button } from "$lib/components/ui/button";
   import * as Avatar from "$lib/components/ui/avatar";
   import { Trash } from "@lucide/svelte";
+  import Megaphone from "@lucide/svelte/icons/megaphone";
   import dayjs from "dayjs";
   import type { components } from "$lib/api/schema";
   import { deleteNotification } from "./data.remote";
@@ -34,9 +35,20 @@
 <div
   class="hover:bg-accent flex w-full flex-row items-center justify-between rounded-md p-2"
 >
-  <a href={notification.link} class="flex flex-row items-center">
+  <svelte:element
+    this={notification.link ? "a" : "div"}
+    href={notification.link || undefined}
+    class="flex flex-row items-center"
+  >
     <div class="w-12">
-      {#if authors.length === 1}
+      {#if notification.type === "ANNOUNCEMENT"}
+        <!-- Sent from /news/notify, by no one in particular. -->
+        <div
+          class="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-full"
+        >
+          <Megaphone class="size-5" />
+        </div>
+      {:else if authors.length === 1}
         <Avatar.Root class="size-10">
           <Avatar.Image src={authors[0]!.pictureUrl} alt={authors[0]!.name} />
           <Avatar.Fallback class="text-xs">
@@ -60,12 +72,14 @@
     </div>
     <div class="flex flex-col pl-2">
       <span class="font-semibold">{notification.title}</span>
-      <span class="text-sm">{notification.message}</span>
+      {#if notification.message}
+        <span class="text-sm">{notification.message}</span>
+      {/if}
       <span class="text-xs font-light">
         {dayjs(notification.createdAt).format("YYYY-MM-DD")}
       </span>
     </div>
-  </a>
+  </svelte:element>
   <form
     {...enhanceWithToast(
       deleteNotification.for(notification.id),

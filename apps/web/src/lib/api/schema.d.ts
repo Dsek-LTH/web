@@ -4022,12 +4022,21 @@ export interface components {
     MeetingBulkConflicts: {
       /** @description The paths, as sent, of files that already exist. */
       conflicts: string[];
+      /**
+       * Format: int64
+       * @description How many files would be uploaded, OS and editor files left out.
+       */
+      files: number;
+      /** @description The groups the subfolders become, in the order first seen. */
+      groups: string[];
       /** @description The meeting folder the files go into. */
       meeting: string;
     };
     MeetingBulkConflictsInput: {
       /** @description Each file's path inside the chosen folder's parent, "<meeting>/<file>" or "<meeting>/<group>/<file>". */
       paths: string[];
+      /** @description Each file's size in bytes, in the order of paths, to check the total against the limit. */
+      sizes?: number[];
       type: components["schemas"]["MeetingUploadType"];
       /** Format: int64 */
       year: number;

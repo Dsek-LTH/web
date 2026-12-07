@@ -9,7 +9,8 @@ import { uploadSchema } from "./types";
 import { requirePolicy } from "$lib/utils/access";
 import apiNames from "$lib/utils/apiNames";
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async (event) => {
+  const { locals, url } = event;
   // Meeting documents, or the SRD's files.
   requirePolicy(
     locals.user,
@@ -17,11 +18,28 @@ export const load: PageServerLoad = async ({ locals }) => {
     apiNames.FILES.BUCKET("files").CREATE,
   );
   const form = await superValidate(zod4(uploadSchema));
-  return { form };
+  // ?type= and ?year= preselect the form, e.g. from the requirement
+  // profiles page.
+  const requestedType = uploadSchema.shape.type.safeParse(
+    url.searchParams.get("type"),
+  );
+  if (requestedType.success) form.data.type = requestedType.data;
+  const requestedYear = uploadSchema.shape.year.safeParse(
+    Number(url.searchParams.get("year")),
+  );
+  if (requestedYear.success) form.data.year = requestedYear.data;
+
+  // The folders requirement profiles already went to, to pick from.
+  let requirementFolders: string[] = [];
+  if (form.data.type === "requirement") {
+    const res = await serverApi(event).GET("/requirement-profiles/folders");
+    requirementFolders = res.data ?? [];
+  }
+  return { form, requirementFolders };
 };
 
 export const actions: Actions = {
-  default: async (event) => {
+  single: async (event) => {
     const form = await superValidate(event.request, zod4(uploadSchema), {
       allowFiles: true,
     });

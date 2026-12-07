@@ -2,6 +2,8 @@ import * as m from "$paraglide/messages";
 import { APP_TIMEZONE } from "$lib/utils/datetime";
 import { createBookingEvent } from "./createBookingEvent";
 import type { BookingCalendarEvent, BookingStatus } from "./eventTypes";
+import { getFullName, getInitials } from "$lib/utils/client/member";
+import type { components } from "$lib/api/schema";
 
 type BookingSource = {
   id: string;
@@ -27,26 +29,10 @@ export const toStockholmTime = (date: Date | string) =>
     date instanceof Date ? date.toISOString() : date,
   ).toZonedDateTimeISO(APP_TIMEZONE);
 
-export const getBookerName = (booking: BookingSource): string => {
-  const fullName = [booking.booker?.firstName, booking.booker?.lastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-  return fullName || m.booking_unknown();
-};
-
-export const getBookerInitials = (booking: BookingSource): string => {
-  const firstInitial = booking.booker?.firstName?.charAt(0);
-  const lastInitial = booking.booker?.lastName?.charAt(0);
-  if (firstInitial && lastInitial) return `${firstInitial}${lastInitial}`;
-  return "NN";
-};
-
 export const getBookingLocation = (booking: BookingSource): string =>
-  booking.bookables[0]?.name ??
-  booking.bookables[0]?.nameSv ??
-  booking.bookables[0]?.nameEn ??
-  m.booking_unknown();
+  booking.bookables.length > 0
+    ? booking.bookables.map((b) => b.name).join(", ")
+    : m.booking_unknown();
 
 export const mapBookingToCalendarEvent = (
   booking: BookingSource,
@@ -61,10 +47,14 @@ export const mapBookingToCalendarEvent = (
     calendarId: booking.status,
     description: booking.event ?? "",
     location: getBookingLocation(booking),
-    bookerName: getBookerName(booking),
+    bookerName: booking.booker
+      ? getFullName(booking.booker, {
+          hideNickname: true,
+        })
+      : "No name",
     bookerStudentId: booking.booker?.studentId ?? "Unknown",
     bookerAvatarUrl: booking.booker?.picturePath ?? "",
-    bookerInitials: getBookerInitials(booking),
+    bookerInitials: getInitials(booking.booker ?? undefined),
   });
 };
 
@@ -90,7 +80,10 @@ export const filterBookingEvents = (
   return bookings.filter((booking) => {
     const isDefaultCategory = categoryValue === defaultCategoryValue;
 
-    if (!isDefaultCategory && booking.location !== categoryValue) {
+    if (
+      !isDefaultCategory &&
+      !booking.location?.split(", ").includes(categoryValue)
+    ) {
       return false;
     }
 
@@ -111,20 +104,12 @@ export const getBookingStatusCount = (
 ): number => bookings.filter((booking) => booking.calendarId === status).length;
 
 export const getCategoryOptions = (
-  bookings: BookingCalendarEvent[],
+  bookables: Array<Pick<components["schemas"]["Bookable"], "name">>,
   defaultCategory: { value: string; label: string },
 ): Array<{ value: string; label: string }> =>
   [defaultCategory].concat(
-    Array.from(
-      new Set(
-        bookings
-          .map((booking) => booking.location)
-          .filter(
-            (location): location is string => typeof location === "string",
-          ),
-      ),
-    ).map((location) => ({
-      value: location,
-      label: location,
+    bookables.map((b) => ({
+      value: b.name,
+      label: b.name,
     })),
   );

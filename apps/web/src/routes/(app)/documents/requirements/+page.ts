@@ -24,5 +24,6 @@ export const load: PageLoad = async ({ fetch, url }) => {
 
   return {
     folders: res.data ?? [],
+    year,
   };
 };

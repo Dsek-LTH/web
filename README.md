@@ -100,7 +100,7 @@ Distributed under the EUPL License. See `LICENSE` for more information.
 
 ## Contact
 
-https://www.dsek.se/en/info/contact
+https://www.dsek.se/contact
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

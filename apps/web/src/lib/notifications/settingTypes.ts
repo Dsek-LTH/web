@@ -17,6 +17,7 @@ export const NotificationSettingType = {
   CREATE_MANDATE: "CREATE_MANDATE",
   BOOKING_REQUEST: "BOOKING_REQUEST",
   PING: "PING",
+  ANNOUNCEMENT: "ANNOUNCEMENT",
 } as const satisfies Record<string, NotificationSettingType>;
 
 const settingTypes: readonly string[] = Object.values(NotificationSettingType);

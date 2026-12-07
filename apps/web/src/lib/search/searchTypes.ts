@@ -35,3 +35,9 @@ export type MeetingDocumentSearchReturnAttributes =
   Schemas["MeetingDocumentSearchDocument"];
 
 export type SearchDataWithType = Schemas["SearchHit"];
+
+/** Go's GET /search/per-index: hits from each index, and their totals. */
+export type SearchResultsPage = {
+  results: SearchDataWithType[];
+  totals: Partial<Record<SearchableIndex, number>>;
+};

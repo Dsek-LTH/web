@@ -110,6 +110,8 @@ const dynamicRoutes: Record<string, Fill> = {
     );
     return [`/bookings/${id}/edit`, `/bookings/admin/${id}`];
   },
+  // The seed makes the companies pages section pages, as the migration does.
+  infoPage: async () => ["/info/for-foretag", "/info/for-companies"],
 };
 
 async function expectPageLoads(page: Page, url: string) {
@@ -141,7 +143,8 @@ for (const [name, fill] of Object.entries(dynamicRoutes)) {
 // URLs other clients call without a session (Salto, calendar apps, the
 // search cron), so they're fetched without the browser's cookies.
 const proxies = [
-  "/salto/e2e",
+  // The seed always grants iDét to someone; a door nobody may open is 503.
+  "/salto/idet",
   "/events/subscribe",
   "/nollning/events/subscribe",
   "/api/openapi.json",

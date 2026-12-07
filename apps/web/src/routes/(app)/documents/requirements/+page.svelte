@@ -13,7 +13,7 @@
   import apiNames from "$lib/utils/apiNames";
   import * as m from "$paraglide/messages.js";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
-  import { buttonVariants } from "$lib/components/ui/button";
+  import { Button, buttonVariants } from "$lib/components/ui/button";
   import Trash from "@lucide/svelte/icons/trash";
   import { api } from "$lib/api/client";
   import { invalidateAll } from "$app/navigation";
@@ -21,8 +21,13 @@
 
   let { data } = $props();
 
-  // Only decides whether to show the button - Go enforces the delete
-  // policy itself. Requirement profiles live in the files bucket.
+  // Only decide whether to show the buttons - Go enforces the policies
+  // itself. Requirement profiles live in the files bucket.
+  let canCreate = $derived(
+    !!data.user?.policies?.includes(
+      apiNames.FILES.BUCKET(PUBLIC_BUCKETS_FILES).CREATE,
+    ),
+  );
   let canDelete = $derived(
     !!data.user?.policies?.includes(
       apiNames.FILES.BUCKET(PUBLIC_BUCKETS_FILES).DELETE,
@@ -54,14 +59,25 @@
         {m.documents_requirementProfilesBlurb()}
       </p>
     </div>
-    <YearSelector />
+    <div class="flex flex-wrap items-center gap-2">
+      <YearSelector />
+      {#if canCreate}
+        <Button
+          href="/documents/upload?type=requirement&year={data.year}"
+          variant="rosa"
+          size="sm"
+        >
+          {m.documents_uploadFile()}
+        </Button>
+      {/if}
+    </div>
   </div>
 
   <div class="flex flex-col gap-6">
     {#each data.folders as { name: folder, files } (folder)}
       <Card>
         <CardHeader>
-          <CardTitle>{folder}</CardTitle>
+          <CardTitle>{folder || m.documents_unknown()}</CardTitle>
         </CardHeader>
         <CardContent
           class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3"
