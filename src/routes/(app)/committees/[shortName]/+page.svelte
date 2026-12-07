@@ -16,10 +16,10 @@
   body={data.markdown?.markdown ?? ""}
 />
 
-<Separator id="members" class="md-nav:scroll-mt-20 my-8" />
+<Separator id="members" class="my-8 scroll-mt-24" />
 
 <MemberPage {data} />
 
-<Separator id="news" class="md-nav:scroll-mt-20 my-8" />
+<Separator id="news" class="my-8 scroll-mt-24" />
 
 <CommitteeNewsPage {data} />

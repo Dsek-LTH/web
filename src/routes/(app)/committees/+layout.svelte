@@ -45,7 +45,7 @@
 
   breakMarked.use({ renderer });
 
-  const HEADER_OFFSET = 80; // matches `top-20` and `scroll-mt-20`
+  const HEADER_OFFSET = 96; // matches `scroll-mt-24`
 
   let activeSection = $state("about");
 
