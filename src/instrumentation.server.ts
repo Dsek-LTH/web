@@ -1,16 +1,23 @@
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { createAddHookMessageChannel } from "import-in-the-middle";
-import { register } from "module";
+import { InstrumentationBase } from "@opentelemetry/instrumentation";
+import { register } from "import-in-the-middle/register-hooks.mjs";
 
-const { registerOptions } = createAddHookMessageChannel();
-register(
-  "import-in-the-middle/hook.mjs",
-  import.meta.url,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- registerOptions has a shape incompatible with current types; cast to any
-  registerOptions as any,
-);
+const instrumentations = getNodeAutoInstrumentations();
+
+// Registers the ESM loader hook in-thread with `module.registerHooks()`.
+// Only the modules the instrumentations patch are wrapped,
+// leaving every other import untouched.
+register({
+  include: instrumentations.flatMap((instrumentation) =>
+    instrumentation instanceof InstrumentationBase
+      ? instrumentation
+          .getModuleDefinitions()
+          .map((moduleDefinition) => moduleDefinition.name)
+      : [],
+  ),
+});
 
 // This file runs before SvelteKit's `Server.init()`, which is what populates
 // `$env/dynamic/*`, so those modules are still empty here.
@@ -19,7 +26,7 @@ const sdk = new NodeSDK({
   traceExporter: new OTLPTraceExporter({
     url: process.env["PUBLIC_OTLP_TRACE_EXPORT_URL"],
   }),
-  instrumentations: [getNodeAutoInstrumentations()],
+  instrumentations,
 });
 
 sdk.start();
