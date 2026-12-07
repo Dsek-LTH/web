@@ -175,6 +175,39 @@ type multiSearchResponse struct {
 	Hits []map[string]any `json:"hits"`
 }
 
+// perIndexRequest is a multi-search without federation: each query answers
+// on its own, with its own limit, offset and total.
+type perIndexRequest struct {
+	Queries []indexQuery `json:"queries"`
+}
+
+type indexQuery struct {
+	IndexUID             string   `json:"indexUid"`
+	Q                    string   `json:"q"`
+	AttributesToSearchOn []string `json:"attributesToSearchOn,omitempty"`
+	Limit                int      `json:"limit"`
+	Offset               int      `json:"offset"`
+}
+
+type perIndexResponse struct {
+	Results []struct {
+		IndexUID           string           `json:"indexUid"`
+		Hits               []map[string]any `json:"hits"`
+		EstimatedTotalHits int              `json:"estimatedTotalHits"`
+	} `json:"results"`
+}
+
+func (c *meiliClient) perIndexSearch(
+	ctx context.Context,
+	req perIndexRequest,
+) (*perIndexResponse, error) {
+	var res perIndexResponse
+	if err := c.do(ctx, http.MethodPost, "/multi-search", req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 func (c *meiliClient) multiSearch(
 	ctx context.Context,
 	req multiSearchRequest,

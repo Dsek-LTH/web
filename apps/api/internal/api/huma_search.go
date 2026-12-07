@@ -47,6 +47,38 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "search-per-index",
+		Method:      http.MethodGet,
+		Path:        "/search/per-index",
+		Tags:        tags,
+		Summary:     "Search each index on its own",
+		Description: "The same query in each index separately: up to perIndexLimit hits from each, from " +
+			"perIndexOffset on, and about how many each has in all. The members index is only searched for a " +
+			"signed-in caller. 503 if search isn't configured.",
+	}, func(ctx context.Context, input *struct {
+		Query          string         `query:"query"           required:"true" minLength:"1" doc:"What to search for."`
+		Indexes        []search.Index `query:"indexes,explode" required:"true"               doc:"Which indexes to search."`
+		PerIndexLimit  int            `query:"perIndexLimit"   doc:"Hits from each index." minimum:"1" maximum:"100" default:"20"`
+		PerIndexOffset int            `query:"perIndexOffset"  doc:"Hits to skip in each index." minimum:"0" default:"0"`
+	},
+	) (*struct{ Body search.PerIndexResults }, error) {
+		indexes := make([]string, len(input.Indexes))
+		for i, index := range input.Indexes {
+			indexes[i] = string(index)
+		}
+		results, err := svc.SearchPerIndex(ctx, search.Query{
+			Query:   input.Query,
+			Indexes: indexes,
+			Limit:   input.PerIndexLimit,
+			Offset:  input.PerIndexOffset,
+		})
+		if err != nil {
+			return nil, humaServiceError(err)
+		}
+		return &struct{ Body search.PerIndexResults }{Body: *results}, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "start-search-sync",
 		Method:        http.MethodPost,
 		Path:          "/search/sync",

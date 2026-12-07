@@ -557,6 +557,10 @@ func TestAdminAccess(t *testing.T) {
 
 	// Search isn't configured either.
 	e.check(t, e.gate(http.MethodPost, "/search/sync", nil, unavailable, apinames.CoreAdmin))
+	// Searching is public; the service leaves members out for anonymous callers.
+	for _, path := range []string{"/search?query=x&indexes=songs", "/search/per-index?query=x&indexes=songs"} {
+		e.check(t, []accessCase{{anonymous, http.MethodGet, path, nil, unavailable}})
+	}
 }
 
 func TestFileAccess(t *testing.T) {

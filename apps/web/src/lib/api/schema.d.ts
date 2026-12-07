@@ -2304,6 +2304,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/search/per-index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search each index on its own
+     * @description The same query in each index separately: up to perIndexLimit hits from each, from perIndexOffset on, and about how many each has in all. The members index is only searched for a signed-in caller. 503 if search isn't configured.
+     */
+    get: operations["search-per-index"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/search/sync": {
     parameters: {
       query?: never;
@@ -4330,6 +4350,14 @@ export interface components {
       | "BOOKING_REQUEST"
       | "PING"
       | "ANNOUNCEMENT";
+    PerIndexResults: {
+      /** @description Each index's hits, best first within the index, the indexes in the order asked for. */
+      results: components["schemas"]["SearchHit"][];
+      /** @description About how many hits each searched index has in all, by index. */
+      totals: {
+        [key: string]: number;
+      };
+    };
     PhadderGroup: {
       /** Format: date-time */
       createdAt: string;
@@ -9999,6 +10027,44 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SearchHit"][];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "search-per-index": {
+    parameters: {
+      query: {
+        /** @description What to search for. */
+        query: string;
+        /** @description Which indexes to search. */
+        indexes: components["schemas"]["SearchIndex"][];
+        /** @description Hits from each index. */
+        perIndexLimit?: number;
+        /** @description Hits to skip in each index. */
+        perIndexOffset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerIndexResults"];
         };
       };
       /** @description Error */

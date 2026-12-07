@@ -151,3 +151,37 @@ func TestSearchRejectsUnknownIndex(t *testing.T) {
 		t.Fatal("want an error for an unknown index")
 	}
 }
+
+// The command palette's per-index search (main #1546): each index on its
+// own with its own limit and offset, members only when signed in, and each
+// index's total passed on.
+func TestSearchPerIndex(t *testing.T) {
+	var got perIndexRequest
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(body, &got); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		_, _ = w.Write([]byte(`{"results":[
+			{"indexUid":"songs","hits":[{"slug":"a","title":"A"}],"estimatedTotalHits":7},
+			{"indexUid":"articles","hits":[],"estimatedTotalHits":0}
+		]}`))
+	}))
+	t.Cleanup(srv.Close)
+	s := &Service{meili: newMeiliClient(srv.URL, "key")}
+
+	res, err := s.SearchPerIndex(context.Background(), Query{
+		Query: "x", Indexes: []string{IndexMembers, IndexSongs, IndexArticles}, Limit: 3, Offset: 6,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Queries) != 2 || got.Queries[0].IndexUID != IndexSongs ||
+		got.Queries[0].Limit != 3 || got.Queries[0].Offset != 6 {
+		t.Errorf("signed-out queries = %+v, want songs and articles, limit 3, offset 6", got.Queries)
+	}
+	if len(res.Results) != 1 || res.Results[0].Type != IndexSongs || res.Results[0].Data["slug"] != "a" ||
+		res.Totals[IndexSongs] != 7 || res.Totals[IndexArticles] != 0 {
+		t.Errorf("results = %+v", res)
+	}
+}
