@@ -30,7 +30,6 @@ export const loadRoster = async (
       lastName: true,
       nickname: true,
       picturePath: true,
-      foodPreference: true,
     },
   });
   const memberByStudentId = new Map(members.map((m) => [m.studentId, m]));

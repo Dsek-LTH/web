@@ -30,7 +30,6 @@ export const memberSchema = z.object({
     (value) => (value === "" ? null : value),
     z.coerce.date().nullable().default(null),
   ),
-  foodPreference: z.string().nullable().default(null),
   nollningGroupId: z.string().uuid().nullable().default(null),
   language: z.string().nullable().default(null),
 });

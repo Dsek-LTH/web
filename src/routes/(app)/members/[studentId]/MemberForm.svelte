@@ -105,17 +105,6 @@
         >
       </div>
       <div class="flex w-full flex-col gap-1.5">
-        <Label for="foodPreference">{m.members_foodPreference()}</Label><Input
-          bind:value={$form.foodPreference}
-          type="text"
-          id="foodPreference"
-          name="foodPreference"
-          placeholder={m.onboarding_foodPreferencePlaceholder()}
-          aria-invalid={!!$errors.foodPreference}
-          aria-errormessage={$errors.foodPreference?.at(0)}><Pen /></Input
-        >
-      </div>
-      <div class="flex w-full flex-col gap-1.5">
         <Label for="language">{m.members_language()}</Label>
         <Select.Root
           type="single"
