@@ -1,7 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { type MockProxy, mockDeep } from "vitest-mock-extended";
 import { GET } from "./+server";
-import { BACKUP_LIST_OF_STUDENT_IDS } from "./constants";
 import mockedPrisma from "$lib/server/__mocks__/authorizedPrisma";
 import type { DoorAccessPolicy } from "@prisma/client";
 
@@ -18,16 +17,10 @@ beforeEach(() => {
   mockEvent.params.door = "idet";
 });
 
-test("door access list is not empty", async () => {
-  const response = await GET(mockEvent);
-  const body = await response.text();
-  expect(body).not.toHaveLength(0);
-});
-
-test("door access list contains backup students", async () => {
-  const response = await GET(mockEvent);
-  const body = await response.text();
-  expect(body).toContain(BACKUP_LIST_OF_STUDENT_IDS.join("\n"));
+test("door access list throws error", async () => {
+  await expect(GET(mockEvent)).rejects.toMatchObject({
+    status: 503,
+  });
 });
 
 const mockedDoorAccessPolicy = [
