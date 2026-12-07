@@ -45,32 +45,26 @@
 
   breakMarked.use({ renderer });
 
-  const sectionIds = ["members", "news"] as const;
-  type Section = "about" | (typeof sectionIds)[number];
+  const HEADER_OFFSET = 80; // matches `top-20` and `scroll-mt-20`
 
-  let activeSection = $state<Section>("about");
+  let activeSection = $state("about");
 
   // Highlights the sidebar link for the section at the top of the viewport.
   function updateActiveSection() {
-    const sections = sectionIds.flatMap((id) => {
+    let active = "about";
+    for (const id of ["members", "news"]) {
       const el = document.getElementById(id);
-      return el ? [[id, el] as const] : [];
-    });
-
-    let current: Section = "about";
-    for (const [id, el] of sections) {
-      if (el.getBoundingClientRect().top <= 80) current = id;
+      if (el && el.getBoundingClientRect().top <= HEADER_OFFSET) active = id;
     }
     // A short last section can never reach the top, so at page bottom it's active.
-    const last = sections.at(-1);
     if (
-      last &&
+      document.getElementById("news") &&
       window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 2
     ) {
-      current = last[0];
+      active = "news";
     }
-    activeSection = current;
+    activeSection = active;
   }
 
   onMount(() => {
@@ -157,6 +151,7 @@
     <aside
       class="bg-muted-background flex flex-col border-r-[1px] border-b-[1px] border-l-[1px] sm:w-64 sm:border-r-0 sm:border-b-0"
     >
+      <!-- Keeps the column background full height while the content sticks. -->
       <div
         class="flex flex-col gap-4 p-8 sm:sticky sm:top-20 sm:max-h-[calc(100vh-6rem)] sm:overflow-y-auto"
       >
