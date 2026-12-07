@@ -3,7 +3,7 @@ import type { RequestHandler } from "./$types";
 import { BASIC_EVENT_FILTER } from "$lib/events/events";
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const { prisma } = locals;
+  const { prisma, user } = locals;
   const search = url.searchParams.get("search")?.toLowerCase();
 
   if (search == undefined || search.length === 0) {
@@ -18,7 +18,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const events = await prisma.event.findMany({
     where: {
       AND: [
-        BASIC_EVENT_FILTER(null),
+        BASIC_EVENT_FILTER("any", user),
         {
           OR: [
             {

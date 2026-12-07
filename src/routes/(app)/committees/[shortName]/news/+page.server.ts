@@ -2,12 +2,12 @@ import { BASIC_ARTICLE_FILTER } from "$lib/news/articles";
 import type { PageServerLoad } from "../$types";
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-  const { prisma } = locals;
+  const { prisma, user } = locals;
   const { shortName } = params;
 
   const articles = await prisma.article.findMany({
     where: {
-      ...BASIC_ARTICLE_FILTER(),
+      ...BASIC_ARTICLE_FILTER("main", user),
       committee: { shortName: shortName },
     },
     orderBy: {

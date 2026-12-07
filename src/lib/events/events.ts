@@ -1,30 +1,27 @@
-import { NOLLNING_TAG_PREFIX } from "$lib/components/postReveal/types";
+import {
+  audienceWhere,
+  type AudienceSite,
+  type AudienceUser,
+} from "$lib/audience/audience";
 import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
 import type { Prisma } from "@prisma/client";
 
-// function so "new Date()" is not called at import time
-export const BASIC_EVENT_FILTER = (
-  showNollningEventsInstead: boolean | null = false,
-): Prisma.EventWhereInput => ({
-  tags:
-    showNollningEventsInstead !== null
-      ? showNollningEventsInstead
-        ? {
-            some: {
-              nameSv: {
-                startsWith: NOLLNING_TAG_PREFIX,
-              },
-            },
-          }
-        : {
-            none: {
-              nameSv: {
-                startsWith: NOLLNING_TAG_PREFIX,
-              },
-            },
-          }
-      : undefined,
+// functions so "new Date()" is not called at import time
+
+/** Events that have not been removed (a removal date in the future still counts). */
+export const EVENT_NOT_REMOVED = (): Prisma.EventWhereInput => ({
   OR: [{ removedAt: { gt: new Date() } }, { removedAt: null }],
+});
+
+/**
+ * Events that should be listed on `site` for `user`.
+ * Use "any" for everything the user may read, regardless of site.
+ */
+export const BASIC_EVENT_FILTER = (
+  site: AudienceSite | "any",
+  user: AudienceUser,
+): Prisma.EventWhereInput => ({
+  AND: [EVENT_NOT_REMOVED(), audienceWhere(site, user)],
 });
 
 export const eventLink = (

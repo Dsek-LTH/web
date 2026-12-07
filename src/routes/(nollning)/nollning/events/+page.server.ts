@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({
   depends,
   parent,
 }) => {
-  const { prisma } = locals;
+  const { prisma, user } = locals;
   const { revealTheme } = await parent();
 
   const week = Number.parseInt(
@@ -49,7 +49,7 @@ export const load: PageServerLoad = async ({
   depends("nollning-events");
   const events = await prisma.event.findMany({
     where: {
-      ...BASIC_EVENT_FILTER(revealTheme),
+      ...BASIC_EVENT_FILTER(revealTheme ? "nollning" : "main", user),
       startDatetime: {
         gte: weekStart,
       },

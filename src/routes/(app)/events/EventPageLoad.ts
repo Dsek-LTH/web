@@ -22,7 +22,7 @@ const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const eventPageLoad =
   (adminMode = false) =>
   async ({ locals, url }: ServerLoadEvent) => {
-    const { prisma } = locals;
+    const { prisma, user } = locals;
 
     const display = displaySchema.parse(
       url.searchParams.get("display") ?? "month",
@@ -62,6 +62,7 @@ const eventPageLoad =
     const [[events, pageCount], allTags] = await Promise.all([
       getEvents(
         prisma,
+        user,
         {
           tags: url.searchParams.getAll("tags"),
           search: url.searchParams.get("search") ?? undefined,
