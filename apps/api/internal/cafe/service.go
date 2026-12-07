@@ -21,6 +21,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/db"
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 	"github.com/dsek-lth/web/apps/api/internal/locale"
+	"github.com/dsek-lth/web/apps/api/internal/markdown"
 )
 
 var (
@@ -59,6 +60,7 @@ func (s *Service) ListOpeningHours(ctx context.Context) ([]CafeOpeningHours, err
 	out := make([]CafeOpeningHours, len(rows))
 	for i, row := range rows {
 		out[i] = toOpeningHour(row, loc)
+		out[i].CanEdit = markdown.CanEditPage(ctx, row.Name)
 	}
 	return out, nil
 }

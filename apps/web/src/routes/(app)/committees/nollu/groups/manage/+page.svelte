@@ -83,9 +83,11 @@
             bind:value={$form.description}
           />
         </div>
-        {#if $errors.name}
-          <p class="text-destructive text-sm font-medium">{$errors.name}</p>
-        {/if}
+        {#each [$errors.name, $errors.year, $errors._errors].flat() as error, i (i)}
+          {#if error}
+            <p class="text-destructive text-sm font-medium">{error}</p>
+          {/if}
+        {/each}
         <div class="flex justify-end">
           <Button type="submit" class="flex items-center gap-2">
             <Plus class="h-4 w-4" />

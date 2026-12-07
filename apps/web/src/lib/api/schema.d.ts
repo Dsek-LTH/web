@@ -3197,6 +3197,8 @@ export interface components {
       status: components["schemas"]["BookingRequestStatus"];
     };
     CafeOpeningHours: {
+      /** @description Whether the caller may save it (markdown:update, or markdowns:<name>:update). */
+      canEdit: boolean;
       /** @description markdownEn or markdownSv, resolved from Accept-Language. */
       markdown: string;
       markdownEn?: string;

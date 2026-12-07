@@ -70,11 +70,8 @@ const phadderGroupSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   description: z.string().nullable(),
-  year: z
-    .number()
-    .min(1982)
-    .max(new Date().getFullYear())
-    .default(new Date().getFullYear()),
+  // Which years are valid is Go's: one with a nollning season.
+  year: z.number().int().default(new Date().getFullYear()),
   imageUrl: z.string().nullable(),
 });
 const createPhadderGroupSchema = phadderGroupSchema.omit({ id: true });
@@ -109,6 +106,15 @@ const membersError = (detail: string | undefined) => {
   return detail ?? m.nollu_manage_groupNotFound();
 };
 
+/** A form-level error with Go's status and detail. */
+const goError = (
+  form: Parameters<typeof setError>[0],
+  res: { error: { detail?: string }; response: Response },
+) =>
+  setError(form, res.error.detail ?? m.nollu_manage_groupNotFound(), {
+    status: res.response.status as 400,
+  });
+
 export const actions = {
   create: async (event) => {
     const form = await superValidate(
@@ -128,7 +134,7 @@ export const actions = {
         seasonId,
       },
     });
-    if (res.error) return fail(400, { form });
+    if (res.error) return goError(form, res);
     return message(form, {
       message: m.nollu_manage_groupCreated(),
       type: "success",
@@ -153,7 +159,7 @@ export const actions = {
         seasonId,
       },
     });
-    if (res.error) return fail(400, { form });
+    if (res.error) return goError(form, res);
     return message(form, {
       message: m.nollu_manage_groupUpdated(),
       type: "success",
@@ -168,7 +174,7 @@ export const actions = {
     const res = await serverApi(event).DELETE("/nollning/phadder-groups/{id}", {
       params: { path: { id: form.data.id } },
     });
-    if (res.error) return fail(400, { form });
+    if (res.error) return goError(form, res);
     return message(form, {
       message: m.nollu_manage_groupDeleted(),
       type: "success",

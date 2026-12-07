@@ -42,6 +42,7 @@ type CafeOpeningHours struct {
 	Markdown   string  `json:"markdown"             doc:"markdownEn or markdownSv, resolved from Accept-Language."`
 	MarkdownSv string  `json:"markdownSv"`
 	MarkdownEn *string `json:"markdownEn,omitempty"`
+	CanEdit    bool    `json:"canEdit"              doc:"Whether the caller may save it (markdown:update, or markdowns:<name>:update)."`
 }
 
 // CafeShift is one cafe_shifts row, always with its worker populated (every

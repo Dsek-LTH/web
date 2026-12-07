@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { page } from "$app/state";
   import { enhance } from "$app/forms";
   import { goto } from "$app/navigation";
@@ -407,11 +408,9 @@
                   showId={false}
                   showClass={false}
                   onchange={async () => {
-                    setTimeout(
-                      // The delay is needed, otherwise the worker input doesn't get updated in time
-                      () => formRefs[getKey(day, timeSlot)]?.requestSubmit(),
-                      100,
-                    );
+                    // Wait for the hidden worker input to show the pick.
+                    await tick();
+                    formRefs[getKey(day, timeSlot)]?.requestSubmit();
                   }}
                   onremove={async () => {
                     // No delay here, since we want to submit the worker id, not an empty string

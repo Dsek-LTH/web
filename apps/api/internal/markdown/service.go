@@ -62,14 +62,15 @@ func (s *Service) Get(ctx context.Context, name string) (*InfoPage, error) {
 		return nil, fmt.Errorf("get markdown: %w", err)
 	}
 	page := toPage(row, locale.FromContext(ctx))
-	page.CanEdit = canEditPage(ctx, name)
+	page.CanEdit = CanEditPage(ctx, name)
 	return page, nil
 }
 
-// canEditPage runs the same check Update enforces, without erroring - for
-// computing Page.CanEdit. A non-existent or absent identity (anonymous
+// CanEditPage runs the same check Update enforces, without erroring - for
+// computing Page.CanEdit (and the cafe opening hours' canEdit, which are
+// pages too). A non-existent or absent identity (anonymous
 // caller) simply can't edit, same as everywhere else.
-func canEditPage(ctx context.Context, name string) bool {
+func CanEditPage(ctx context.Context, name string) bool {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
 		return false

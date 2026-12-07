@@ -15,6 +15,9 @@
   let { openingHours }: { openingHours: PageData["openingHours"] } = $props();
 
   let isEditing = $state(false);
+  // Go says per page who may save it (markdown:update or the page's own
+  // policy); the pen only shows to someone who can save at least one.
+  const canEdit = $derived(openingHours.some((hour) => hour.canEdit));
 
   dayjs.extend(LocaleData);
 
@@ -35,14 +38,16 @@
   <Card.Content>
     <h3 class="flex flex-row justify-between">
       {m.committees_cafe_openinghours()}
-      <Button
-        onclick={() => {
-          isEditing = !isEditing;
-        }}
-        variant="outline"
-        size="icon-sm"
-        >{#if isEditing}<X />{:else}<Pen />{/if}</Button
-      >
+      {#if canEdit}
+        <Button
+          onclick={() => {
+            isEditing = !isEditing;
+          }}
+          variant="outline"
+          size="icon-sm"
+          >{#if isEditing}<X />{:else}<Pen />{/if}</Button
+        >
+      {/if}
     </h3>
     <span class="text-muted-foreground">{m.committees_cafe_thecafe()}</span>
     <ol class="ml-0 list-none">
@@ -56,7 +61,7 @@
             : ''}"
         >
           <p class="capitalize">{weekday}</p>
-          {#if isEditing}
+          {#if isEditing && openingHour.canEdit}
             <form
               class="flex gap-4"
               method="POST"

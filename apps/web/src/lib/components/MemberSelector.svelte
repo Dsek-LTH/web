@@ -50,7 +50,9 @@
     name?: string;
     class?: string;
     inputClass?: string;
+    /** Called after a member is picked, once the selection is updated. */
     onchange?: () => void;
+    /** Called after a member is removed, once the selection is updated. */
     onremove?: () => void;
   } & InputProps = $props();
 
@@ -318,6 +320,7 @@
     inputElement?.focus();
     if (inputElement) inputElement.value = "";
     results = [];
+    onchange?.();
   }
 
   function removeMember(member: MemberSearchReturnAttributes) {
@@ -399,7 +402,6 @@
             bind:ref={inputElement}
             oninput={handleSearch}
             autocomplete="off"
-            {onchange}
           />
           <!-- Portaled to <body> so ancestor overflow/stacking can't clip it -->
           <Popover.Root

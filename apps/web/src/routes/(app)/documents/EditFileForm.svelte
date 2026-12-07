@@ -136,7 +136,9 @@
       </div>
 
       <Dialog.Footer class="px-4 py-3">
-        <Dialog.Close class={buttonVariants({ variant: "outline" })}
+        <Dialog.Close
+          type="button"
+          class={buttonVariants({ variant: "outline" })}
           >{m.cancel()}</Dialog.Close
         >
         <Button type="submit" disabled={saving}>{m.save()}</Button>
