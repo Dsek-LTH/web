@@ -248,7 +248,7 @@ func TestListMeetingsSRDMergesBothBucketsAndKeepsOldFiles(t *testing.T) {
 
 func TestListMeetingsFiltersByType(t *testing.T) {
 	store := newMemStore()
-	for _, f := range []string{"S01", "HTM1", "VTM2", "Övrigt", "2026"} {
+	for _, f := range []string{"S01", "HTM1", "htm-val", "VTM2", "Övrigt", "2026"} {
 		store.put("documents", "public/2026/"+f+"/fil.pdf", "")
 	}
 	store.put("documents", "public/2026/fil.pdf", "") // not in a meeting
@@ -256,7 +256,7 @@ func TestListMeetingsFiltersByType(t *testing.T) {
 
 	cases := map[string][]string{
 		TypeBoardMeeting: {"S01"},
-		TypeGuildMeeting: {"HTM1", "VTM2"},
+		TypeGuildMeeting: {"htm-val", "HTM1", "VTM2"},
 		TypeOther:        {"Övrigt"},
 	}
 	for docType, want := range cases {

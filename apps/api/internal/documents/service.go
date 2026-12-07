@@ -51,9 +51,21 @@ func toDocumentFile(o storage.Object) StoredFile {
 	}
 }
 
+// isGuildMeeting reports whether a meeting folder is a guild meeting's
+// ("HTM..."/"VTM..."). The folders are hand-named, so case and leading
+// spaces are ignored (main #1593).
+func isGuildMeeting(name string) bool {
+	name = strings.TrimSpace(name)
+	return hasPrefixFold(name, "HTM") || hasPrefixFold(name, "VTM")
+}
+
+func hasPrefixFold(s, prefix string) bool {
+	return len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix)
+}
+
 // ListMeetings lists one year's meetings of one kind. Board meetings are the
-// "S..." folders, guild meetings "HTM..."/"VTM...", other meetings every
-// folder but those; SRD meetings are the documents bucket's "Möte ..."
+// "S..." folders, guild meetings "HTM..."/"VTM..." (in any case), other
+// meetings every folder but those; SRD meetings are the documents bucket's "Möte ..."
 // folders together with the files bucket's public/srd/{year}, where files
 // outside a "SRD..." or "Möte ..." folder (from before the folders) are
 // meetings of their own, named after the file.
@@ -79,15 +91,15 @@ func (s *Service) ListMeetings(ctx context.Context, docType string, year int) ([
 	}
 	meetings := s.groupDocuments(ctx, s.documentsBucket, files, base, groupOptions{})
 
-	isGuild := func(name string) bool {
-		return strings.HasPrefix(name, "HTM") || strings.HasPrefix(name, "VTM")
-	}
 	switch docType {
 	case TypeGuildMeeting:
-		maps.DeleteFunc(meetings, func(name string, _ *meetingFiles) bool { return !isGuild(name) })
+		maps.DeleteFunc(
+			meetings,
+			func(name string, _ *meetingFiles) bool { return !isGuildMeeting(name) },
+		)
 	case TypeOther:
 		maps.DeleteFunc(meetings, func(name string, _ *meetingFiles) bool {
-			return isGuild(name) || strings.HasPrefix(name, "S") || name == yearStr
+			return isGuildMeeting(name) || hasPrefixFold(name, "S") || name == yearStr
 		})
 	case TypeSRDMeeting:
 		srdBase := "public/srd/" + yearStr + "/"

@@ -2,11 +2,11 @@
   pkgs ? import <nixpkgs> { },
 }:
 let
-  inherit (pkgs) nodejs_24 pnpm_12 openssl go;
+  inherit (pkgs) nodejs_26 pnpm_12 openssl go;
 in
 pkgs.mkShell {
   packages = [
-    nodejs_24
+    nodejs_26
     pnpm_12
     openssl
     go

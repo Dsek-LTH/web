@@ -34,7 +34,7 @@ Each deployable app is a folder in `apps/`:
 
 ## Running locally
 
-Needs Node 24 (`nvm use` in `apps/web` picks it up from its `.nvmrc`),
+Needs Node 26 (`nvm use` in `apps/web` picks it up from its `.nvmrc`),
 pnpm 12 (or `corepack enable`, which follows `packageManager` in
 `apps/web/package.json`), Go 1.27 and Docker.
 

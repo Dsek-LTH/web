@@ -18,14 +18,14 @@
     "test:integration": "playwright test",
     "test:unit": "vitest run --retry 2",
     "generate:api": "vite-node dev/generate_api_types.ts",
-    "paraglide": "paraglide-js compile --project ./project.inlang --outdir ./src/translations/paraglide",
+    "paraglide": "paraglide-js compile --project ./project.inlang",
     "check-translations": "./dev/check_translations.sh"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@inlang/paraglide-js": "^2.29.3",
+    "@inlang/paraglide-js": "^3.5.0",
     "@internationalized/date": "^3.12.4",
     "@lucide/svelte": "^1.66.0",
     "@playwright/test": "^1.64.1",
@@ -35,7 +35,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/table-core": "^8.21.3",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
@@ -90,6 +90,7 @@
     "@myriaddreamin/typst.ts": "0.8.0-rc3",
     "@opentelemetry/auto-instrumentations-node": "^0.82.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
+    "@opentelemetry/instrumentation": "^0.300.0",
     "@opentelemetry/sdk-node": "^0.300.0",
     "@preact/signals": "^2.8.2",
     "@prometheus-io/client": "^0.16.1",
@@ -106,7 +107,7 @@
     "dayjs": "^1.11.23",
     "express": "^5.3.0",
     "ics": "^3.12.1",
-    "import-in-the-middle": "^3.5.3",
+    "import-in-the-middle": "^3.6.0",
     "isomorphic-dompurify": "^4.6.0",
     "markdown-to-txt": "^2.0.1",
     "marked": "^18.1.2",
@@ -120,7 +121,7 @@
     "uuid": "^14.0.3"
   },
   "engines": {
-    "node": "^24"
+    "node": "^26"
   },
   "packageManager": "pnpm@12.16.1",
   "pnpm": {}

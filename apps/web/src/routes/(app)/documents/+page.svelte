@@ -18,6 +18,7 @@
   import Search from "@lucide/svelte/icons/search";
   import MeetingRow from "./MeetingRow.svelte";
   import MeetingDetail from "./MeetingDetail.svelte";
+  import { compareGuildMeetings, compareMeetingNumbers } from "./sorting";
   import { DocumentTypes as dt, isMeetingType } from "./types";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
 
@@ -44,19 +45,13 @@
   let year = $derived(page.url.searchParams.get("year"));
   let listScope = $derived(`${year ?? ""}|${type}`);
 
-  // Display order only: newest board meetings first, current-format SRD
-  // meetings by number before the older ones.
+  // Display order only: newest first (see ./sorting).
   let sortedMeetings = $derived.by(() => {
     const meetings = [...data.meetings].sort((a, b) => {
-      if (type === dt.boardMeeting) {
-        return b.name.localeCompare(a.name, "sv");
-      } else if (type === dt.SRDMeeting && a.name.startsWith("SRD")) {
-        return (
-          Number.parseInt(b.name.split("SRD")[1] ?? "0") -
-          Number.parseInt(a.name.split("SRD")[1] ?? "0")
-        );
-      } else if (type === dt.SRDMeeting) {
-        return ("T" + a.name).localeCompare(b.name, "sv");
+      if (type === dt.guildMeeting) {
+        return compareGuildMeetings(a, b);
+      } else if (type === dt.boardMeeting || type === dt.SRDMeeting) {
+        return compareMeetingNumbers(a, b);
       } else {
         return a.name.localeCompare(b.name, "sv");
       }
