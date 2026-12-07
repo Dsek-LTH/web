@@ -14,7 +14,9 @@ const { updateGroupMap } = vi.hoisted(() => ({ updateGroupMap: vi.fn() }));
 vi.mock("$lib/files/uploadFiles", () => ({ uploadFileWithKey }));
 vi.mock("$lib/files/documentGroups", () => ({ updateGroupMap }));
 
-import { uploadDocumentsFile } from "./uploadFiles";
+import * as m from "$paraglide/messages";
+import { planBulkUpload, type BulkPlan } from "./bulkUpload";
+import { uploadDocumentsBulk, uploadDocumentsFile } from "./uploadFiles";
 import { uploadSchema, type UploadSchema } from "./types";
 
 const user = {} as AuthUser;
@@ -122,5 +124,188 @@ describe("uploadDocumentsFile", () => {
       PUBLIC_BUCKETS_FILES,
       "Motion",
     );
+  });
+});
+
+describe("uploadDocumentsBulk", () => {
+  const plan = (paths: string[]) =>
+    planBulkUpload({ type: "meeting", year: 2026, paths });
+  const files = (...names: string[]) =>
+    names.map((name) => new File(["x"], name, { type: "application/pdf" }));
+  const entries = (bulkPlan: BulkPlan, selected: File[]) =>
+    bulkPlan.targets.map((target, index) => ({
+      target,
+      file: selected[index]!,
+    }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    uploadFileWithKey.mockImplementation(
+      async (_user, _file, prefix, _bucket, name) => ({
+        url: `https://files/${prefix}/${name}.pdf`,
+        key: `${prefix}/${name}.pdf`,
+      }),
+    );
+    updateGroupMap.mockResolvedValue(undefined);
+  });
+
+  it("uploads top-level files and agenda items, then writes the sidecar once", async () => {
+    const map: Record<string, string> = {};
+    updateGroupMap.mockImplementationOnce(
+      async (_user, _bucket, _folder, mutate) => mutate(map),
+    );
+    const paths = [
+      "S27/Kallelse_S27.pdf",
+      "S27/Val av Caféfunkisar/Val_av_Caffunkisar.pdf",
+    ];
+    const selected = files("Kallelse_S27.pdf", "Val_av_Caffunkisar.pdf");
+    const bulkPlan = plan(paths);
+
+    const result = await uploadDocumentsBulk(
+      user,
+      bulkPlan,
+      entries(bulkPlan, selected),
+      {
+        overwrite: new Set(),
+        skip: new Set(),
+      },
+    );
+
+    expect(uploadFileWithKey).toHaveBeenNthCalledWith(
+      1,
+      user,
+      selected[0],
+      "public/2026/S27",
+      PUBLIC_BUCKETS_DOCUMENTS,
+      "Kallelse_S27",
+      undefined,
+      false,
+    );
+    expect(uploadFileWithKey).toHaveBeenNthCalledWith(
+      2,
+      user,
+      selected[1],
+      "public/2026/S27/Val av Caféfunkisar",
+      PUBLIC_BUCKETS_DOCUMENTS,
+      "Val_av_Caffunkisar",
+      undefined,
+      false,
+    );
+    expect(updateGroupMap).toHaveBeenCalledTimes(1);
+    expect(map).toEqual({
+      "Val av Caféfunkisar/Val_av_Caffunkisar.pdf": "Val av Caféfunkisar",
+    });
+    expect(result).toMatchObject({ uploaded: 2, skipped: [], failed: [] });
+  });
+
+  it("skips files the user declined and overwrites approved conflicts", async () => {
+    const paths = ["S27/a.pdf", "S27/b.pdf"];
+    const bulkPlan = plan(paths);
+    const selected = files("a.pdf", "b.pdf");
+
+    const result = await uploadDocumentsBulk(
+      user,
+      bulkPlan,
+      entries(bulkPlan, selected),
+      {
+        overwrite: new Set(["S27/b.pdf"]),
+        skip: new Set(["S27/a.pdf"]),
+      },
+    );
+
+    expect(uploadFileWithKey).toHaveBeenCalledTimes(1);
+    expect(uploadFileWithKey).toHaveBeenCalledWith(
+      user,
+      expect.any(File),
+      "public/2026/S27",
+      PUBLIC_BUCKETS_DOCUMENTS,
+      "b",
+      undefined,
+      true,
+    );
+    expect(result.skipped).toEqual(["S27/a.pdf"]);
+    expect(result.uploaded).toBe(1);
+  });
+
+  it("keeps successful uploads when one file fails", async () => {
+    uploadFileWithKey.mockRejectedValueOnce(new Error("storage is down"));
+
+    const bulkPlan = plan(["S27/a.pdf", "S27/agenda-item/b.pdf"]);
+    const selected = files("a.pdf", "b.pdf");
+
+    const result = await uploadDocumentsBulk(
+      user,
+      bulkPlan,
+      entries(bulkPlan, selected),
+      { overwrite: new Set(), skip: new Set() },
+    );
+
+    expect(result.uploaded).toBe(1);
+    expect(result.failed).toEqual([
+      { name: "S27/a.pdf", error: "storage is down" },
+    ]);
+    expect(updateGroupMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a conflict race as an existing file", async () => {
+    uploadFileWithKey.mockRejectedValueOnce(
+      Object.assign(new Error("wrapped upload error"), {
+        cause: { status: 409 },
+      }),
+    );
+
+    const bulkPlan = plan(["S27/a.pdf"]);
+    const selected = files("a.pdf");
+
+    const result = await uploadDocumentsBulk(
+      user,
+      bulkPlan,
+      entries(bulkPlan, selected),
+      { overwrite: new Set(), skip: new Set() },
+    );
+
+    expect(result.failed).toEqual([
+      {
+        name: "S27/a.pdf",
+        error: m.documents_bulk_errors_exists(),
+      },
+    ]);
+  });
+
+  it("uses the uploaded key when writing the sidecar", async () => {
+    uploadFileWithKey.mockResolvedValueOnce({
+      url: "https://files/documents/public/2026/S27/group/compressed.webp",
+      key: "public/2026/S27/group/compressed.webp",
+    });
+    const map: Record<string, string> = {};
+    updateGroupMap.mockImplementationOnce(
+      async (_user, _bucket, _folder, mutate) => mutate(map),
+    );
+    const bulkPlan = plan(["S27/group/a.png"]);
+    const selected = [new File(["x"], "a.png", { type: "image/png" })];
+
+    await uploadDocumentsBulk(user, bulkPlan, entries(bulkPlan, selected), {
+      overwrite: new Set(),
+      skip: new Set(),
+    });
+
+    expect(map).toEqual({ "group/compressed.webp": "group" });
+  });
+
+  it("warns when the sidecar cannot be saved", async () => {
+    updateGroupMap.mockRejectedValueOnce(new Error("sidecar unavailable"));
+
+    const bulkPlan = plan(["S27/agenda-item/a.pdf"]);
+    const selected = files("a.pdf");
+
+    const result = await uploadDocumentsBulk(
+      user,
+      bulkPlan,
+      entries(bulkPlan, selected),
+      { overwrite: new Set(), skip: new Set() },
+    );
+
+    expect(result.uploaded).toBe(1);
+    expect(result.warning).toBe(m.documents_bulk_errors_groupNotSaved());
   });
 });

@@ -83,7 +83,7 @@
   </div>
 
   {#if canCreate || canEdit}
-    <div class="mb-4 flex gap-2">
+    <div class="mb-8 flex gap-2">
       {#if canCreate}
         <Button href="/documents/governing/new" variant="rosa" size="sm">
           + {m.documents_governing_createNew()}
@@ -103,7 +103,26 @@
     </div>
   {/if}
 
-  <div class="mb-8 grid grid-cols-1 gap-8 md:grid-cols-2">
+  <div
+    class="mb-8 grid grid-cols-1 grid-rows-3 gap-8 md:grid-cols-2 md:grid-rows-2"
+  >
+    <a
+      href="https://www.tlth.se/styrdokument"
+      target="_blank"
+      class="group bg-student-union/20 hover:bg-student-union/40 flex flex-col justify-center gap-4 rounded-md border p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md md:col-span-2"
+    >
+      <div class="flex flex-row items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="bg-background rounded-full p-3 shadow-sm">
+            <BookOpen class="text-student-union size-8" />
+          </div>
+          <h2 class="text-2xl font-bold group-hover:underline">
+            {m.documents_governing_union_documents()}
+          </h2>
+        </div>
+        <ExternalLink />
+      </div>
+    </a>
     <a
       href="/stadgar"
       target="_blank"

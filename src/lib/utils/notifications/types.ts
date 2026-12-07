@@ -19,6 +19,7 @@ export enum NotificationType {
   PURCHASE_CONSUMABLE_EXPIRED = "PURCHASE_CONSUMABLE_EXPIRED",
   PURCHASE_SOLD_OUT = "PURCHASE_SOLD_OUT",
   EXPENSES = "EXPENSES",
+  ANNOUNCEMENT = "ANNOUNCEMENT",
 }
 
 // These represent which settings users can turn on and off. The reason why we have fewer of these than NotificationTypes is that user's shouldn't be overwhelmed with too many settings.
@@ -36,6 +37,7 @@ export enum NotificationSettingType {
   BOOKING_REQUEST = "BOOKING_REQUEST",
   PING = "PING",
   PURCHASES = "PURCHASES",
+  ANNOUNCEMENT = "ANNOUNCEMENT",
 }
 
 /**
@@ -63,6 +65,7 @@ export const SHOULD_MERGE_NOTIFICATIONS: Record<NotificationType, boolean> = {
   [NotificationType.PURCHASE_CONSUMABLE_EXPIRED]: false,
   [NotificationType.PURCHASE_SOLD_OUT]: false,
   [NotificationType.EXPENSES]: false,
+  [NotificationType.ANNOUNCEMENT]: false,
 };
 
 export const NOTIFICATION_SETTINGS_ALWAYS_ON = "DEFAULT"; // Notifications all users will receive, can't be toggled
@@ -104,6 +107,7 @@ export const SUBSCRIPTION_SETTINGS_MAP: Record<
     NotificationType.PURCHASE_CONSUMABLE_EXPIRED,
     NotificationType.PURCHASE_SOLD_OUT,
   ],
+  [NotificationSettingType.ANNOUNCEMENT]: [NotificationType.ANNOUNCEMENT],
 };
 
 export const DEFAULT_SUBSCRIPTION_SETTINGS: Array<{
@@ -142,6 +146,10 @@ export const DEFAULT_SUBSCRIPTION_SETTINGS: Array<{
     type: NotificationSettingType.PURCHASES,
     pushNotification: true,
   },
+  {
+    type: NotificationSettingType.ANNOUNCEMENT,
+    pushNotification: true,
+  },
   // PURCHASES, NEW_ARTICLE ([NOLLNING] tagg), MENTION, kanse PING (icke-push)
 ];
 
@@ -163,6 +171,10 @@ export const NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS: Array<{
   },
   {
     type: NotificationSettingType.PURCHASES,
+    pushNotification: true,
+  },
+  {
+    type: NotificationSettingType.ANNOUNCEMENT,
     pushNotification: true,
   },
 ];
