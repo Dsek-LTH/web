@@ -101,6 +101,53 @@ func (ns NullDocumentType) Value() (driver.Value, error) {
 	return string(ns.DocumentType), nil
 }
 
+type InfoSectionStyle string
+
+const (
+	InfoSectionStyleHero        InfoSectionStyle = "hero"
+	InfoSectionStyleCategory    InfoSectionStyle = "category"
+	InfoSectionStyleImageLeft   InfoSectionStyle = "image-left"
+	InfoSectionStyleImageRight  InfoSectionStyle = "image-right"
+	InfoSectionStyleImageCenter InfoSectionStyle = "image-center"
+	InfoSectionStyleText        InfoSectionStyle = "text"
+	InfoSectionStyleFooter      InfoSectionStyle = "footer"
+)
+
+func (e *InfoSectionStyle) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InfoSectionStyle(s)
+	case string:
+		*e = InfoSectionStyle(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InfoSectionStyle: %T", src)
+	}
+	return nil
+}
+
+type NullInfoSectionStyle struct {
+	InfoSectionStyle InfoSectionStyle `json:"info_section_style"`
+	Valid            bool             `json:"valid"` // Valid is true if InfoSectionStyle is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInfoSectionStyle) Scan(value interface{}) error {
+	if value == nil {
+		ns.InfoSectionStyle, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InfoSectionStyle.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInfoSectionStyle) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InfoSectionStyle), nil
+}
+
 type RecurringType string
 
 const (
@@ -487,6 +534,32 @@ type ExpoToken struct {
 	ID        pgtype.UUID `json:"id"`
 	MemberID  pgtype.UUID `json:"member_id"`
 	ExpoToken string      `json:"expo_token"`
+}
+
+type InfoPage struct {
+	ID        pgtype.UUID        `json:"id"`
+	Slug      string             `json:"slug"`
+	Aliases   []string           `json:"aliases"`
+	TitleSv   string             `json:"title_sv"`
+	TitleEn   pgtype.Text        `json:"title_en"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	Version   int32              `json:"version"`
+}
+
+type InfoSection struct {
+	ID         pgtype.UUID      `json:"id"`
+	PageID     pgtype.UUID      `json:"page_id"`
+	Position   int32            `json:"position"`
+	Style      InfoSectionStyle `json:"style"`
+	HeadingSv  pgtype.Text      `json:"heading_sv"`
+	HeadingEn  pgtype.Text      `json:"heading_en"`
+	BodySv     pgtype.Text      `json:"body_sv"`
+	BodyEn     pgtype.Text      `json:"body_en"`
+	Image      pgtype.Text      `json:"image"`
+	ImageAltSv pgtype.Text      `json:"image_alt_sv"`
+	ImageAltEn pgtype.Text      `json:"image_alt_en"`
 }
 
 type Mandate struct {

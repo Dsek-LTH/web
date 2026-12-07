@@ -93,4 +93,6 @@ var portedPrismaMigrations = map[string]string{
 	"20261020130000_add_photo_albums":               "20261126120000_add_photo_albums",
 	"20261113233058_remove_album_image_count":       "20261126120000_add_photo_albums",
 	"20261109170634_add_long_position_descriptions": "20261126120001_add_long_position_descriptions",
+	"20261124120000_add_info_pages":                 "20261207120000_add_info_pages",
+	"20261201120000_add_announcement_subscription":  "20261207120001_add_announcement_subscription",
 }

@@ -247,6 +247,40 @@ CREATE TABLE markdowns (
     markdown_en  TEXT
 );
 
+-- The section-based info pages at /info/{slug} (internal/infopages). A page
+-- is found by its slug or one of its aliases; saves replace every section
+-- and bump version, so a save based on an older version is refused.
+CREATE TYPE info_section_style AS ENUM (
+    'hero', 'category', 'image-left', 'image-right', 'image-center', 'text', 'footer'
+);
+
+CREATE TABLE info_pages (
+    id          UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+    slug        VARCHAR(255) NOT NULL UNIQUE,
+    aliases     TEXT[] DEFAULT ARRAY[]::TEXT[],
+    title_sv    VARCHAR(255) NOT NULL,
+    title_en    VARCHAR(255),
+    created_at  TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_by  UUID,
+    version     INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE info_sections (
+    id            UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+    page_id       UUID NOT NULL REFERENCES info_pages (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    position      INTEGER NOT NULL,
+    style         info_section_style NOT NULL,
+    heading_sv    TEXT,
+    heading_en    TEXT,
+    body_sv       TEXT,
+    body_en       TEXT,
+    image         TEXT,
+    image_alt_sv  TEXT,
+    image_alt_en  TEXT
+);
+CREATE INDEX info_sections_page_id_position_idx ON info_sections (page_id, position);
+
 -- Implicit Prisma many-to-many join tables (named "_article_tags" /
 -- "_article_likes" in the live DB); kept as-is rather than renamed.
 CREATE TABLE _article_tags (
