@@ -1,5 +1,5 @@
 import { fileExists, isDir } from "$lib/files/helpers";
-import { MINIO_BASE_URL } from "$lib/files/client";
+import { MINIO_BASE_URL, getBucketUrl } from "$lib/files/client";
 import { isReservedGroupName } from "$lib/files/documentGroups";
 import minio, { CopyConditions } from "$lib/files/minio";
 import apiNames from "$lib/utils/apiNames";
@@ -55,7 +55,7 @@ const getFilesInFolder = async (
           bucket,
           modDate: obj.lastModified,
           size: obj.size,
-          thumbnailUrl: `${MINIO_BASE_URL}${bucket}/${obj.name}`,
+          thumbnailUrl: getBucketUrl(bucket, obj.name),
         });
       }
       if (obj.prefix) {
@@ -266,7 +266,7 @@ const moveObject = async (
           bucket,
           modDate: objectStats.lastModified,
           size: objectStats.size,
-          thumbnailUrl: `${MINIO_BASE_URL}${bucket}/${fileName}`,
+          thumbnailUrl: getBucketUrl(bucket, fileName),
         };
 
         const newFile = {
@@ -274,7 +274,7 @@ const moveObject = async (
           name: path.basename(newFileName),
           bucket,
           size: objectStats.size,
-          thumbnailUrl: `${MINIO_BASE_URL}${bucket}/${newFileName}`,
+          thumbnailUrl: getBucketUrl(bucket, newFileName),
         };
 
         await minio.copyObject(
@@ -314,7 +314,7 @@ const copyFileTo = async (
     bucket,
     modDate: objectStats.lastModified,
     size: objectStats.size,
-    thumbnailUrl: `${MINIO_BASE_URL}${bucket}/${fileName}`,
+    thumbnailUrl: getBucketUrl(bucket, fileName),
   };
 
   const newFile = {
@@ -322,7 +322,7 @@ const copyFileTo = async (
     name: path.basename(newFileId),
     bucket,
     size: objectStats.size,
-    thumbnailUrl: `${MINIO_BASE_URL}${bucket}/${newFileId}`,
+    thumbnailUrl: getBucketUrl(bucket, newFileId),
   };
 
   await minio.copyObject(

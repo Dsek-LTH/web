@@ -2,7 +2,8 @@ import { bookingReviewActions } from "$lib/bookings/server/actions";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
-  const bookings = await locals.prisma.bookingRequest.findMany({
+  const { prisma } = locals;
+  const bookings = await prisma.bookingRequest.findMany({
     where: {
       start: {
         gte: new Date(
@@ -18,7 +19,9 @@ export const load: PageServerLoad = async ({ locals }) => {
     },
   });
 
-  return { bookings };
+  const bookables = await prisma.bookable.findMany();
+
+  return { bookings, bookables };
 };
 
 export const actions: Actions = bookingReviewActions;

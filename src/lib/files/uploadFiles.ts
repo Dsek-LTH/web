@@ -8,7 +8,7 @@ import {
   isFileImage,
   prepareNameForFilesystem,
 } from "$lib/files/utils";
-import { MINIO_BASE_URL } from "$lib/files/client";
+import { getBucketUrl } from "$lib/files/client";
 
 export const compressImage = async (
   image: File,
@@ -36,6 +36,7 @@ export const uploadFileWithKey = async (
   bucket: string,
   name?: string,
   compressionOptions?: Parameters<typeof compressImage>[1] | false, // false means no compression, undefined is default compression (for images only of course)
+  allowOverwrite = true,
 ) => {
   let formattedName = prepareNameForFilesystem(
     name ?? getNameOfFile(file.name),
@@ -75,7 +76,7 @@ export const uploadFileWithKey = async (
       user,
       bucket,
       filePath,
-      true,
+      allowOverwrite,
     );
     const res = await fetch(putUrl, {
       method: "PUT",
@@ -86,7 +87,7 @@ export const uploadFileWithKey = async (
         `${m.members_errors_couldntUploadFile()}: ${await res.text()}`,
       );
     return {
-      url: `${MINIO_BASE_URL}${bucket}/${filePath}`,
+      url: getBucketUrl(bucket, filePath),
       key: filePath,
     };
   } catch (e) {

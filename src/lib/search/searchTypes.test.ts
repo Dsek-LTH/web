@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   attributesUsedAsLink,
   availableSearchIndexes,
+  isSearchableIndex,
   listOfAttributesUsedAsLink,
 } from "./searchTypes";
 
@@ -26,4 +27,10 @@ test("all indexes has attribute that doesn't get sliced", () => {
   expect(listOfAttributesUsedAsLink.length).toBeGreaterThanOrEqual(
     availableSearchIndexes.length,
   );
+});
+
+test("recognizes only available search indexes", () => {
+  expect(isSearchableIndex("members")).toBe(true);
+  expect(isSearchableIndex("meetingDocuments")).toBe(true);
+  expect(isSearchableIndex("notAnIndex")).toBe(false);
 });

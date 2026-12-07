@@ -3,10 +3,16 @@
   import { Input } from "$lib/components/ui/input/index.js";
   import { FIELD_BG } from "$lib/actic/fieldStyles";
   import type { DocumentInput } from "$lib/actic/documents/dsek";
+  import {
+    docTypeGhosts,
+    randomGhost,
+    titleGhosts,
+  } from "$lib/actic/write/ghost-texts.svelte";
   import * as m from "$paraglide/messages";
   import WriteShell from "../WriteShell.svelte";
   import BodyField from "../BodyField.svelte";
   import { Writer } from "../writer.svelte";
+  import AuthorsField from "$lib/actic/fields/AuthorsField.svelte";
 
   let title = $state("");
   let meeting = $state("");
@@ -19,6 +25,7 @@
       family: "plain-document",
       title,
       meeting,
+      authors: w.authors,
       docType,
       useCoverPage,
     }),
@@ -29,6 +36,14 @@
       useCoverPage = draft.useCoverPage ?? false;
     },
     buildFamilyDraft: () => ({ title, meeting, docType, useCoverPage }),
+  });
+
+  // Ghost texts, re-rolled per visit (and when the language flips).
+  let titleGhost = $state<string>();
+  let docTypeGhost = $state<string>();
+  $effect(() => {
+    titleGhost = randomGhost(titleGhosts("plain-document", writer.lang));
+    docTypeGhost = randomGhost(docTypeGhosts("plain-document", writer.lang));
   });
 </script>
 
@@ -43,10 +58,8 @@
         id="title"
         class={FIELD_BG}
         bind:value={title}
-        placeholder={m.actic_field_title_placeholder(
-          {},
-          { locale: writer.lang },
-        )}
+        placeholder={titleGhost ??
+          m.actic_field_title_placeholder({}, { locale: writer.lang })}
         aria-invalid={writer.touched.title && !title.trim()}
         onblur={() => (writer.touched.title = true)}
       />
@@ -68,7 +81,7 @@
       id="doc-type"
       class={FIELD_BG}
       bind:value={docType}
-      placeholder={m.actic_field_docType_placeholder()}
+      placeholder={docTypeGhost ?? m.actic_field_docType_placeholder_1()}
     />
   </div>
 
@@ -91,4 +104,7 @@
   </label>
 
   <BodyField {writer} />
+
+  <!-- Authors are optional for plain documents, so no required error or styling. -->
+  <AuthorsField bind:authors={writer.authors} required={false} />
 </WriteShell>

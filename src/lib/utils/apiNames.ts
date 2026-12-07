@@ -8,6 +8,9 @@ const crud = <prefix extends string>(base: prefix) =>
 
 const apiNames = {
   ALERT: "alert",
+  NOTIFICATION: {
+    SEND: "notification:send",
+  },
   MEDALS: {
     MANAGE: "medals:manage",
   },
@@ -63,6 +66,11 @@ const apiNames = {
   },
   MARKDOWN: {
     ...crud("markdown"),
+  },
+  INFO_PAGE: {
+    ...crud("info:page"),
+    PAGE: <slug extends string>(slug: slug) =>
+      ({ UPDATE: `info:page:${slug}:update` }) as const,
   },
   MEMBER: {
     ...crud("core:member"),

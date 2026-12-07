@@ -14,7 +14,7 @@ export const getNotifications = query(
   },
 );
 
-export const readAllNotifications = form(z.object({}), async () => {
+export const readAllNotifications = form(async () => {
   const { user, prisma } = getRequestEvent().locals;
   if (!user?.memberId) {
     return {
@@ -37,7 +37,7 @@ export const readAllNotifications = form(z.object({}), async () => {
   };
 });
 
-export const deleteAllNotifications = form(z.object({}), async () => {
+export const deleteAllNotifications = form(async () => {
   const { user, prisma } = getRequestEvent().locals;
   if (!user?.memberId) {
     return {
