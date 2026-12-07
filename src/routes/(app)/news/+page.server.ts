@@ -10,7 +10,6 @@ import {
 } from "$lib/utils/url.server";
 import { isAuthorized } from "$lib/utils/authorization";
 import apiNames from "$lib/utils/apiNames";
-import { NOLLNING_TAG_PREFIX } from "$lib/components/postReveal/types";
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const { prisma, member, user } = locals;
@@ -27,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   });
 
   const [[articles, pageCount], allTags] = await Promise.all([
-    getAllArticles(prisma, {
+    getAllArticles(prisma, user, {
       tags: url.searchParams.getAll("tags"),
       search: url.searchParams.get("search") ?? undefined,
       page,
@@ -42,13 +41,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
           publishedAt: {
             gt: new Date(),
           },
-          tags: {
-            none: {
-              nameSv: {
-                startsWith: NOLLNING_TAG_PREFIX,
-              },
-            },
-          },
+          // nollning articles are listed in nollningArticles below
+          audience: { not: "NOLLNING" },
           ...(canSeeAllScheduled
             ? {}
             : {
@@ -88,13 +82,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
             not: null,
           },
           OR: [{ removedAt: { gt: new Date() } }, { removedAt: null }],
-          tags: {
-            some: {
-              nameSv: {
-                startsWith: NOLLNING_TAG_PREFIX,
-              },
-            },
-          },
+          audience: "NOLLNING",
           author: {
             memberId: member.id,
           },

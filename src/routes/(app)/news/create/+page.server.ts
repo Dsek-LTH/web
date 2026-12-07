@@ -1,3 +1,4 @@
+import { selectableAudiences } from "$lib/audience/audience";
 import { getArticleAuthorOptions } from "$lib/news/getArticles";
 import { createSchema } from "$lib/news/schema";
 import { createArticle } from "$lib/news/server/actions";
@@ -58,6 +59,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       },
     ),
     committees,
+    audiences: selectableAudiences(user),
     createdAt: now,
     now,
   };

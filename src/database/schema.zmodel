@@ -101,6 +101,13 @@ model ArticleRequest {
     @@map("article_requests")
 }
 
+enum Audience {
+    PUBLIC
+    NOLLNING
+    BOARD
+    DCHIP
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model Article {
@@ -130,6 +137,7 @@ model Article {
     notificationText       String?          @map("notification_text") @db.VarChar(255)
     scheduledId            String?          @map("scheduled_id")
     discordAnnouncedAt     DateTime?        @map("discord_announced_at") @db.Timestamptz(6)
+    audience               Audience         @default(PUBLIC)
 
     @@allow("create", has(auth().policies, "news:article:create"))
     @@allow("read", has(auth().policies, "news:article:read"))
@@ -454,6 +462,7 @@ model Event {
     ticketReleases       TicketRelease[]
     recurringEventParent RecurringEvent? @relation(fields: [recurringParentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "recurring_event_parent")
     committee            Committee?      @relation(fields: [committeeId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "events_committee_id_foreign")
+    audience             Audience        @default(PUBLIC)
 
 
     @@allow("create", has(auth().policies, "event:create"))

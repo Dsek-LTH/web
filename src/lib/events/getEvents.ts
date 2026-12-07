@@ -1,3 +1,4 @@
+import type { AudienceUser } from "$lib/audience/audience";
 import type { ExtendedPrisma } from "$lib/server/extendedPrisma";
 import { BASIC_EVENT_FILTER } from "$lib/events/events";
 import type { Prisma } from "@prisma/client";
@@ -99,6 +100,7 @@ const tagFilter = (tags: string[]): Prisma.EventWhereInput => ({
 
 export const getEvents = async (
   prisma: ExtendedPrisma,
+  user: AudienceUser,
   filters: EventFilters = { page: 1, pageSize: 10, span: "upcoming" },
   baseFilter = true,
 ): Promise<[EventWithIncludes[], number]> => {
@@ -129,7 +131,7 @@ export const getEvents = async (
 
   const where: Prisma.EventWhereInput = {
     AND: [
-      baseFilter ? BASIC_EVENT_FILTER() : {},
+      baseFilter ? BASIC_EVENT_FILTER("main", user) : {},
       filters.search && filters.search.length > 0
         ? searchFilter(filters.search)
         : {},

@@ -10,8 +10,9 @@ import { Prisma } from "@prisma/client";
 import { type Action } from "@sveltejs/kit";
 import type { AuthUser } from "@zenstackhq/runtime";
 import { zod4 } from "sveltekit-superforms/adapters";
-import { message, superValidate, fail } from "sveltekit-superforms";
+import { message, superValidate, fail, setError } from "sveltekit-superforms";
 import DOMPurify from "isomorphic-dompurify";
+import { canUseAudience } from "$lib/audience/audience";
 import {
   isScheduleFailure,
   scheduleExecution,
@@ -45,6 +46,10 @@ export const createArticle: Action = async (event) => {
     allowFiles: true,
   });
   if (!form.valid) return fail(400, { form });
+  if (!canUseAudience(user, form.data.audience))
+    return setError(form, "audience", m.audience_errors_notAllowed(), {
+      status: 403,
+    });
   const {
     author,
     tags,
@@ -219,6 +224,15 @@ export const updateArticle: Action<{ slug: string }> = async (event) => {
     notificationText,
     ...rest
   } = form.data;
+  // Done before any upload. A missing article is handled with a 404 further down.
+  const currentAudience = await prisma.article.findUnique({
+    where: { slug },
+    select: { audience: true },
+  });
+  if (!canUseAudience(user, rest.audience, currentAudience?.audience))
+    return setError(form, "audience", m.audience_errors_notAllowed(), {
+      status: 403,
+    });
   // No scheduled time means publish immediately.
   const publishedAt = publishTime ?? new Date();
   const existingAuthor = await prisma.author.findFirst({

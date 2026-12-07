@@ -1,3 +1,4 @@
+import { selectableAudiences } from "$lib/audience/audience";
 import { actionType, eventSchema } from "$lib/events/schema";
 import { updateEvent } from "$lib/events/server/actions";
 import apiNames from "$lib/utils/apiNames";
@@ -52,6 +53,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   return {
     allTags,
     committees,
+    audiences: selectableAudiences(user, event.audience),
     event,
     recurringParentId: event?.recurringParentId,
     form: await superValidate(

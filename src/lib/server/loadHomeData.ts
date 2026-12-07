@@ -64,9 +64,7 @@ export const loadHomeData = async ({
 
   // NEWS
   const newsPromise = prisma.article.findMany({
-    where: {
-      ...BASIC_ARTICLE_FILTER(),
-    },
+    where: BASIC_ARTICLE_FILTER("main", user),
     orderBy: {
       createdAt: "desc",
     },
@@ -83,7 +81,7 @@ export const loadHomeData = async ({
   const eventsPromise = prisma.event.findMany({
     where: {
       AND: [
-        BASIC_EVENT_FILTER(),
+        BASIC_EVENT_FILTER("main", user),
         { startDatetime: { lt: endDate } },
         { endDatetime: { gt: startDate } },
       ],

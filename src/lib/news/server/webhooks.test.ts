@@ -19,6 +19,7 @@ const article = {
   headerSv: "Rubrik",
   bodySv: "Text",
   createdAt: new Date("2026-01-01T12:00:00Z"),
+  audience: "PUBLIC",
   tags: [],
   author: { memberId: "member", mandateId: null },
 } as unknown as Parameters<typeof sendNewArticleWebhook>[0];
@@ -69,6 +70,16 @@ describe("sendNewArticleWebhook", () => {
       data: { discordAnnouncedAt: null },
     });
   });
+
+  it.each(["NOLLNING", "BOARD", "DCHIP", undefined])(
+    "doesn't post an article with audience %s",
+    async (audience) => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+      await sendNewArticleWebhook({ ...article, audience } as never, null);
+      expect(prisma.article.updateMany).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("doesn't claim the article when there's no webhook to call", async () => {
     prisma.adminSetting.findMany.mockResolvedValue([]);

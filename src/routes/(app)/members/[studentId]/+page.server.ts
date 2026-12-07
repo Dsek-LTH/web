@@ -63,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies }) => {
       }),
       prisma.article.findMany({
         where: {
-          ...BASIC_ARTICLE_FILTER(),
+          ...BASIC_ARTICLE_FILTER("main", user),
           author: {
             type: {
               not: "Custom",

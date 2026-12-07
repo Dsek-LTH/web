@@ -17,8 +17,9 @@ import type { AuthUser } from "@zenstackhq/runtime";
 import { generateOccurrences, retimeOccurrence } from "$lib/events/recurrence";
 import type dayjs from "dayjs";
 import DOMPurify from "isomorphic-dompurify";
-import { fail, superValidate } from "sveltekit-superforms";
+import { fail, setError, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
+import { canUseAudience } from "$lib/audience/audience";
 
 const uploadImage = async (user: AuthUser, image: File, slug: string) => {
   const imageUrl = await uploadFile(
@@ -59,6 +60,10 @@ export const createEvent: Action = async (event) => {
   const { prisma, user } = locals;
   const form = await superValidate(request, zod4(eventSchema));
   if (!form.valid) return fail(400, { form });
+  if (!canUseAudience(user, form.data.audience))
+    return setError(form, "audience", m.audience_errors_notAllowed(), {
+      status: 403,
+    });
   const {
     tags,
     image,
@@ -226,11 +231,16 @@ export const updateEvent: Action<{ slug: string }> = async (event) => {
       recurringParentId: true,
       startDatetime: true,
       endDatetime: true,
+      audience: true,
     },
   });
   if (!existingEvent) {
     throw error(404, m.events_errors_eventNotFound());
   }
+  if (!canUseAudience(user, form.data.audience, existingEvent.audience))
+    return setError(form, "audience", m.audience_errors_notAllowed(), {
+      status: 403,
+    });
 
   if (image) eventData.imageUrl = await uploadImage(user, image, slug);
 

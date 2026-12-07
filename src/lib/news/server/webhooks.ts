@@ -20,6 +20,8 @@ export const sendNewArticleWebhook = async (
   },
   notificationText: string | null | undefined,
 ) => {
+  if (article.audience !== "PUBLIC") return;
+
   const member = await authorizedPrismaClient.member.findUnique({
     where: {
       id: article.author.memberId,

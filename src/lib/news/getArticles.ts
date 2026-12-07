@@ -1,3 +1,4 @@
+import type { AudienceUser } from "$lib/audience/audience";
 import { BASIC_ARTICLE_FILTER } from "$lib/news/articles";
 import { getCustomAuthorOptions } from "$lib/utils/member";
 
@@ -41,70 +42,70 @@ const include = {
 
 export const getAllArticles = async (
   prisma: ExtendedPrisma,
+  user: AudienceUser,
   filters: ArticleFilters = { page: 0, pageSize: 10 },
 ): Promise<[Article[], number]> => {
   const pageNumber = filters.page ?? 0;
   const pageSize = filters.pageSize ?? 10;
 
-  const baseFilter = BASIC_ARTICLE_FILTER();
   const where: Prisma.ArticleWhereInput = {
-    // search:
-    ...baseFilter,
-    ...(filters.search && filters.search.length > 0
-      ? {
-          OR: [
-            {
-              headerSv: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-            {
-              headerEn: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-            {
-              bodySv: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-            {
-              bodyEn: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-          ],
-        }
-      : {}),
-    // tags
-    ...(filters.tags && filters.tags.length > 0
-      ? {
-          tags: {
-            ...baseFilter.tags,
-            some: {
-              OR: [
-                {
-                  nameSv: {
-                    in: filters.tags,
-                    mode: "insensitive",
-                  },
+    AND: [
+      BASIC_ARTICLE_FILTER("main", user),
+      // search:
+      filters.search && filters.search.length > 0
+        ? {
+            OR: [
+              {
+                headerSv: {
+                  contains: filters.search,
+                  mode: "insensitive",
                 },
-                {
-                  nameEn: {
-                    in: filters.tags,
-                    mode: "insensitive",
-                  },
+              },
+              {
+                headerEn: {
+                  contains: filters.search,
+                  mode: "insensitive",
                 },
-                ...(baseFilter.tags?.some ? [baseFilter.tags.some] : []),
-              ],
+              },
+              {
+                bodySv: {
+                  contains: filters.search,
+                  mode: "insensitive",
+                },
+              },
+              {
+                bodyEn: {
+                  contains: filters.search,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          }
+        : {},
+      // tags
+      filters.tags && filters.tags.length > 0
+        ? {
+            tags: {
+              some: {
+                OR: [
+                  {
+                    nameSv: {
+                      in: filters.tags,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    nameEn: {
+                      in: filters.tags,
+                      mode: "insensitive",
+                    },
+                  },
+                ],
+              },
             },
-          },
-        }
-      : {}),
+          }
+        : {},
+    ],
   };
   // Don't run as transaction, a little read only data race is fine
   const [articles, count] = await Promise.all([

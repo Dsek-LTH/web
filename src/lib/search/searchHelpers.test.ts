@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { availableSearchIndexes } from "./searchTypes";
 import {
+  getAudienceFilter,
   getFederatedWeight,
   getSearchableAttributes,
   mapIndexToMessage,
@@ -55,4 +56,30 @@ test("cover all indexes in translations", () => {
     mapIndexToMessage("test" as any),
     `Index test has a translation`,
   ).toBe("");
+});
+
+test("audience filter only applies to events and articles", () => {
+  for (const index of availableSearchIndexes) {
+    const filter = getAudienceFilter(index, undefined);
+    if (index === "events" || index === "articles") {
+      expect(filter, `Index ${index} should be filtered`).toBeDefined();
+    } else {
+      expect(filter, `Index ${index} has no audience`).toBeUndefined();
+    }
+  }
+});
+
+test("audience filter lists the audiences the user can read", () => {
+  expect(getAudienceFilter("events", undefined)).toBe(
+    'audience IN ["PUBLIC", "NOLLNING"]',
+  );
+  expect(getAudienceFilter("articles", { roles: ["*", "_"] })).toBe(
+    'audience IN ["PUBLIC", "NOLLNING"]',
+  );
+  expect(getAudienceFilter("events", { roles: ["*", "dsek.styr"] })).toBe(
+    'audience IN ["PUBLIC", "NOLLNING", "BOARD"]',
+  );
+  expect(
+    getAudienceFilter("articles", { roles: ["*", "dsek.styr", "dchip"] }),
+  ).toBe('audience IN ["PUBLIC", "NOLLNING", "BOARD", "DCHIP"]');
 });

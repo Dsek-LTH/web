@@ -8,6 +8,7 @@
   import { superForm } from "$lib/utils/client/superForms";
   import type { AuthorOption } from "$lib/news/getArticles";
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
+  import type { Audience } from "@prisma/client";
   import ArticleSmallCard from "$lib/components/ArticleSmallCard.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import type { CommitteeOption } from "$lib/news/committees";
@@ -21,6 +22,7 @@
     authorOptions,
     superform = superForm(data, { dataType: "json", delayMs: 500 }),
     committees,
+    audiences,
     createdAt,
     now,
     isEditing = false,
@@ -31,6 +33,7 @@
     data: SuperValidated<ArticleSchema>;
     superform?: SuperForm<ArticleSchema>;
     committees: CommitteeOption[];
+    audiences: Audience[];
     createdAt: Date;
     now: Date;
     isEditing?: boolean;
@@ -103,6 +106,7 @@
     {superform}
     {allTags}
     {committees}
+    {audiences}
     {now}
     action={formAction}
   />

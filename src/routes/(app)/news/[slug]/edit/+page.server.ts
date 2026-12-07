@@ -1,3 +1,4 @@
+import { selectableAudiences } from "$lib/audience/audience";
 import apiNames from "$lib/utils/apiNames";
 import { authorize, isAuthorized } from "$lib/utils/authorization";
 import * as m from "$paraglide/messages";
@@ -86,6 +87,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       zod4(updateSchema),
     ),
     committees,
+    audiences: selectableAudiences(user, article.audience),
     canDelete,
     slug: article.slug,
     createdAt: article.createdAt,

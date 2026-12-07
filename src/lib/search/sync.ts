@@ -150,6 +150,7 @@ async function syncArticles() {
             headerEn: true,
             slug: true,
             publishedAt: true,
+            audience: true,
             author: {
               select: {
                 member: {
@@ -215,6 +216,7 @@ async function syncEvents() {
           startDatetime: true,
           endDatetime: true,
           location: true,
+          audience: true,
         },
         where: {
           AND: [

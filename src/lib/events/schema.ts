@@ -1,3 +1,4 @@
+import { AUDIENCE_VALUES } from "$lib/audience/audience";
 import { tagSchema } from "$lib/zod/schemas";
 import { z } from "zod";
 import * as m from "$paraglide/messages";
@@ -23,6 +24,8 @@ export const eventSchema = z
      */
     organizer: z.string().default(""),
     committeeId: z.string().nullable().default(null),
+    /** Who the event is listed for. Whether the user may pick it is checked in the action. */
+    audience: z.enum(AUDIENCE_VALUES).default("PUBLIC"),
 
     startDatetime: z.date().default(() => new Date()),
     endDatetime: z

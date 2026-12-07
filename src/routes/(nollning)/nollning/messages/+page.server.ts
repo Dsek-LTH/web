@@ -1,14 +1,9 @@
 import { BASIC_ARTICLE_FILTER } from "$lib/news/articles";
 
 export const load = async ({ locals }) => {
-  const { prisma } = locals;
+  const { prisma, user } = locals;
   const articles = await prisma.article.findMany({
-    where: {
-      ...BASIC_ARTICLE_FILTER(true),
-      publishedAt: {
-        gte: new Date("2025-01-01"),
-      },
-    },
+    where: BASIC_ARTICLE_FILTER("nollning", user),
     orderBy: {
       publishedAt: "desc",
     },
