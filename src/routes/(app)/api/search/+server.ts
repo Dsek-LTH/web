@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from "@sveltejs/kit";
 import { getMeilisearch } from "$lib/search/meilisearch";
 import {
+  getAudienceFilter,
   getFederatedWeight,
   getSearchableAttributes,
 } from "$lib/search/searchHelpers";
@@ -152,6 +153,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
           index as SearchableIndex,
           language,
         ),
+        filter: getAudienceFilter(index as SearchableIndex, locals.user),
         limit: perIndexLimit,
         offset: perIndexOffset,
       })),
@@ -191,6 +193,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
         indexUid: index,
         q: query,
         attributesToSearchOn: getSearchableAttributes(index, language),
+        filter: getAudienceFilter(index as SearchableIndex, locals.user),
         federationOptions: { weight: getFederatedWeight(index) },
         showRankingScoreDetails: true,
       })),

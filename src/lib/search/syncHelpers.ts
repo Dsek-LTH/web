@@ -71,6 +71,13 @@ export async function resetIndex(
       `Resetting sortable attributes in ${index.uid}`,
     );
   }
+  const filterableAttributes = constants.filterableAttributes;
+  if (filterableAttributes?.length) {
+    await waitForTask(
+      () => index.resetFilterableAttributes(),
+      `Resetting filterable attributes in ${index.uid}`,
+    );
+  }
   const typoTolerance = constants.typoTolerance;
   if (typoTolerance !== undefined) {
     await waitForTask(
@@ -100,6 +107,13 @@ export async function setRulesForIndex(
     await waitForTask(
       () => index.updateSortableAttributes(sortableAttributes),
       `Updating sortable attributes in ${index.uid}`,
+    );
+  }
+  const filterableAttributes = constants.filterableAttributes;
+  if (filterableAttributes?.length) {
+    await waitForTask(
+      () => index.updateFilterableAttributes(filterableAttributes),
+      `Updating filterable attributes in ${index.uid}`,
     );
   }
   const typoTolerance = constants.typoTolerance;

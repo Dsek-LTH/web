@@ -10,6 +10,7 @@ import {
   type SearchablePositionAttributes,
   type SearchableSongAttributes,
 } from "./searchTypes";
+import { readableAudiences, type AudienceUser } from "$lib/audience/audience";
 import * as m from "$paraglide/messages";
 import type { Locale } from "$paraglide/runtime";
 
@@ -44,6 +45,21 @@ export function getFederatedWeight(index: SearchableIndex): number {
     default:
       return 0;
   }
+}
+
+/**
+ * Meilisearch filter that hides events and articles in audiences the user
+ * cannot read. Only those two indexes have an audience, the others get no filter.
+ */
+export function getAudienceFilter(
+  index: SearchableIndex,
+  user: AudienceUser,
+): string | undefined {
+  if (index !== "events" && index !== "articles") return undefined;
+  const audiences = readableAudiences(user)
+    .map((audience) => `"${audience}"`)
+    .join(", ");
+  return `audience IN [${audiences}]`;
 }
 
 /**

@@ -135,6 +135,7 @@ export type EventDataInMeilisearch = Prettify<
     | "location"
     | "descriptionEn"
     | "descriptionSv"
+    | "audience"
   >
 >;
 export type EventSearchReturnAttributes = SearchableEventAttributes &
@@ -162,7 +163,13 @@ export type SearchableArticleAttributes = Pick<
 export type ArticleDataInMeilisearch = Prettify<
   Pick<
     ExtendedPrismaModel<"Article"> & ExtendedPrismaModel<"Member">,
-    "headerSv" | "headerEn" | "bodySv" | "bodyEn" | "slug" | "publishedAt"
+    | "headerSv"
+    | "headerEn"
+    | "bodySv"
+    | "bodyEn"
+    | "slug"
+    | "publishedAt"
+    | "audience"
   > & {
     author: Pick<
       ExtendedPrismaModel<"Member">,
@@ -418,6 +425,7 @@ interface IndexConstantsMeilisearch<Searchable, DataInMeilisearch> {
     | `${Extract<keyof DataInMeilisearch, string>}:${"asc" | "desc"}`
   >;
   sortableAttributes?: Array<keyof DataInMeilisearch>;
+  filterableAttributes?: Array<keyof DataInMeilisearch>;
   typoTolerance?: {
     disableOnAttributes: Array<keyof Searchable>;
     minWordSizeForTypos: {
@@ -489,6 +497,8 @@ const articleMeilisearchConstants: ArticleConstantsMeilisearch = {
   searchableAttributes: articleSearchableAttributes,
   rankingRules: defaultRankingRules,
   sortableAttributes: ["publishedAt"],
+  // used to hide articles in audiences the searcher cannot read
+  filterableAttributes: ["audience"],
 };
 
 const eventMeilisearchConstants: EventConstantsMeilisearch = {
@@ -498,6 +508,8 @@ const eventMeilisearchConstants: EventConstantsMeilisearch = {
     "startDatetime:desc", // Give a higher weight to newer events
   ],
   sortableAttributes: ["startDatetime"],
+  // used to hide events in audiences the searcher cannot read
+  filterableAttributes: ["audience"],
 };
 
 const positionMeilisearchConstants: PositionConstantsMeilisearch = {
