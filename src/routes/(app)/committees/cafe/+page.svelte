@@ -22,10 +22,10 @@
   <CafeTimes {openingHours} />
 </div>
 
-<Separator id="members" class="my-8" />
+<Separator id="members" class="my-8 scroll-mt-24" />
 
 <MemberPage {data} />
 
-<Separator id="news" class="my-8" />
+<Separator id="news" class="my-8 scroll-mt-24" />
 
 <CommitteeNewsPage {data} />
