@@ -7,6 +7,7 @@
   import CommitteePlaceholder from "$lib/components/images/CommitteePlaceholder.svelte";
   import YoutubeThumbnail from "./YoutubeThumbnail.svelte";
   import { getYoutubeVideoId } from "$lib/utils/youtube";
+  import { isElectus } from "$lib/utils/authorization";
   import Play from "@lucide/svelte/icons/play";
 
   let {
@@ -21,6 +22,10 @@
 
   const videoId = $derived(getYoutubeVideoId(article.youtubeUrl));
   const articleUrl = $derived(`/news/${article.slug}`);
+  const electus = $derived(
+    !!article.author.mandate &&
+      isElectus(article.author.mandate, article.createdAt),
+  );
   let failedImageUrl = $state<string | null>(null);
   let unavailableVideoId = $state<string | null>(null);
 
@@ -133,6 +138,7 @@
       position={article.author.mandate?.position}
       type={article.author.type}
       links={!isPreview}
+      isElectus={electus}
     />
     <span class="text-muted-foreground"
       >{dayjs(article.createdAt).format("YYYY-MM-DD")}</span

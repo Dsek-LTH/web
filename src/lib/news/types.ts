@@ -21,6 +21,7 @@ export type ArticleAuthorSummary = {
     "name" | "imageUrl"
   > | null;
   mandate: {
+    startDate: Date;
     position: Pick<ExtendedPrismaModel<"Position">, "id" | "name">;
   } | null;
   type: ExtendedPrismaModel<"Author">["type"];

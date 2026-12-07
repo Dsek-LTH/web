@@ -67,20 +67,17 @@ function fetchMatchingPositions(positions: string[], prisma: ExtendedPrisma) {
 }
 
 /**
- * Given an array of position IDs, return an array of
- * student IDs that are currently holding the positions.
+ * Given an array of position IDs, return the student IDs whose mandates have
+ * not ended yet: active holders and electus (future) holders.
  */
 async function fetchStudentsWithPositions(
   positions: string[],
   prisma: ExtendedPrisma,
 ) {
+  const now = new Date();
   const mandates = await prisma.mandate.findMany({
     where: {
-      AND: [
-        { positionId: { in: positions } },
-        { startDate: { lte: new Date() } },
-        { endDate: { gte: new Date() } },
-      ],
+      AND: [{ positionId: { in: positions } }, { endDate: { gte: now } }],
     },
     select: {
       member: {

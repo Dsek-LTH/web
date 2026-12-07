@@ -50,3 +50,26 @@ test("door access list does not contain banned students", async () => {
   expect(studentIds).not.toContain("banned");
   expect(studentIds).toContain("notBanned");
 });
+
+test("door access query includes mandates that have not ended", async () => {
+  mockedPrisma.doorAccessPolicy.findMany.mockResolvedValue([
+    { role: "dsek.test", studentId: "someone", isBan: false },
+  ] as DoorAccessPolicy[]);
+  mockedPrisma.position.findMany.mockResolvedValue([]);
+  mockedPrisma.mandate.findMany.mockResolvedValue([]);
+
+  await GET(mockEvent);
+
+  expect(mockedPrisma.mandate.findMany).toHaveBeenCalledWith({
+    where: {
+      AND: [{ positionId: { in: [] } }, { endDate: { gte: expect.any(Date) } }],
+    },
+    select: {
+      member: {
+        select: {
+          studentId: true,
+        },
+      },
+    },
+  });
+});
