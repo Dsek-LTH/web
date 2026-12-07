@@ -8,6 +8,7 @@
 </script>
 
 <Command.LinkItem
+  value={`committee-${data.shortName}`}
   class="flex flex-row justify-between"
   href={`/committees/${data.shortName}`}
 >

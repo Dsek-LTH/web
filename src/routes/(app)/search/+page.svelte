@@ -146,7 +146,7 @@
                   ><CardTitle>{m.search_committees()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.committees as result, i (`committee-${i}`)}
+                  {#each grouped.committees as result (`committee-${(result.data as { shortName: string }).shortName}`)}
                     <CommitteeSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -158,7 +158,7 @@
                   ><CardTitle>{m.search_positions()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.positions as result, i (`position-${i}`)}
+                  {#each grouped.positions as result (`position-${(result.data as { dsekId: string }).dsekId}`)}
                     <PositionSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -170,7 +170,7 @@
                   ><CardTitle>{m.search_members()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.members as result, i (`member-${i}`)}
+                  {#each grouped.members as result (`member-${(result.data as { studentId: string | null }).studentId}`)}
                     <MemberSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -182,7 +182,7 @@
                   ><CardTitle>{m.search_events()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.events as result, i (`event-${i}`)}
+                  {#each grouped.events as result (`event-${(result.data as { slug: string }).slug}`)}
                     <EventSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -194,7 +194,7 @@
                   ><CardTitle>{m.search_articles()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.articles as result, i (`article-${i}`)}
+                  {#each grouped.articles as result (`article-${(result.data as { slug: string }).slug}`)}
                     <ArticleSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -206,7 +206,7 @@
                   ><CardTitle>{m.search_songs()}</CardTitle></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.songs as result, i (`song-${i}`)}
+                  {#each grouped.songs as result (`song-${(result.data as { slug: string }).slug}`)}
                     <SongSearchResult data={result.data as never} />
                   {/each}
                 </CardContent>
@@ -219,8 +219,11 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.governingDocuments as result, i (`govdoc-${i}`)}
-                    <DocumentSearchResult data={result.data as never} />
+                  {#each grouped.governingDocuments as result (`govdoc-${(result.data as { url: string }).url}`)}
+                    <DocumentSearchResult
+                      data={result.data as never}
+                      value={`govdoc-${(result.data as { url: string }).url}`}
+                    />
                   {/each}
                 </CardContent>
               </Card>
@@ -232,8 +235,11 @@
                   ></CardHeader
                 >
                 <CardContent class="flex flex-col gap-1">
-                  {#each grouped.meetingDocuments as result, i (`meetdoc-${i}`)}
-                    <DocumentSearchResult data={result.data as never} />
+                  {#each grouped.meetingDocuments as result (`meetdoc-${(result.data as { url: string }).url}`)}
+                    <DocumentSearchResult
+                      data={result.data as never}
+                      value={`meetdoc-${(result.data as { url: string }).url}`}
+                    />
                   {/each}
                 </CardContent>
               </Card>

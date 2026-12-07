@@ -23,4 +23,33 @@ describe("uploadFileWithKey", () => {
     ).rejects.toThrow(m.documents_errors_invalidFileName());
     expect(getPresignedPutUrl).not.toHaveBeenCalled();
   });
+
+  it("passes the overwrite setting to the presigned URL", async () => {
+    getPresignedPutUrl.mockResolvedValue("https://files.example/put");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 200 })),
+    );
+
+    try {
+      await uploadFileWithKey(
+        {} as AuthUser,
+        new File(["x"], "a.pdf", { type: "application/pdf" }),
+        "public/2026/S27",
+        "documents",
+        "a",
+        false,
+        false,
+      );
+
+      expect(getPresignedPutUrl).toHaveBeenCalledWith(
+        {},
+        "documents",
+        "public/2026/S27/a.pdf",
+        false,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

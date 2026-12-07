@@ -1,6 +1,7 @@
 <script lang="ts">
   import HomeCalendar from "$lib/components/homeCalendar/HomeCalendar.svelte";
   import CommitteeIcon from "$lib/components/images/CommitteeIcon.svelte";
+  import ElectionCountdown from "$lib/components/ElectionCountdown.svelte";
   import MemberAvatar from "$lib/components/member/MemberAvatar.svelte";
   import Button from "$lib/components/ui/button/button.svelte";
   import * as Card from "$lib/components/ui/card/index";
@@ -9,7 +10,6 @@
   import UsersRound from "@lucide/svelte/icons/users-round";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import { m } from "$paraglide/messages";
-  import { toAppTime } from "$lib/utils/datetime";
   import ArticleSmallCard from "$lib/components/ArticleSmallCard.svelte";
   import BirthdayList from "$lib/components/BirthdayList.svelte";
   import Documents from "./Documents.svelte";
@@ -87,10 +87,9 @@
               <h5 class="w-full truncate py-2 text-center">
                 {election.committee.name}
               </h5>
-              <span class="w-full text-center font-light">
-                {m.elections_close()}
-                {toAppTime(election.expiresAt).format("YYYY-MM-DD")}</span
-              >
+              <div class="w-full">
+                <ElectionCountdown expiresAt={election.expiresAt} compact />
+              </div>
               <Button href={election.link} class="mt-4"
                 >{m.elections_apply()}</Button
               >

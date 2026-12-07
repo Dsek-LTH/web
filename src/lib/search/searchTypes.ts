@@ -66,6 +66,9 @@ export const availableSearchIndexes = [
 ] as const;
 export type SearchableIndex = (typeof availableSearchIndexes)[number];
 
+export const isSearchableIndex = (value: string): value is SearchableIndex =>
+  (availableSearchIndexes as readonly string[]).includes(value);
+
 // --------------------------------------------------
 // MEMBER
 // --------------------------------------------------
@@ -357,6 +360,12 @@ export type SearchDataWithType =
       type: "meetingDocuments";
       data: MeetingDocumentSearchReturnAttributes;
     };
+
+/** Response of `/api/search` when paginating each index separately. */
+export type SearchResultsPage = {
+  results: SearchDataWithType[];
+  totals: Partial<Record<SearchableIndex, number>>;
+};
 
 /**
  * The server slices strings before sending them to the client
