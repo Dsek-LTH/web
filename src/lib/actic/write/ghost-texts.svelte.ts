@@ -130,7 +130,7 @@ export function docTypeGhosts(
 }
 
 /** Ghost texts for the requirements and merits rows, dealt per row. */
-export function reqsMeritsGhosts(locale: Locale): string[] {
+export function requirementsMeritsGhosts(locale: Locale): string[] {
   return [
     m.actic_reqs_merits_placeholder_1({}, { locale }),
     m.actic_reqs_merits_placeholder_2({}, { locale }),

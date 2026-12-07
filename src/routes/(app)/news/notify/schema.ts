@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as m from "$paraglide/messages";
 
 const linkSchema = z
   .string()
@@ -9,7 +10,7 @@ const linkSchema = z
       link === "" ||
       (link.startsWith("/") && !link.startsWith("//")) ||
       /^https?:\/\//.test(link),
-    "Länken måste vara en intern sökväg eller en http(s)-länk",
+    { error: () => m.news_notify_invalidLink() },
   );
 
 export const announcementSchema = z
@@ -24,7 +25,7 @@ export const announcementSchema = z
     if (data.audience === "tags" && data.tagIds.length === 0) {
       ctx.addIssue({
         code: "custom",
-        message: "Välj minst en tagg",
+        message: m.news_notify_selectTags(),
         path: ["tagIds"],
       });
     }

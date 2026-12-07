@@ -34,7 +34,7 @@ test("manual compile only runs when autocompile is off", () => {
   });
 
   // Autocompile is on by default: the preview compiles itself, and the
-  // manual compile button is a no-op (it renders greyed out in the bar).
+  // manual compile button is a no-op (it renders grayed out in the bar).
   void writer.compileNow();
   expect(writer.compiling).toBe(false);
 

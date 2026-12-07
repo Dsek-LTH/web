@@ -153,7 +153,7 @@ describe("planBulkUpload", () => {
     expect(result.targets[0]?.key).toBe("public/2026/S27/scan.webp");
   });
 
-  it("recognises ignored paths by segment", () => {
+  it("recognizes ignored paths by segment", () => {
     expect(isIgnoredBulkPath("S27/.DS_Store")).toBe(true);
     expect(isIgnoredBulkPath("S27/._Kallelse.pdf")).toBe(true);
     expect(isIgnoredBulkPath("S27/.git/config")).toBe(true);

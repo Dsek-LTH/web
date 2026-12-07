@@ -37,7 +37,7 @@
              the box edge and flip it per side (translateY(100%) for top,
              rotate(180°) about the edge for bottom, ±90° for left/right) —
              that contract only works for an unrotated shape, which is why
-             the old rotate-45 diamond wandered off-centre when flipped and
+             the old rotate-45 diamond wandered off-center when flipped and
              poked into the kbd chips. It renders behind the content's
              children, so even when a shifted tooltip overlaps toolbar icons
              the arrow can't paint over them. -->

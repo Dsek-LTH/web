@@ -196,7 +196,7 @@
     bind:settings
     slug={page.slug}
     {canDelete}
-    ondelete={deletePage}
+    onDelete={deletePage}
   />
 {/if}
 
@@ -218,8 +218,8 @@
         first={index === 0 || sections[index - 1]?.style === "hero"}
         last={sections[index + 1] === undefined ||
           sections[index + 1]?.style === "footer"}
-        onmove={(delta) => moveSection(index, delta)}
-        ondelete={() => deleteSection(index)}
+        onMove={(delta) => moveSection(index, delta)}
+        onDelete={() => deleteSection(index)}
         class="mt-2 mr-4 ml-auto w-fit md:pointer-events-none md:absolute md:top-2 md:right-2 md:z-10 md:m-0 md:opacity-0 md:transition-opacity md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-within:pointer-events-auto md:focus-within:opacity-100 md:has-data-[state=open]:pointer-events-auto md:has-data-[state=open]:opacity-100"
       />
     {/if}

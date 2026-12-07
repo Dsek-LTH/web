@@ -40,7 +40,7 @@
     /** Render the `.actic-preview` host; `false` swaps in `placeholder`. */
     showHost?: boolean;
     /** Whether the preview compiles itself; the zap toggle and the manual
-     * compile button (greyed out while this is on) drive it. */
+     * compile button (grayed out while this is on) drive it. */
     autocompile?: boolean;
     onsave: () => void;
     /** Manual compile — only reachable while `autocompile` is off. */

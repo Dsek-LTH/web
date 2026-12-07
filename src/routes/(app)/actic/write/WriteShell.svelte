@@ -27,7 +27,7 @@
   });
 
   // In-app navigation never fires beforeunload, so the dirty check needs
-  // this twin guard (runs during component initialisation, as required).
+  // this twin guard (runs during component initialization, as required).
   // Reload-style navigations (back button via data-sveltekit-reload, the
   // native dialog covers those) are left to the browser.
   beforeNavigate((navigation) => {

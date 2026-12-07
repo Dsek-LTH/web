@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The Actic editors' shared toolbar bar: the title, the leading group
+   * The ActiC editors' shared toolbar bar: the title, the leading group
    * (the editor's own buttons, or page-specific controls before them), the
    * trailing group (page-specific controls after the editor's buttons), and
    * the divider that appears when the title truncates or the bar overflows

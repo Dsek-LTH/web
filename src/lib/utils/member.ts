@@ -1,11 +1,11 @@
 import {
   DEFAULT_SUBSCRIPTION_SETTINGS,
-  NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS,
+  N0LLA_DEFAULT_SUBSCRIPTION_SETTINGS,
 } from "$lib/utils/notifications/types";
 import { error } from "@sveltejs/kit";
 import { getDerivedRoles } from "./authorization";
-import { isNollningPeriod } from "$lib/utils/adminSettings/nollning";
-import { NOLLNING_TAG_PREFIX } from "$lib/components/postReveal/types";
+import { isN0llningPeriod } from "$lib/utils/adminSettings/nollning";
+import { N0LLNING_TAG_PREFIX } from "$lib/components/postReveal/types";
 import type { ExtendedPrisma } from "$lib/server/extendedPrisma";
 
 export const getCustomAuthorOptions = async (
@@ -120,9 +120,9 @@ export const getCurrentDoorPoliciesForMember = async (
   const doors = await prisma.door.findMany();
 
   const policiesByDoor: MemberDoorPolicies = userDoorPolicies.reduce(
-    (acc, policy) => {
+    (accumulator, policy) => {
       const role = policy.role ?? "Du";
-      const duplicate = acc.find(
+      const duplicate = accumulator.find(
         (p) =>
           p.name === policy.doorName &&
           p.startDate === policy.startDatetime &&
@@ -130,9 +130,9 @@ export const getCurrentDoorPoliciesForMember = async (
       );
       if (duplicate) {
         duplicate.roles.push(role);
-        return acc;
+        return accumulator;
       }
-      acc.push({
+      accumulator.push({
         name: policy.doorName,
         verboseName: doors.find((door) => door.name == policy.doorName)
           ?.verboseName,
@@ -140,7 +140,7 @@ export const getCurrentDoorPoliciesForMember = async (
         startDate: policy.startDatetime,
         endDate: policy.endDatetime,
       });
-      return acc;
+      return accumulator;
     },
     [] as MemberDoorPolicies,
   );
@@ -182,11 +182,11 @@ export const createMember = async (
     email: string | null | undefined;
   },
 ) => {
-  if (await isNollningPeriod()) {
+  if (await isN0llningPeriod()) {
     const defaultTag = await prisma.tag.findFirst({
       where: {
         nameSv: {
-          startsWith: NOLLNING_TAG_PREFIX,
+          startsWith: N0LLNING_TAG_PREFIX,
         },
       },
     });
@@ -196,7 +196,7 @@ export const createMember = async (
         classYear: new Date().getFullYear(),
         subscriptionSettings: {
           createMany: {
-            data: NOLLA_DEFAULT_SUBSCRIPTION_SETTINGS,
+            data: N0LLA_DEFAULT_SUBSCRIPTION_SETTINGS,
           },
         },
         subscribedTags: {
