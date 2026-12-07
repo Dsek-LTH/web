@@ -347,6 +347,13 @@ func (s *Service) RequestTicket(
 			if time.Now().After(release.ClosesAt.Time) {
 				return ErrClosed
 			}
+			// A removed event's release takes no more requests.
+			if _, err := q.GetTicketEventEnd(ctx, release.EventID); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrClosed
+				}
+				return fmt.Errorf("get release event: %w", err)
+			}
 
 			if release.Status != ReleaseStatusLotteryDone {
 				e, err := q.InsertQueueEntry(

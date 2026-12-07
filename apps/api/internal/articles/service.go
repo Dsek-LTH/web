@@ -48,6 +48,7 @@ const defaultPageSize = 10
 const MaxPageSize = 500
 
 type Service struct {
+	dbtx      db.DBTX
 	queries   *db.Queries
 	sanitizer *sanitize.Policy
 	notifier  integrations.Notifier
@@ -62,6 +63,7 @@ func NewService(
 	uploader integrations.Uploader,
 ) *Service {
 	return &Service{
+		dbtx:      dbtx,
 		queries:   db.New(dbtx),
 		sanitizer: sanitize.UGC(),
 		notifier:  notifier,
@@ -81,6 +83,10 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]ArticleSummary
 	}
 	if pageSize > MaxPageSize {
 		return nil, 0, invalidf("pageSize is %d, at most %d is allowed", pageSize, MaxPageSize)
+	}
+	offset, ok := dbutil.PageOffset(page, pageSize)
+	if !ok {
+		return nil, 0, invalidf("page %d is too large", page)
 	}
 
 	tagIDs, err := dbutil.ParseUUIDs(params.TagIDs)
@@ -131,7 +137,7 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]ArticleSummary
 		NollningSeasonID: nollningSeasonID,
 		IncludeNollning:  params.IncludeNollning,
 		Limit:            int32(pageSize),
-		Offset:           int32((page - 1) * pageSize),
+		Offset:           offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list articles: %w", err)
@@ -289,27 +295,34 @@ func (s *Service) Create(ctx context.Context, in ArticleInput) (*ArticleDetail, 
 	}
 	in.PublishedAt = publishedAt
 
-	created, err := s.queries.CreateArticle(ctx, db.CreateArticleParams{
-		HeaderSv:               in.HeaderSv,
-		HeaderEn:               dbutil.ToText(in.HeaderEn),
-		BodySv:                 s.sanitizer.Sanitize(in.BodySv),
-		BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
-		ImageUrl:               dbutil.ToText(imageURL),
-		ImageUrls:              in.ImageURLs,
-		YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
-		AuthorID:               authorID,
-		PublishedDatetime:      dbutil.ToTimestamptz(publishedAt),
-		ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
-		NotificationText:       dbutil.ToText(in.NotificationText),
-		CommitteeID:            committeeID,
-		Slug:                   slug,
-		NollningSeasonID:       nollningSeasonID,
+	// Announcing below uses the body as stored.
+	in.BodySv = s.sanitizer.Sanitize(in.BodySv)
+
+	var created db.CreateArticleRow
+	err = s.inTx(ctx, func(q *db.Queries) error {
+		var err error
+		created, err = q.CreateArticle(ctx, db.CreateArticleParams{
+			HeaderSv:               in.HeaderSv,
+			HeaderEn:               dbutil.ToText(in.HeaderEn),
+			BodySv:                 in.BodySv,
+			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
+			ImageUrl:               dbutil.ToText(imageURL),
+			ImageUrls:              in.ImageURLs,
+			YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
+			AuthorID:               authorID,
+			PublishedDatetime:      dbutil.ToTimestamptz(publishedAt),
+			ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
+			NotificationText:       dbutil.ToText(in.NotificationText),
+			CommitteeID:            committeeID,
+			Slug:                   slug,
+			NollningSeasonID:       nollningSeasonID,
+		})
+		if err != nil {
+			return fmt.Errorf("create article: %w", err)
+		}
+		return setTags(ctx, q, created.ID, tagIDs)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("create article: %w", err)
-	}
-
-	if err := s.setTags(ctx, created.ID, tagIDs); err != nil {
 		return nil, err
 	}
 
@@ -406,30 +419,37 @@ func (s *Service) Update(
 		}
 	}
 
-	updated, err := s.queries.UpdateArticle(ctx, db.UpdateArticleParams{
-		Slug:                   slug,
-		HeaderSv:               in.HeaderSv,
-		HeaderEn:               dbutil.ToText(in.HeaderEn),
-		BodySv:                 s.sanitizer.Sanitize(in.BodySv),
-		BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
-		ImageUrl:               dbutil.ToText(imageURL),
-		ImageUrls:              in.ImageURLs,
-		YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
-		AuthorID:               authorID,
-		PublishedDatetime:      dbutil.ToTimestamptz(in.PublishedAt),
-		ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
-		NotificationText:       dbutil.ToText(in.NotificationText),
-		CommitteeID:            committeeID,
-		NollningSeasonID:       nollningSeasonID,
+	// Announcing below uses the body as stored.
+	in.BodySv = s.sanitizer.Sanitize(in.BodySv)
+
+	var updated db.UpdateArticleRow
+	err = s.inTx(ctx, func(q *db.Queries) error {
+		var err error
+		updated, err = q.UpdateArticle(ctx, db.UpdateArticleParams{
+			Slug:                   slug,
+			HeaderSv:               in.HeaderSv,
+			HeaderEn:               dbutil.ToText(in.HeaderEn),
+			BodySv:                 in.BodySv,
+			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
+			ImageUrl:               dbutil.ToText(imageURL),
+			ImageUrls:              in.ImageURLs,
+			YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
+			AuthorID:               authorID,
+			PublishedDatetime:      dbutil.ToTimestamptz(in.PublishedAt),
+			ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
+			NotificationText:       dbutil.ToText(in.NotificationText),
+			CommitteeID:            committeeID,
+			NollningSeasonID:       nollningSeasonID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return fmt.Errorf("update article: %w", err)
+		}
+		return setTags(ctx, q, updated.ID, tagIDs)
 	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		return nil, fmt.Errorf("update article: %w", err)
-	}
-
-	if err := s.setTags(ctx, updated.ID, tagIDs); err != nil {
 		return nil, err
 	}
 
@@ -955,14 +975,35 @@ func (s *Service) resolveAuthor(
 	return created, nil
 }
 
-func (s *Service) setTags(ctx context.Context, articleID pgtype.UUID, tagIDs []pgtype.UUID) error {
-	if err := s.queries.ClearArticleTags(ctx, articleID); err != nil {
+// inTx runs fn in a transaction when the service has a pool (or is itself
+// in one, which nests as a savepoint).
+func (s *Service) inTx(ctx context.Context, fn func(q *db.Queries) error) error {
+	beginner, ok := s.dbtx.(interface {
+		Begin(ctx context.Context) (pgx.Tx, error)
+	})
+	if !ok {
+		return fn(s.queries)
+	}
+	return pgx.BeginFunc(ctx, beginner, func(tx pgx.Tx) error {
+		return fn(s.queries.WithTx(tx))
+	})
+}
+
+// setTags replaces an article's tags. An unknown tag id fails on the
+// foreign key, which the API answers with 422.
+func setTags(
+	ctx context.Context,
+	q *db.Queries,
+	articleID pgtype.UUID,
+	tagIDs []pgtype.UUID,
+) error {
+	if err := q.ClearArticleTags(ctx, articleID); err != nil {
 		return fmt.Errorf("clear tags: %w", err)
 	}
 	if len(tagIDs) == 0 {
 		return nil
 	}
-	if err := s.queries.AddArticleTags(ctx, db.AddArticleTagsParams{
+	if err := q.AddArticleTags(ctx, db.AddArticleTagsParams{
 		ArticleID: articleID,
 		TagIds:    tagIDs,
 	}); err != nil {

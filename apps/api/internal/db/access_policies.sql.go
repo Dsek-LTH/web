@@ -88,6 +88,16 @@ func (q *Queries) CreateAccessPolicy(ctx context.Context, arg CreateAccessPolicy
 	return i, err
 }
 
+const deleteAccessPoliciesByAPIName = `-- name: DeleteAccessPoliciesByAPIName :exec
+DELETE FROM api_access_policies WHERE api_name = $1
+`
+
+// Every grant of one policy, for when what it's about is deleted.
+func (q *Queries) DeleteAccessPoliciesByAPIName(ctx context.Context, apiName string) error {
+	_, err := q.db.Exec(ctx, deleteAccessPoliciesByAPIName, apiName)
+	return err
+}
+
 const deleteAccessPolicy = `-- name: DeleteAccessPolicy :execrows
 DELETE FROM api_access_policies WHERE id = $1
 `

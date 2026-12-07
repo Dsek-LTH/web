@@ -3,8 +3,10 @@ package api
 import (
 	"errors"
 	"log/slog"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/dsek-lth/web/apps/api/internal/accesspolicies"
 	"github.com/dsek-lth/web/apps/api/internal/adminsettings"
@@ -133,6 +135,9 @@ func humaServiceError(err error) error {
 			return huma.Error409Conflict(err.Error())
 		}
 	}
+	if fkErr := foreignKeyError(err); fkErr != nil {
+		return fkErr
+	}
 	switch {
 	case errors.Is(err, auth.ErrUnauthenticated):
 		return huma.Error401Unauthorized("unauthenticated")
@@ -144,4 +149,20 @@ func humaServiceError(err error) error {
 		slog.Error("api: internal error", "err", err)
 		return huma.Error500InternalServerError("internal error")
 	}
+}
+
+// foreignKeyError answers a foreign-key violation the services didn't
+// check for themselves: a write naming an id that doesn't exist is the
+// caller's mistake (422), and so is removing a row others still refer to
+// (409).
+func foreignKeyError(err error) error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23503" { // foreign_key_violation
+		return nil
+	}
+	slog.Info("api: foreign key violation", "constraint", pgErr.ConstraintName, "err", err)
+	if strings.HasPrefix(pgErr.Message, "update or delete on table") {
+		return huma.Error409Conflict("it is still referred to by something else")
+	}
+	return huma.Error422UnprocessableEntity("it refers to something that doesn't exist")
 }

@@ -67,8 +67,14 @@ func lockBookingRequest(
 	return row, nil
 }
 
-// checkBookables parses bookable ids and checks every one exists.
-func checkBookables(ctx context.Context, q *db.Queries, ids []string) ([]pgtype.UUID, error) {
+// checkBookables parses bookable ids and checks every one exists and,
+// unless requestID (invalid on create) already has it, isn't disabled.
+func checkBookables(
+	ctx context.Context,
+	q *db.Queries,
+	ids []string,
+	requestID pgtype.UUID,
+) ([]pgtype.UUID, error) {
 	bookableIDs, err := dbutil.ParseUUIDs(uniqueStrings(ids))
 	if err != nil {
 		return nil, invalidf("invalid bookable id: %v", err)
@@ -79,6 +85,16 @@ func checkBookables(ctx context.Context, q *db.Queries, ids []string) ([]pgtype.
 	}
 	if int(n) != len(bookableIDs) {
 		return nil, invalidf("unknown bookable")
+	}
+	disabled, err := q.CountNewlyDisabledBookables(ctx, db.CountNewlyDisabledBookablesParams{
+		Ids:              bookableIDs,
+		BookingRequestID: requestID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("look up disabled bookables: %w", err)
+	}
+	if disabled > 0 {
+		return nil, invalidf("a disabled bookable can't be booked")
 	}
 	return bookableIDs, nil
 }
@@ -414,7 +430,7 @@ func (s *Service) Create(
 	var bookableIDs []pgtype.UUID
 	err := s.inTx(ctx, func(q *db.Queries) error {
 		var err error
-		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs)
+		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs, pgtype.UUID{})
 		if err != nil {
 			return err
 		}
@@ -493,7 +509,7 @@ func (s *Service) Update(
 		if err := validateBookingRequestInput(in); err != nil {
 			return err
 		}
-		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs)
+		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs, uid)
 		if err != nil {
 			return err
 		}

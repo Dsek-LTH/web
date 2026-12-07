@@ -31,7 +31,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Path:        "/songbook-entries",
 		Tags:        tags,
 		Summary:     "List songbook entries",
-		Description: "The printed songbook's index, in page order. Needs song:read. pageSize defaults to 20.",
+		Description: "The printed songbook's index, in page order. Needs song:read. pageSize defaults to 20 and is at most 500.",
 	}, func(ctx context.Context, input *struct {
 		Search string `query:"search" doc:"A page number, or text to search song titles for."`
 		Paging

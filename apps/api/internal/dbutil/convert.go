@@ -3,6 +3,7 @@
 package dbutil
 
 import (
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -170,4 +171,13 @@ func ParseDate(s string) (pgtype.Date, error) {
 		return pgtype.Date{}, err
 	}
 	return pgtype.Date{Time: t, Valid: true}, nil
+}
+
+// PageOffset is the OFFSET of a 1-based page of pageSize rows, and false
+// when it doesn't fit in the int32 the queries take.
+func PageOffset(page, pageSize int) (int32, bool) {
+	if page < 1 || pageSize < 1 || page-1 > math.MaxInt32/pageSize {
+		return 0, false
+	}
+	return int32((page - 1) * pageSize), true
 }

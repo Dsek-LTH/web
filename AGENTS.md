@@ -159,7 +159,7 @@ globally.
 ## How the two halves fit
 
 - **Auth.** Go is the OIDC client (Authentik, PKCE) and the session
-  authority: `/auth/login`, `/auth/callback`, `/auth/logout`. The session
+  authority: `/auth/login`, `/auth/callback`, `POST /auth/logout`. The session
   is an encrypted cookie (`dsek_session`, no server-side store), scoped by
   `AUTH_COOKIE_DOMAIN` so both origins get it, and `Secure` when
   `PUBLIC_FRONTEND_URL` is https (`AUTH_COOKIE_SECURE=true`/`false`

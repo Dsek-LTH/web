@@ -218,3 +218,18 @@ func TestFailedAnnouncementIsRetriedThenGivenUp(t *testing.T) {
 		t.Errorf("notifier=%d announced=%v, want given up", h.notifier.calls, h.announced(id))
 	}
 }
+
+func TestUnpublishingNeverAnnounces(t *testing.T) {
+	h := newHarness(t)
+	id := h.article(time.Now().Add(time.Hour), true)
+	// An update without publishedAt makes it a draft.
+	h.sync(id, ArticleInput{ShouldSendNotification: true}, previousState{})
+	h.sync(id, ArticleInput{}, previousState{})
+	if h.notifier.calls+h.webhooker.calls != 0 {
+		t.Errorf("notifier=%d webhooker=%d, want no announcement for a draft",
+			h.notifier.calls, h.webhooker.calls)
+	}
+	if h.announced(id) {
+		t.Error("a draft must stay announceable for when it is published")
+	}
+}

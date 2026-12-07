@@ -392,19 +392,27 @@ func (s *Service) Create(
 	return page, nil
 }
 
-// Delete removes a page and its sections. Needs info:page:delete.
+// Delete removes a page, its sections and the grants of its update
+// policy, so a page later made with the same slug starts without them.
+// Needs info:page:delete.
 func (s *Service) Delete(ctx context.Context, pageSlug string) error {
 	if err := auth.Require(ctx, apinames.InfoPageDelete); err != nil {
 		return err
 	}
-	row, err := s.find(ctx, s.queries, pageSlug)
-	if err != nil {
-		return err
-	}
-	if err := s.queries.DeleteInfoPage(ctx, row.ID); err != nil {
-		return fmt.Errorf("delete info page: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.queries.WithTx(tx)
+		row, err := s.find(ctx, q, pageSlug)
+		if err != nil {
+			return err
+		}
+		if err := q.DeleteInfoPage(ctx, row.ID); err != nil {
+			return fmt.Errorf("delete info page: %w", err)
+		}
+		if err := q.DeleteAccessPoliciesByAPIName(ctx, UpdatePolicy(row.Slug)); err != nil {
+			return fmt.Errorf("delete page update grants: %w", err)
+		}
+		return nil
+	})
 }
 
 // UploadImage stores an image for a page's sections under public/info in

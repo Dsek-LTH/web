@@ -29,6 +29,7 @@ type Querier interface {
 	// Whether another album (not exclude_id, which may be NULL) has the slug.
 	AlbumSlugTaken(ctx context.Context, arg AlbumSlugTakenParams) (bool, error)
 	AlertExists(ctx context.Context, id pgtype.UUID) (bool, error)
+	// Removed and cancelled events don't set off the alarm.
 	AnyAlarmActiveEventNow(ctx context.Context) (bool, error)
 	CancelEntry(ctx context.Context, arg CancelEntryParams) (int64, error)
 	// Claims an article's one go-live announcement: affects the row only if
@@ -70,6 +71,10 @@ type Querier interface {
 	CountGrantedOrAccepted(ctx context.Context, releaseID pgtype.UUID) (int64, error)
 	CountMembersByID(ctx context.Context, ids []pgtype.UUID) (int64, error)
 	CountMembersByStudentIDs(ctx context.Context, studentIds []string) (int64, error)
+	// Disabled bookables among ids that booking_request_id (NULL on create)
+	// doesn't already have: a request keeps a bookable disabled after it was
+	// made, but can't add one.
+	CountNewlyDisabledBookables(ctx context.Context, arg CountNewlyDisabledBookablesParams) (int64, error)
 	CountSongBookEntries(ctx context.Context, arg CountSongBookEntriesParams) (int64, error)
 	CountSongSlugsWithPrefix(ctx context.Context, dollar_1 pgtype.Text) (int64, error)
 	CountSongs(ctx context.Context, arg CountSongsParams) (int64, error)
@@ -118,6 +123,8 @@ type Querier interface {
 	// now() - the application's clock can be off from it.
 	DatabaseNow(ctx context.Context) (pgtype.Timestamptz, error)
 	DecrementWaitlistPositions(ctx context.Context, arg DecrementWaitlistPositionsParams) error
+	// Every grant of one policy, for when what it's about is deleted.
+	DeleteAccessPoliciesByAPIName(ctx context.Context, apiName string) error
 	DeleteAccessPolicy(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteAdminSetting(ctx context.Context, key string) (int64, error)
 	DeleteAlbum(ctx context.Context, id pgtype.UUID) error
@@ -526,7 +533,8 @@ type Querier interface {
 	// class year is within the last ten years.
 	ListRecentMemberStudentIDs(ctx context.Context, minClassYear int32) ([]pgtype.Text, error)
 	ListReleaseCounts(ctx context.Context, ids []pgtype.UUID) ([]ListReleaseCountsRow, error)
-	// The public/browsing listing - expired releases (event over) are excluded.
+	// The public/browsing listing - releases whose event is over or removed
+	// are excluded.
 	ListReleases(ctx context.Context) ([]TicketRelease, error)
 	// Releases that have at least one granted-but-unaccepted offer, used to
 	// know which releases need an expiry sweep.

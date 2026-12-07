@@ -21,12 +21,27 @@ import (
 )
 
 type Service struct {
+	dbtx      db.DBTX
 	queries   *db.Queries
 	sanitizer *sanitize.Policy
 }
 
 func NewService(dbtx db.DBTX) *Service {
-	return &Service{queries: db.New(dbtx), sanitizer: sanitize.UGC()}
+	return &Service{dbtx: dbtx, queries: db.New(dbtx), sanitizer: sanitize.UGC()}
+}
+
+// inTx runs fn in a transaction when the service has a pool (or is itself
+// in one, which nests as a savepoint).
+func (s *Service) inTx(ctx context.Context, fn func(q *db.Queries) error) error {
+	beginner, ok := s.dbtx.(interface {
+		Begin(ctx context.Context) (pgx.Tx, error)
+	})
+	if !ok {
+		return fn(s.queries)
+	}
+	return pgx.BeginFunc(ctx, beginner, func(tx pgx.Tx) error {
+		return fn(s.queries.WithTx(tx))
+	})
 }
 
 // sanitizeDescription cleans a phadder group's description, which may
@@ -635,14 +650,16 @@ func (s *Service) AddNollor(ctx context.Context, groupID string, studentIDs []st
 	if err != nil {
 		return err
 	}
-	for _, m := range members {
-		if err := s.queries.SetMemberPhadderGroup(ctx, db.SetMemberPhadderGroupParams{
-			ID: m.ID, NollningGroupID: gID,
-		}); err != nil {
-			return fmt.Errorf("add nolla: %w", err)
+	return s.inTx(ctx, func(q *db.Queries) error {
+		for _, m := range members {
+			if err := q.SetMemberPhadderGroup(ctx, db.SetMemberPhadderGroupParams{
+				ID: m.ID, NollningGroupID: gID,
+			}); err != nil {
+				return fmt.Errorf("add nolla: %w", err)
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func (s *Service) RemoveNolla(ctx context.Context, groupID, studentID string) error {
@@ -787,14 +804,16 @@ func (s *Service) AddPhaddrar(ctx context.Context, groupID string, studentIDs []
 		return &NotPhadderError{Names: notPhadder}
 	}
 
-	for _, id := range mandateIDs {
-		if err := s.queries.SetMandatePhadderGroup(ctx, db.SetMandatePhadderGroupParams{
-			ID: id, PhadderInId: gID,
-		}); err != nil {
-			return fmt.Errorf("add phadder: %w", err)
+	return s.inTx(ctx, func(q *db.Queries) error {
+		for _, id := range mandateIDs {
+			if err := q.SetMandatePhadderGroup(ctx, db.SetMandatePhadderGroupParams{
+				ID: id, PhadderInId: gID,
+			}); err != nil {
+				return fmt.Errorf("add phadder: %w", err)
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func (s *Service) RemovePhadder(ctx context.Context, groupID, studentID string) error {

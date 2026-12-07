@@ -247,16 +247,9 @@ func postDiscordWebhook(ctx context.Context, webhookURL string, body []byte) err
 }
 
 // limitDescription flattens text to one line and cuts it to 256
-// characters for the embed. (The four-row limit after that can't apply,
-// since the newlines are gone by then.)
+// characters for the embed.
 func limitDescription(text string) string {
-	description := strings.ReplaceAll(text, "\n", " ")
-	description = truncate(description, 256)
-	rows := strings.Split(description, "\n")
-	if len(rows) > 4 {
-		description = strings.Join(rows[:4], "\n") + "..."
-	}
-	return description
+	return truncate(strings.ReplaceAll(text, "\n", " "), 256)
 }
 
 // getOriginOrDefault is the site's origin for links (ORIGIN), or the local

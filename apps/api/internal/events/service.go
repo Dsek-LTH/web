@@ -75,6 +75,10 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]EventSummary, 
 	if pageSize > MaxPageSize {
 		return nil, 0, invalidf("pageSize is %d, at most %d is allowed", pageSize, MaxPageSize)
 	}
+	offset, ok := dbutil.PageOffset(page, pageSize)
+	if !ok {
+		return nil, 0, invalidf("page %d is too large", page)
+	}
 
 	tagIDs, err := dbutil.ParseUUIDs(params.TagIDs)
 	if err != nil {
@@ -106,7 +110,7 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]EventSummary, 
 		NollningSeasonID: nollningSeasonID,
 		IncludeNollning:  params.IncludeNollning,
 		Limit:            int32(pageSize),
-		Offset:           int32((page - 1) * pageSize),
+		Offset:           offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list events: %w", err)
@@ -216,9 +220,8 @@ func validateInput(in EventInput) error {
 // series: one RecurringEvent row plus one Event row per computed
 // occurrence (see expandOccurrences), every occurrence sharing the same
 // content but its own start/end datetime and its own sequentially-suffixed
-// slug ("my-event", "my-event-2", ...). A series is created in one
-// transaction, so it's never left half made; a single event's two
-// statements (create, then set tags) aren't.
+// slug ("my-event", "my-event-2", ...). Everything is written in one
+// transaction, so an event or series is never left half made.
 func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, error) {
 	if err := auth.Require(ctx, apinames.EventCreate); err != nil {
 		return nil, err
@@ -262,17 +265,30 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 
 	if in.Recurring == nil {
 		firstSlug := slug.SlugWithCount(base, int(slugCount))
-		created, err := s.queries.CreateEvent(
-			ctx,
-			s.createParams(in, authorID, firstSlug, pgtype.UUID{}, nollningSeasonID, committeeID),
-		)
+		var createdSlug string
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			q := s.queries.WithTx(tx)
+			created, err := q.CreateEvent(
+				ctx,
+				s.createParams(
+					in,
+					authorID,
+					firstSlug,
+					pgtype.UUID{},
+					nollningSeasonID,
+					committeeID,
+				),
+			)
+			if err != nil {
+				return fmt.Errorf("create event: %w", err)
+			}
+			createdSlug = created.Slug.String
+			return setTags(ctx, q, created.ID, tagIDs)
+		})
 		if err != nil {
-			return nil, fmt.Errorf("create event: %w", err)
-		}
-		if err := s.setTags(ctx, created.ID, tagIDs); err != nil {
 			return nil, err
 		}
-		return s.getBySlugUnfiltered(ctx, created.Slug.String)
+		return s.getBySlugUnfiltered(ctx, createdSlug)
 	}
 
 	occurrences, err := expandOccurrences(
@@ -475,28 +491,54 @@ func (s *Service) Update(
 		}
 	}
 
+	// A series is updated in one transaction, so it's never left half
+	// edited.
 	var updatedSlug string
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.queries.WithTx(tx)
+		return s.updateTargets(ctx, q, targets, current.ID, in, seriesEdit, tagIDs,
+			nollningSeasonID, committeeID, &updatedSlug)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.getBySlugUnfiltered(ctx, updatedSlug)
+}
+
+// updateTargets writes in to every event in targets (see Update).
+func (s *Service) updateTargets(
+	ctx context.Context,
+	q *db.Queries,
+	targets []db.ListEventSiblingsRow,
+	currentID pgtype.UUID,
+	in EventInput,
+	seriesEdit bool,
+	tagIDs []pgtype.UUID,
+	nollningSeasonID, committeeID pgtype.UUID,
+	updatedSlug *string,
+) error {
 	for i, t := range targets {
 		startAt, endAt := in.StartAt, in.EndAt
 		if seriesEdit {
 			// Series edit (every target, including the occurrence being
 			// edited): keep this occurrence's own date, apply only the
-			// submitted time-of-day (see doc comment above). A plain
+			// submitted time-of-day (see Update). A plain
 			// This-scope edit instead takes the submitted start/end
 			// exactly as given, free to change the date too.
+			var err error
 			startAt, endAt, err = retimeOccurrence(
 				t.StartDatetime.Time,
 				in.StartAt,
 				in.EndAt,
 			)
 			if err != nil {
-				return nil, err
+				return err
 			}
 		}
 		occIn := in
 		occIn.StartAt, occIn.EndAt = startAt, endAt
 
-		updated, err := s.queries.UpdateEvent(ctx, db.UpdateEventParams{
+		updated, err := q.UpdateEvent(ctx, db.UpdateEventParams{
 			ID:                 t.ID,
 			TitleSv:            occIn.TitleSv,
 			TitleEn:            dbutil.ToText(occIn.TitleEn),
@@ -516,17 +558,16 @@ func (s *Service) Update(
 			CommitteeID:        committeeID,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("update occurrence %d: %w", i, err)
+			return fmt.Errorf("update occurrence %d: %w", i, err)
 		}
-		if err := s.setTags(ctx, updated.ID, tagIDs); err != nil {
-			return nil, err
+		if err := setTags(ctx, q, updated.ID, tagIDs); err != nil {
+			return err
 		}
-		if t.ID == current.ID {
-			updatedSlug = updated.Slug.String
+		if t.ID == currentID {
+			*updatedSlug = updated.Slug.String
 		}
 	}
-
-	return s.getBySlugUnfiltered(ctx, updatedSlug)
+	return nil
 }
 
 // Delete soft-deletes an event (sets removed_at). It needs
@@ -740,14 +781,16 @@ func (s *Service) RemoveComment(ctx context.Context, eventSlug, commentID string
 	return nil
 }
 
-func (s *Service) setTags(ctx context.Context, eventID pgtype.UUID, tagIDs []pgtype.UUID) error {
-	if err := s.queries.ClearEventTags(ctx, eventID); err != nil {
+// setTags replaces an event's tags. An unknown tag id fails on the
+// foreign key, which the API answers with 422.
+func setTags(ctx context.Context, q *db.Queries, eventID pgtype.UUID, tagIDs []pgtype.UUID) error {
+	if err := q.ClearEventTags(ctx, eventID); err != nil {
 		return fmt.Errorf("clear tags: %w", err)
 	}
 	if len(tagIDs) == 0 {
 		return nil
 	}
-	if err := s.queries.AddEventTags(ctx, db.AddEventTagsParams{
+	if err := q.AddEventTags(ctx, db.AddEventTagsParams{
 		EventID: eventID,
 		TagIds:  tagIDs,
 	}); err != nil {

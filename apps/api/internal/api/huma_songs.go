@@ -30,7 +30,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Path:        "/songs",
 		Tags:        tags,
 		Summary:     "List songs",
-		Description: "The song archive, newest first. Needs song:read. pageSize defaults to 20.",
+		Description: "The song archive, newest first. Needs song:read. pageSize defaults to 20 and is at most 500.",
 	}, func(ctx context.Context, input *struct {
 		Search      string   `query:"search"           doc:"Free-text search over title, lyrics and melody."`
 		TitleOnly   bool     `query:"titleOnly"        doc:"Search titles only."`

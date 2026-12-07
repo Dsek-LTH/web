@@ -52,7 +52,8 @@ func (s *Service) syncNotifications(
 
 	now := time.Now()
 	wasAlreadyLive := prev.publishedAt != nil && !prev.publishedAt.After(now)
-	publishesNow := in.PublishedAt == nil || !in.PublishedAt.After(now)
+	// No publish time (on update) leaves it a draft.
+	publishesNow := in.PublishedAt != nil && !in.PublishedAt.After(now)
 
 	if wasAlreadyLive || (publishesNow && !in.ShouldSendNotification) {
 		// Its moment to be announced has passed (or it doesn't want one);

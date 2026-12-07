@@ -356,11 +356,12 @@ func (c *OIDCClient) rememberRefresh(refreshToken string, session SessionData) {
 	c.recentRefreshes[refreshToken] = recentRefresh{session: session, at: now}
 }
 
-// LogoutHandler clears the session cookie and redirects to Authentik's
-// end-session endpoint, without a redirect back afterwards.
+// LogoutHandler (POST /auth/logout, a form the frontend submits) clears
+// the session cookie and redirects to Authentik's end-session endpoint,
+// without a redirect back afterwards.
 func (c *OIDCClient) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	ClearSessionCookie(w)
-	http.Redirect(w, r, c.endSessionURL, http.StatusFound)
+	http.Redirect(w, r, c.endSessionURL, http.StatusSeeOther)
 }
 
 // resolveOrCreateMember creates the member logging in if they don't exist

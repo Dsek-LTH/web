@@ -17,10 +17,15 @@ FROM ticket_release
 WHERE id = $1;
 
 -- name: ListReleases :many
--- The public/browsing listing - expired releases (event over) are excluded.
+-- The public/browsing listing - releases whose event is over or removed
+-- are excluded.
 SELECT id, title, quantity, opens_at, grace_window_seconds, offer_window_seconds, status, created_by, created_at, description, event_id, location, closes_at, expires_at
 FROM ticket_release
 WHERE expires_at > now()
+  AND EXISTS (
+    SELECT 1 FROM events ev
+    WHERE ev.id = ticket_release.event_id AND (ev.removed_at IS NULL OR ev.removed_at > now())
+  )
 ORDER BY opens_at DESC;
 
 -- name: ListAllReleases :many

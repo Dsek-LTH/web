@@ -308,9 +308,12 @@ WHERE (removed_at IS NULL OR removed_at > now())
 ORDER BY start_datetime;
 
 -- name: AnyAlarmActiveEventNow :one
+-- Removed and cancelled events don't set off the alarm.
 SELECT EXISTS (
     SELECT 1 FROM events
     WHERE alarm_active AND start_datetime <= now() AND end_datetime > now()
+      AND (removed_at IS NULL OR removed_at > now())
+      AND is_cancelled IS NOT TRUE
 );
 
 -- name: GetEventSlugByID :one

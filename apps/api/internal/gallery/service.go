@@ -434,14 +434,18 @@ func (s *Service) Create(
 		img *images.Image
 	}
 	uploads := make([]upload, 0, len(all)+1)
+	// Two pictures can have the same name (IMG_0001.jpg from two phones);
+	// numbering the later ones keeps them from overwriting each other.
+	taken := make(map[string]bool, len(files))
 	for i, f := range files {
+		name := storage.PreparedFilenameWithExt(f.Filename, processed[i].Ext)
+		base := strings.TrimSuffix(name, "."+processed[i].Ext)
+		for n := 2; taken[name]; n++ {
+			name = fmt.Sprintf("%s-%d.%s", base, n, processed[i].Ext)
+		}
+		taken[name] = true
 		uploads = append(uploads, upload{
-			key: picturesPrefix(
-				albumID,
-			) + storage.PreparedFilenameWithExt(
-				f.Filename,
-				processed[i].Ext,
-			),
+			key: picturesPrefix(albumID) + name,
 			img: processed[i],
 		})
 	}

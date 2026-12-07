@@ -29,6 +29,9 @@ func invalidf(format string, args ...any) error {
 
 const defaultPageSize = 20
 
+// MaxPageSize is the most songs one page of List or ListSongBook holds.
+const MaxPageSize = 500
+
 type Service struct {
 	queries   *db.Queries
 	sanitizer *sanitize.Policy
@@ -60,6 +63,13 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]Song, int, err
 	if pageSize < 1 {
 		pageSize = defaultPageSize
 	}
+	if pageSize > MaxPageSize {
+		return nil, 0, invalidf("pageSize is %d, at most %d is allowed", pageSize, MaxPageSize)
+	}
+	offset, ok := dbutil.PageOffset(page, pageSize)
+	if !ok {
+		return nil, 0, invalidf("page %d is too large", page)
+	}
 	showDeleted := params.OnlyDeleted && canSeeDeleted(ctx)
 
 	search := dbutil.TextOrInvalid(dbutil.EscapeLikePtr(params.Search))
@@ -77,7 +87,7 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]Song, int, err
 		Categories:  categories,
 		ShowDeleted: dbutil.ToBool(showDeleted),
 		Limit:       int32(pageSize),
-		Offset:      int32((page - 1) * pageSize),
+		Offset:      offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list songs: %w", err)

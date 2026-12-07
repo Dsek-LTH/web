@@ -68,6 +68,13 @@ func (s *Service) ListSongBook(
 	if pageSize < 1 {
 		pageSize = defaultPageSize
 	}
+	if pageSize > MaxPageSize {
+		return nil, 0, invalidf("pageSize is %d, at most %d is allowed", pageSize, MaxPageSize)
+	}
+	offset, ok := dbutil.PageOffset(page, pageSize)
+	if !ok {
+		return nil, 0, invalidf("page %d is too large", page)
+	}
 
 	var pageSearch pgtype.Int4
 	var titleSearch pgtype.Text
@@ -84,7 +91,7 @@ func (s *Service) ListSongBook(
 		PageSearch:  pageSearch,
 		TitleSearch: titleSearch,
 		RowLimit:    int32(pageSize),
-		RowOffset:   int32((page - 1) * pageSize),
+		RowOffset:   offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list songbook: %w", err)

@@ -10,9 +10,18 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/oauth2"
 
 	"github.com/dsek-lth/web/apps/api/internal/db"
 )
+
+// refreshRejected reports whether Authentik turned a refresh token down
+// (expired, revoked or already spent), as opposed to not answering.
+func refreshRejected(err error) bool {
+	var re *oauth2.RetrieveError
+	return errors.As(err, &re) && re.Response != nil &&
+		re.Response.StatusCode >= 400 && re.Response.StatusCode < 500
+}
 
 // StabenInjector is what RealAuthenticator needs from internal/nollning:
 // whether to grant apinames.MemberSeeStaben, and which year DerivedRoles'
@@ -29,7 +38,8 @@ type StabenInjector interface {
 // invalid session, or one for a member that no longer exists, resolves to
 // an anonymous Identity (and clears the cookie) rather than an error;
 // an expired one is silently refreshed (see OIDCClient.Refresh) and the
-// cookie is re-issued on w before this returns.
+// cookie is re-issued on w before this returns. If Authentik can't be
+// reached for the refresh, that request is anonymous but the cookie stays.
 type RealAuthenticator struct {
 	sessionCodec *SessionCodec
 	oidcClient   *OIDCClient
@@ -86,7 +96,13 @@ func (a *RealAuthenticator) Authenticate(
 	if !session.ExpiresAt.After(time.Now()) {
 		refreshed, err := a.oidcClient.Refresh(r.Context(), session)
 		if err != nil {
-			slog.Warn("auth: session refresh failed, treating as anonymous", "err", err)
+			if !refreshRejected(err) {
+				// Authentik didn't answer (or the request was cancelled):
+				// keep the session, so the next request tries again.
+				slog.Warn("auth: session refresh failed, anonymous for this request", "err", err)
+				return a.anonymousIdentity(r.Context())
+			}
+			slog.Warn("auth: session refresh rejected, treating as anonymous", "err", err)
 			ClearSessionCookie(w)
 			return a.anonymousIdentity(r.Context())
 		}

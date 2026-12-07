@@ -32,6 +32,10 @@ INSERT INTO api_access_policies (api_name, role, student_id)
 VALUES ($1, $2, $3)
 RETURNING id, api_name, role, student_id, created_at;
 
+-- name: DeleteAccessPoliciesByAPIName :exec
+-- Every grant of one policy, for when what it's about is deleted.
+DELETE FROM api_access_policies WHERE api_name = sqlc.arg('api_name');
+
 -- name: DeleteAccessPolicy :execrows
 DELETE FROM api_access_policies WHERE id = $1;
 

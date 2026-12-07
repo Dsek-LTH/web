@@ -2373,7 +2373,7 @@ export interface paths {
     };
     /**
      * List songbook entries
-     * @description The printed songbook's index, in page order. Needs song:read. pageSize defaults to 20.
+     * @description The printed songbook's index, in page order. Needs song:read. pageSize defaults to 20 and is at most 500.
      */
     get: operations["list-songbook-entries"];
     put?: never;
@@ -2425,7 +2425,7 @@ export interface paths {
     };
     /**
      * List songs
-     * @description The song archive, newest first. Needs song:read. pageSize defaults to 20.
+     * @description The song archive, newest first. Needs song:read. pageSize defaults to 20 and is at most 500.
      */
     get: operations["list-songs"];
     put?: never;

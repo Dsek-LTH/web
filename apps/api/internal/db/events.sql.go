@@ -15,9 +15,12 @@ const anyAlarmActiveEventNow = `-- name: AnyAlarmActiveEventNow :one
 SELECT EXISTS (
     SELECT 1 FROM events
     WHERE alarm_active AND start_datetime <= now() AND end_datetime > now()
+      AND (removed_at IS NULL OR removed_at > now())
+      AND is_cancelled IS NOT TRUE
 )
 `
 
+// Removed and cancelled events don't set off the alarm.
 func (q *Queries) AnyAlarmActiveEventNow(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, anyAlarmActiveEventNow)
 	var exists bool

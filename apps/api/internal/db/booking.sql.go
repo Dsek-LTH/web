@@ -126,6 +126,31 @@ func (q *Queries) CountMembersByID(ctx context.Context, ids []pgtype.UUID) (int6
 	return count, err
 }
 
+const countNewlyDisabledBookables = `-- name: CountNewlyDisabledBookables :one
+SELECT count(*) FROM bookables b
+WHERE b.id = ANY($1::uuid[])
+  AND b."isDisabled"
+  AND NOT EXISTS (
+    SELECT 1 FROM _booking_requests_bookables link
+    WHERE link."A" = b.id AND link."B" = $2::uuid
+  )
+`
+
+type CountNewlyDisabledBookablesParams struct {
+	Ids              []pgtype.UUID `json:"ids"`
+	BookingRequestID pgtype.UUID   `json:"booking_request_id"`
+}
+
+// Disabled bookables among ids that booking_request_id (NULL on create)
+// doesn't already have: a request keeps a bookable disabled after it was
+// made, but can't add one.
+func (q *Queries) CountNewlyDisabledBookables(ctx context.Context, arg CountNewlyDisabledBookablesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countNewlyDisabledBookables, arg.Ids, arg.BookingRequestID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createBookable = `-- name: CreateBookable :one
 INSERT INTO bookables (name_sv, name_en, "isDisabled", door, category_id)
 VALUES ($1, $2, $3, $4, $5)

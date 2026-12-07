@@ -166,6 +166,18 @@ SELECT count(*) FROM doors WHERE name = ANY(sqlc.arg(names)::text[]);
 -- name: CountBookablesByID :one
 SELECT count(*) FROM bookables WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
+-- name: CountNewlyDisabledBookables :one
+-- Disabled bookables among ids that booking_request_id (NULL on create)
+-- doesn't already have: a request keeps a bookable disabled after it was
+-- made, but can't add one.
+SELECT count(*) FROM bookables b
+WHERE b.id = ANY(sqlc.arg('ids')::uuid[])
+  AND b."isDisabled"
+  AND NOT EXISTS (
+    SELECT 1 FROM _booking_requests_bookables link
+    WHERE link."A" = b.id AND link."B" = sqlc.narg('booking_request_id')::uuid
+  );
+
 -- name: CountMembersByID :one
 SELECT count(*) FROM members WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 

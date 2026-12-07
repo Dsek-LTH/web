@@ -103,7 +103,7 @@ func NewRouter(
 	if oidcClient != nil {
 		handlePlain(mux, "GET /auth/login", oidcClient.LoginHandler)
 		handlePlain(mux, "GET /auth/callback", oidcClient.CallbackHandler)
-		handlePlain(mux, "GET /auth/logout", oidcClient.LogoutHandler)
+		handlePlain(mux, "POST /auth/logout", oidcClient.LogoutHandler)
 	}
 
 	api := tracing.Handler(withLogging(
@@ -283,8 +283,9 @@ func withCORS(allowedOrigin string) func(http.Handler) http.Handler {
 // page on any sibling host (or one that is merely same-site) could otherwise
 // POST to the API with the member's session, and huma decodes a body sent
 // without a JSON Content-Type (a "simple" request needing no preflight)
-// all the same. GET, HEAD and OPTIONS always pass, so /auth/* and the
-// preflights withCORS answers keep working. A write passes when the browser
+// all the same. GET, HEAD and OPTIONS always pass, so /auth/login, the
+// OIDC callback and the preflights withCORS answers keep working; logging
+// out is a POST, so other sites can't log members out. A write passes when the browser
 // says it is same-origin (Sec-Fetch-Site, or Origin matching Host), when its
 // Origin is the frontend's, or when it carries neither header - a
 // server-to-server call (SvelteKit's server, the search cron job, the
