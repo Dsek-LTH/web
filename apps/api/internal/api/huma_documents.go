@@ -75,6 +75,75 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "check-meeting-document-bulk-conflicts",
+		Method:      http.MethodPost,
+		Path:        "/meeting-documents/bulk/conflicts",
+		Tags:        tags,
+		Summary:     "Check a bulk upload for existing files",
+		Description: "Which files of a folder upload already exist, so each can be overwritten or skipped. " +
+			"Checks the paths like the upload does. Needs fileHandler:documents:create (fileHandler:files:create for SRD).",
+	}, func(ctx context.Context, input *struct {
+		Body documents.MeetingBulkConflictsInput
+	},
+	) (*struct {
+		Body documents.MeetingBulkConflicts
+	}, error,
+	) {
+		out, err := svc.BulkConflicts(ctx, input.Body)
+		if err != nil {
+			return nil, humaServiceError(err)
+		}
+		return &struct {
+			Body documents.MeetingBulkConflicts
+		}{Body: *out}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "upload-meeting-documents-bulk",
+		Method:      http.MethodPost,
+		Path:        "/meeting-documents/bulk",
+		Tags:        tags,
+		Summary:     "Upload a folder of meeting documents",
+		Description: "A chosen folder is one meeting: its files go into public/{year}/{meeting} " +
+			"(SRD: public/srd/{year}/{meeting}), and files in a subfolder into a subfolder of that name, " +
+			"grouped under it. OS and editor files are left out. At most 200 files and 250 MB. " +
+			"An existing file is only replaced if its path is in overwrite. " +
+			"Needs fileHandler:documents:create (fileHandler:files:create for SRD).",
+		MaxBodyBytes: maxBulkDocumentUpload,
+	}, func(ctx context.Context, input *struct {
+		RawBody huma.MultipartFormFiles[struct {
+			Type      documents.MeetingUploadType `form:"type"      required:"true"`
+			Year      int                         `form:"year"      required:"true"`
+			Paths     []string                    `form:"paths"     required:"true"  doc:"Each file's path, in the order of files: \"<meeting>/<file>\" or \"<meeting>/<group>/<file>\"."`
+			Files     []huma.FormFile             `form:"files"     required:"true"  doc:"The files."`
+			Overwrite []string                    `form:"overwrite" required:"false" doc:"Paths of existing files to replace."`
+			Skip      []string                    `form:"skip"      required:"false" doc:"Paths not to upload."`
+		}]
+	},
+	) (*struct {
+		Body documents.MeetingBulkUploadResult
+	}, error,
+	) {
+		data := input.RawBody.Data()
+		files := make([]documents.BulkUploadFile, len(data.Files))
+		for i, f := range data.Files {
+			files[i] = documents.BulkUploadFile{
+				Size:       f.Size,
+				UploadFile: documents.UploadFile{Filename: f.Filename, Data: f},
+			}
+		}
+		result, err := svc.BulkUpload(
+			ctx, string(data.Type), data.Year, data.Paths, files, data.Overwrite, data.Skip,
+		)
+		if err != nil {
+			return nil, humaServiceError(err)
+		}
+		return &struct {
+			Body documents.MeetingBulkUploadResult
+		}{Body: *result}, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "update-meeting-document",
 		Method:      http.MethodPut,
 		Path:        "/meeting-documents",

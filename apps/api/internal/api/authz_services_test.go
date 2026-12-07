@@ -603,6 +603,34 @@ func TestFileAccess(t *testing.T) {
 			meetingUpload("srd"), ok,
 		},
 	})
+	// A folder upload (main #1542), and its check for existing files.
+	bulk := func(kind string) form {
+		return form{
+			fields: map[string]string{"type": kind, "year": fmt.Sprint(year), "paths": "S02/x.png"},
+			files:  map[string][]formFile{"files": {pngFile}},
+		}
+	}
+	conflicts := map[string]any{"type": "meeting", "year": year, "paths": []string{"S02/x.png"}}
+	e.check(t, e.gate(http.MethodPost, "/meeting-documents/bulk/conflicts", conflicts, ok,
+		apinames.FileDocumentsCreate))
+	e.check(t, e.gate(http.MethodPost, "/meeting-documents/bulk", bulk("meeting"), ok,
+		apinames.FileDocumentsCreate))
+	e.check(t, []accessCase{
+		{
+			e.as(2, apinames.FileDocumentsCreate),
+			http.MethodPost,
+			"/meeting-documents/bulk",
+			bulk("srd"),
+			denied,
+		},
+		{
+			e.as(2, apinames.FileFilesCreate),
+			http.MethodPost,
+			"/meeting-documents/bulk",
+			bulk("srd"),
+			ok,
+		},
+	})
 	e.check(t, e.gate(http.MethodDelete,
 		fmt.Sprintf("/meeting-documents?type=board-meeting&key=public/%d/S01/x.png", year), nil,
 		allowed, apinames.FileDocumentsDelete))

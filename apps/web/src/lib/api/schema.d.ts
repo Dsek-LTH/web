@@ -1512,6 +1512,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/meeting-documents/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload a folder of meeting documents
+     * @description A chosen folder is one meeting: its files go into public/{year}/{meeting} (SRD: public/srd/{year}/{meeting}), and files in a subfolder into a subfolder of that name, grouped under it. OS and editor files are left out. At most 200 files and 250 MB. An existing file is only replaced if its path is in overwrite. Needs fileHandler:documents:create (fileHandler:files:create for SRD).
+     */
+    post: operations["upload-meeting-documents-bulk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meeting-documents/bulk/conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check a bulk upload for existing files
+     * @description Which files of a folder upload already exist, so each can be overwritten or skipped. Checks the paths like the upload does. Needs fileHandler:documents:create (fileHandler:files:create for SRD).
+     */
+    post: operations["check-meeting-document-bulk-conflicts"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/members": {
     parameters: {
       query?: never;
@@ -3938,6 +3978,42 @@ export interface components {
       name: string;
       /** @description The newest file whose name mentions a notice (kallelse). */
       notice?: components["schemas"]["MeetingDocument"];
+    };
+    MeetingBulkConflicts: {
+      /** @description The paths, as sent, of files that already exist. */
+      conflicts: string[];
+      /** @description The meeting folder the files go into. */
+      meeting: string;
+    };
+    MeetingBulkConflictsInput: {
+      /** @description Each file's path inside the chosen folder's parent, "<meeting>/<file>" or "<meeting>/<group>/<file>". */
+      paths: string[];
+      type: components["schemas"]["MeetingUploadType"];
+      /** Format: int64 */
+      year: number;
+    };
+    MeetingBulkFailure: {
+      /** @description The file's path, as sent. */
+      path: string;
+      /** @description exists: a file was there and it wasn't to be overwritten. */
+      reason: components["schemas"]["MeetingBulkFailureReason"];
+    };
+    /** @enum {string} */
+    MeetingBulkFailureReason: "exists" | "error";
+    MeetingBulkUploadResult: {
+      /** @description Files that weren't stored, and why. */
+      failed: components["schemas"]["MeetingBulkFailure"][];
+      /** @description The files were stored, but their groups couldn't be. */
+      groupsNotSaved: boolean;
+      /** @description The meeting folder the files went into. */
+      meeting: string;
+      /** @description The paths that were to be skipped. */
+      skipped: string[];
+      /**
+       * Format: int64
+       * @description How many files were stored.
+       */
+      uploaded: number;
     };
     MeetingDocument: {
       /** @description Whether the caller may delete it. */
@@ -8270,6 +8346,83 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "upload-meeting-documents-bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "multipart/form-data": {
+          files: Blob[];
+          /** @description Paths of existing files to replace. */
+          overwrite?: string[];
+          /** @description Each file's path, in the order of files: "<meeting>/<file>" or "<meeting>/<group>/<file>". */
+          paths: string[];
+          /** @description Paths not to upload. */
+          skip?: string[];
+          type: components["schemas"]["MeetingUploadType"];
+          /** Format: int64 */
+          year: number;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeetingBulkUploadResult"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "check-meeting-document-bulk-conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingBulkConflictsInput"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeetingBulkConflicts"];
+        };
       };
       /** @description Error */
       default: {

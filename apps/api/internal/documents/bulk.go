@@ -1,0 +1,365 @@
+package documents
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"path"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/dsek-lth/web/apps/api/internal/apitypes"
+	"github.com/dsek-lth/web/apps/api/internal/auth"
+	"github.com/dsek-lth/web/apps/api/internal/storage"
+)
+
+// Bulk folder upload of meeting documents (main #1542): a chosen folder is
+// one meeting, its files go straight into the meeting folder, and files in
+// a subfolder go into a subfolder of the same name and get that as their
+// group. This is main's planBulkUpload (documents/upload/bulkUpload.ts).
+
+// MaxBulkFiles and MaxBulkBytes are main's limits on one bulk upload.
+const (
+	MaxBulkFiles = 200
+	MaxBulkBytes = 250 * 1024 * 1024
+)
+
+// ignoredBulkFileNames, ...DirectoryNames and the prefixes are OS, editor,
+// VCS and sidecar files a chosen folder may hold; they're left out.
+var (
+	ignoredBulkFileNames = map[string]bool{
+		".ds_store": true, "thumbs.db": true, "ehthumbs.db": true, "desktop.ini": true,
+		".directory": true, ".apdisk": true, ".volumeicon.icns": true, ".lsoverride": true,
+		"icon\r": true, "_groups.json": true, "_folder-preserver": true, ".gitignore": true,
+		".gitattributes": true, ".gitmodules": true,
+	}
+	ignoredBulkDirectoryNames = map[string]bool{
+		"__macosx": true, ".appledouble": true, ".spotlight-v100": true, ".trashes": true,
+		".fseventsd": true, ".temporaryitems": true, ".localized": true, ".git": true,
+		".svn": true, ".hg": true, ".idea": true, ".vscode": true, "$recycle.bin": true,
+		"system volume information": true, "lost+found": true,
+	}
+	ignoredBulkFilePrefixes      = []string{"._", "~$", ".~lock."}
+	ignoredBulkDirectoryPrefixes = []string{".trash-"}
+	reservedBulkNames            = map[string]bool{groupsFile: true, "_folder-preserver": true}
+)
+
+func hasAnyPrefix(s string, prefixes []string) bool {
+	for _, p := range prefixes {
+		if strings.HasPrefix(s, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsIgnoredBulkPath reports whether a file at this path inside the chosen
+// folder is left out of a bulk upload.
+func IsIgnoredBulkPath(relativePath string) bool {
+	parts := strings.Split(relativePath, "/")
+	for i, part := range parts {
+		normalized := strings.ToLower(part)
+		if ignoredBulkDirectoryNames[normalized] ||
+			hasAnyPrefix(normalized, ignoredBulkDirectoryPrefixes) {
+			return true
+		}
+		if i == len(parts)-1 &&
+			(ignoredBulkFileNames[normalized] || hasAnyPrefix(normalized, ignoredBulkFilePrefixes)) {
+			return true
+		}
+	}
+	return false
+}
+
+// bulkTarget is where one file of a bulk upload goes.
+type bulkTarget struct {
+	// index is the file's position in the request.
+	index        int
+	relativePath string
+	group        string
+	key          string
+	name         string
+}
+
+type bulkPlan struct {
+	meeting, folder, bucket, createPolicy string
+	targets                               []bulkTarget
+}
+
+// planBulk checks a bulk upload's paths (each "<meeting>/<file>" or
+// "<meeting>/<group>/<file>", relative to the chosen folder) and works out
+// every file's key.
+func (s *Service) planBulk(uploadType string, year int, paths []string) (*bulkPlan, error) {
+	if uploadType != UploadMeeting && uploadType != UploadSRD {
+		return nil, invalidf("unknown upload type %q", uploadType)
+	}
+	type parsedPath struct {
+		index                        int
+		relativePath, meeting, group string
+		fileName                     string
+	}
+	var parsed []parsedPath
+	for i, p := range paths {
+		if IsIgnoredBulkPath(p) {
+			continue
+		}
+		if p == "" || strings.HasPrefix(p, "/") || strings.Contains(p, `\`) {
+			return nil, invalidf("invalid path %q", p)
+		}
+		parts := strings.Split(p, "/")
+		for _, part := range parts {
+			if part == "" || part == "." || part == ".." {
+				return nil, invalidf("invalid path %q", p)
+			}
+		}
+		if len(parts) < 2 {
+			return nil, invalidf("invalid path %q", p)
+		}
+		if len(parts) > 3 {
+			return nil, invalidf(
+				"%q is nested too deep: files may only be in the folder or one subfolder",
+				p,
+			)
+		}
+		pp := parsedPath{
+			index:        i,
+			relativePath: p,
+			meeting:      parts[0],
+			fileName:     parts[len(parts)-1],
+		}
+		if len(parts) == 3 {
+			pp.group = parts[1]
+		}
+		parsed = append(parsed, pp)
+	}
+	if len(parsed) == 0 {
+		return nil, invalidf("no files to upload")
+	}
+	if len(parsed) > MaxBulkFiles {
+		return nil, invalidf("at most %d files at once", MaxBulkFiles)
+	}
+	for _, p := range parsed[1:] {
+		if p.meeting != parsed[0].meeting {
+			return nil, invalidf("the files are from more than one folder")
+		}
+	}
+	meeting := strings.TrimSpace(parsed[0].meeting)
+	if meeting == "" || !isSafePathSegment(meeting) {
+		return nil, invalidf("invalid folder %q", parsed[0].meeting)
+	}
+	bucket, folder, createPolicy, err := s.uploadTarget(uploadType, year, meeting)
+	if err != nil {
+		return nil, err
+	}
+
+	plan := &bulkPlan{meeting: meeting, folder: folder, bucket: bucket, createPolicy: createPolicy}
+	keys := make(map[string]bool, len(parsed))
+	for _, p := range parsed {
+		group := strings.TrimSpace(p.group)
+		if p.group != "" && group == "" {
+			return nil, invalidf("invalid group name %q", p.group)
+		}
+		if group != "" && (utf8.RuneCountInString(group) > 80 || !isSafePathSegment(group) ||
+			reservedBulkNames[group]) {
+			return nil, invalidf("invalid group name %q", group)
+		}
+		name := strings.TrimSuffix(p.fileName, path.Ext(p.fileName))
+		filename := storage.PreparedFilename(name, p.fileName)
+		if reservedBulkNames[p.fileName] || reservedBulkNames[filename] {
+			return nil, invalidf("%q is a reserved file name", p.fileName)
+		}
+		prefix := folder
+		if group != "" {
+			prefix += "/" + group
+		}
+		key := prefix + "/" + filename
+		if keys[key] {
+			return nil, invalidf("%q would overwrite another file in the folder", p.relativePath)
+		}
+		keys[key] = true
+		plan.targets = append(plan.targets, bulkTarget{
+			index: p.index, relativePath: p.relativePath, group: group, key: key, name: filename,
+		})
+	}
+	return plan, nil
+}
+
+// MeetingBulkConflictsInput is the files a bulk upload would store.
+type MeetingBulkConflictsInput struct {
+	Type  MeetingUploadType `json:"type"`
+	Year  int               `json:"year"`
+	Paths []string          `json:"paths" maxItems:"1000" doc:"Each file's path inside the chosen folder's parent, \"<meeting>/<file>\" or \"<meeting>/<group>/<file>\"."`
+}
+
+// MeetingBulkConflicts is which files of a bulk upload already exist.
+type MeetingBulkConflicts struct {
+	Meeting   string   `json:"meeting"   doc:"The meeting folder the files go into."`
+	Conflicts []string `json:"conflicts" doc:"The paths, as sent, of files that already exist."`
+}
+
+// BulkConflicts reports which files of a bulk upload already exist, so the
+// uploader can choose to overwrite or skip each. Needs the bucket's create
+// policy.
+func (s *Service) BulkConflicts(
+	ctx context.Context,
+	in MeetingBulkConflictsInput,
+) (*MeetingBulkConflicts, error) {
+	plan, err := s.planBulk(string(in.Type), in.Year, in.Paths)
+	if err != nil {
+		return nil, err
+	}
+	if err := auth.Require(ctx, plan.createPolicy); err != nil {
+		return nil, err
+	}
+	out := &MeetingBulkConflicts{Meeting: plan.meeting, Conflicts: []string{}}
+	for _, t := range plan.targets {
+		exists, err := s.store.Exists(ctx, plan.bucket, t.key)
+		if err != nil {
+			return nil, fmt.Errorf("check %s: %w", t.key, err)
+		}
+		if exists {
+			out.Conflicts = append(out.Conflicts, t.relativePath)
+		}
+	}
+	return out, nil
+}
+
+// BulkFailureReason is why a file of a bulk upload wasn't stored.
+type BulkFailureReason string
+
+const (
+	BulkFailureExists BulkFailureReason = "exists"
+	BulkFailureError  BulkFailureReason = "error"
+)
+
+func (BulkFailureReason) Schema(r huma.Registry) *huma.Schema {
+	return apitypes.EnumSchema(
+		r,
+		"MeetingBulkFailureReason",
+		string(BulkFailureExists),
+		string(BulkFailureError),
+	)
+}
+
+// MeetingBulkFailure is a file of a bulk upload that wasn't stored.
+type MeetingBulkFailure struct {
+	Path   string            `json:"path"   doc:"The file's path, as sent."`
+	Reason BulkFailureReason `json:"reason" doc:"exists: a file was there and it wasn't to be overwritten."`
+}
+
+// MeetingBulkUploadResult is what a bulk upload did.
+type MeetingBulkUploadResult struct {
+	Meeting        string               `json:"meeting"        doc:"The meeting folder the files went into."`
+	Uploaded       int                  `json:"uploaded"       doc:"How many files were stored."`
+	Skipped        []string             `json:"skipped"        doc:"The paths that were to be skipped."`
+	Failed         []MeetingBulkFailure `json:"failed"         doc:"Files that weren't stored, and why."`
+	GroupsNotSaved bool                 `json:"groupsNotSaved" doc:"The files were stored, but their groups couldn't be."`
+}
+
+// BulkUploadFile is one file of a bulk upload, in request order.
+type BulkUploadFile struct {
+	Size int64
+	UploadFile
+}
+
+// BulkUpload stores a chosen folder's files (paths[i] is files[i]'s path).
+// A file that exists is only replaced if its path is in overwrite; one in
+// skip isn't stored. Files in a subfolder get it as their group, saved to
+// the meeting's sidecar once at the end. Needs the bucket's create policy.
+func (s *Service) BulkUpload(
+	ctx context.Context,
+	uploadType string,
+	year int,
+	paths []string,
+	files []BulkUploadFile,
+	overwrite, skip []string,
+) (*MeetingBulkUploadResult, error) {
+	if len(paths) != len(files) {
+		return nil, invalidf("%d paths for %d files", len(paths), len(files))
+	}
+	plan, err := s.planBulk(uploadType, year, paths)
+	if err != nil {
+		return nil, err
+	}
+	if err := auth.Require(ctx, plan.createPolicy); err != nil {
+		return nil, err
+	}
+	var total int64
+	for _, t := range plan.targets {
+		total += files[t.index].Size
+	}
+	if total > MaxBulkBytes {
+		return nil, invalidf("the files are larger than %d MB together", MaxBulkBytes/1024/1024)
+	}
+	toOverwrite := make(map[string]bool, len(overwrite))
+	for _, p := range overwrite {
+		toOverwrite[p] = true
+	}
+	toSkip := make(map[string]bool, len(skip))
+	for _, p := range skip {
+		toSkip[p] = true
+	}
+
+	result := &MeetingBulkUploadResult{
+		Meeting: plan.meeting, Skipped: []string{}, Failed: []MeetingBulkFailure{},
+	}
+	groups := map[string]string{}
+	for _, t := range plan.targets {
+		if toSkip[t.relativePath] {
+			result.Skipped = append(result.Skipped, t.relativePath)
+			continue
+		}
+		fail := func(reason BulkFailureReason) {
+			result.Failed = append(
+				result.Failed,
+				MeetingBulkFailure{Path: t.relativePath, Reason: reason},
+			)
+		}
+		if !toOverwrite[t.relativePath] {
+			// Checked and then written, not atomically, like main: a file
+			// created in between is overwritten.
+			exists, err := s.store.Exists(ctx, plan.bucket, t.key)
+			if err != nil {
+				slog.ErrorContext(ctx, "documents: bulk upload check", "key", t.key, "err", err)
+				fail(BulkFailureError)
+				continue
+			}
+			if exists {
+				fail(BulkFailureExists)
+				continue
+			}
+		}
+		file := files[t.index]
+		if _, err := s.store.Put(ctx, plan.bucket, t.key, file.Data, file.Size); err != nil {
+			slog.ErrorContext(ctx, "documents: bulk upload", "key", t.key, "err", err)
+			fail(BulkFailureError)
+			continue
+		}
+		result.Uploaded++
+		if t.group != "" {
+			groups[meetingFileKey(t.key, plan.folder)] = t.group
+		}
+	}
+	if len(groups) > 0 {
+		err := s.updateGroupMap(ctx, plan.bucket, plan.folder, func(m groupMap) bool {
+			for k, g := range groups {
+				m[k] = g
+			}
+			return true
+		})
+		if err != nil {
+			slog.ErrorContext(
+				ctx,
+				"documents: save bulk upload groups",
+				"folder",
+				plan.folder,
+				"err",
+				err,
+			)
+			result.GroupsNotSaved = true
+		}
+	}
+	return result, nil
+}

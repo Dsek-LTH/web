@@ -1,0 +1,120 @@
+package documents
+
+import (
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func bulkFiles(contents ...string) []BulkUploadFile {
+	files := make([]BulkUploadFile, len(contents))
+	for i, c := range contents {
+		files[i] = BulkUploadFile{
+			Size:       int64(len(c)),
+			UploadFile: UploadFile{Filename: "f", Data: strings.NewReader(c)},
+		}
+	}
+	return files
+}
+
+// Main's planBulkUpload rules (#1542).
+func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
+	s := NewService(newMemStore(), "documents", "files")
+	year := time.Now().Year()
+	for name, paths := range map[string][]string{
+		"no files":         {"S01/.DS_Store"},
+		"two meetings":     {"S01/a.pdf", "S02/b.pdf"},
+		"too deep":         {"S01/a/b/c.pdf"},
+		"no folder":        {"a.pdf"},
+		"traversal":        {"S01/../a.pdf"},
+		"reserved group":   {"S01/_groups.json/a.pdf"},
+		"duplicate key":    {"S01/a.pdf", "S01/a.pdf"},
+		"absolute path":    {"/S01/a.pdf"},
+		"backslashed path": {`S01\a.pdf`},
+	} {
+		if _, err := s.planBulk(UploadMeeting, year, paths); !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("%s: %v, want invalid input", name, err)
+		}
+	}
+	if _, err := s.planBulk(
+		UploadRequirement,
+		year,
+		[]string{"S01/a.pdf"},
+	); !errors.Is(
+		err,
+		ErrInvalidInput,
+	) {
+		t.Errorf("requirement profiles: %v, want invalid input", err)
+	}
+}
+
+func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
+	store := newMemStore()
+	s := NewService(store, "documents", "files")
+	year := time.Now().Year()
+	base := "public/" + strconv.Itoa(year) + "/S01/"
+	store.put("documents", base+"Taken.pdf", "old")
+	store.put("documents", base+"Kept.pdf", "old")
+
+	paths := []string{
+		"S01/Kallelse.pdf",
+		"S01/Motion 1/Motion.pdf",
+		"S01/Taken.pdf",
+		"S01/Kept.pdf",
+		"S01/Skipped.pdf",
+		"S01/.DS_Store",
+	}
+	conflicts, err := s.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
+		Type: UploadMeeting, Year: year, Paths: paths,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conflicts.Meeting != "S01" ||
+		!slices.Equal(conflicts.Conflicts, []string{"S01/Taken.pdf", "S01/Kept.pdf"}) {
+		t.Fatalf("conflicts = %+v", conflicts)
+	}
+
+	result, err := s.BulkUpload(asAdmin(), UploadMeeting, year, paths,
+		bulkFiles("a", "b", "new", "new", "e", "junk"),
+		[]string{"S01/Taken.pdf"}, []string{"S01/Skipped.pdf"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Uploaded != 3 || !slices.Equal(result.Skipped, []string{"S01/Skipped.pdf"}) ||
+		len(
+			result.Failed,
+		) != 1 || result.Failed[0] != (MeetingBulkFailure{"S01/Kept.pdf", BulkFailureExists}) ||
+		result.GroupsNotSaved {
+		t.Fatalf("result = %+v", result)
+	}
+	for key, want := range map[string]string{
+		base + "Kallelse.pdf":        "a",
+		base + "Motion 1/Motion.pdf": "b",
+		base + "Taken.pdf":           "new",
+		base + "Kept.pdf":            "old",
+	} {
+		if got := string(store.objects["documents"][key].data); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+	if _, ok := store.objects["documents"][base+".DS_Store"]; ok {
+		t.Error(".DS_Store was uploaded")
+	}
+	groups, err := s.loadGroupMap(asAdmin(), "documents", strings.TrimSuffix(base, "/"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 1 || groups["Motion 1/Motion.pdf"] != "Motion 1" {
+		t.Errorf("groups = %v", groups)
+	}
+
+	// Without the create policy nothing is stored.
+	if _, err := s.BulkUpload(with(), UploadMeeting, year, []string{"S01/x.pdf"},
+		bulkFiles("x"), nil, nil); err == nil {
+		t.Error("upload without fileHandler:documents:create succeeded")
+	}
+}
