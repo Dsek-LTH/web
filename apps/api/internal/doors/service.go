@@ -34,23 +34,11 @@ func invalidf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalidInput}, args...)...)
 }
 
-// backupStudentIDs is BACKUP_LIST_OF_STUDENT_IDS, ported verbatim from
-// src/routes/(app)/salto/[door]/constants.ts - the fail-safe list every
-// door falls back to when no policy resolves any allowed student (or the
-// resolution itself errors), so a DB hiccup or a misconfigured door never
-// locks out the people who need physical access to fix it. Needs updating
-// at the turn of every year by the Head of Faculties (Källarmästare) - not
-// something to "clean up" here. The SvelteKit proxy has a copy
-// (apps/web/src/routes/(app)/salto/[door]/constants.ts) for when Go itself
-// is down; keep the two identical.
-var backupStudentIDs = []string{
-	"em8241he-s", // Källarmästare, Emil Helander
-	"da1677ag-s", // Processmästare, David Agardh
-	"el0016sv-s", // Ordförande, Ella Svensson
-	"lu7015ge-s", // Skattmästare, Ludwig Gehlsdorf
-	"da6673he-s", // Revisor, Dag Hemberg
-	"wi3671ri-s", // Revisor, William Rilde
-}
+// ErrEmptyAccessList is returned when a door resolves to nobody. Salto
+// keeps using the last list it got as long as it isn't handed an empty
+// one, so GET /salto/{door} answers 503 instead (main #1589, which
+// replaced the old backup list of student ids).
+var ErrEmptyAccessList = errors.New("doors: door access list is empty")
 
 type Service struct {
 	queries *db.Queries
@@ -251,18 +239,19 @@ func (s *Service) DeleteAccessPolicy(ctx context.Context, door, id string) error
 // resolve the "*" wildcard (members active within the last ~10 class
 // years), resolve role-based grants to their current mandate holders (see
 // ListPositionIDsMatchingPrefixes's doc comment for the real-prefix-match
-// fix, user-confirmed 2026-09-03), subtract banned students, and fall back
-// to backupStudentIDs if the result is empty - matching the old app's
-// "never return zero people who can get into the building" behavior. Like
-// the old app, any error along the way also falls back to the backup list
-// rather than propagating - a deliberate fail-open choice already made by
-// the code being ported, not introduced here.
-func (s *Service) ResolveAllowedStudentIDs(ctx context.Context, doorName string) []string {
+// fix, user-confirmed 2026-09-03), subtract banned students,
+// and return ErrEmptyAccessList if nobody is left. Any error along the way
+// is returned too; the handler answers 503 for both, so Salto keeps the
+// list it had rather than locking everyone out.
+func (s *Service) ResolveAllowedStudentIDs(ctx context.Context, doorName string) ([]string, error) {
 	allowed, err := s.resolveAllowedStudentIDs(ctx, doorName)
-	if err != nil || len(allowed) == 0 {
-		return backupStudentIDs
+	if err != nil {
+		return nil, err
 	}
-	return allowed
+	if len(allowed) == 0 {
+		return nil, ErrEmptyAccessList
+	}
+	return allowed, nil
 }
 
 func (s *Service) resolveAllowedStudentIDs(ctx context.Context, doorName string) ([]string, error) {

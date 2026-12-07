@@ -2,6 +2,7 @@ package doors
 
 import (
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -82,5 +83,17 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 				sid,
 			)
 		}
+	}
+
+	// A door nobody may open is an error, never an empty list (#1589).
+	exec(`INSERT INTO doors (name, verbose_name) VALUES ('t1589-empty', 't1589-empty')`)
+	if ids, err := svc.ResolveAllowedStudentIDs(
+		ctx,
+		"t1589-empty",
+	); !errors.Is(
+		err,
+		ErrEmptyAccessList,
+	) {
+		t.Errorf("empty door: got %v, %v; want ErrEmptyAccessList", ids, err)
 	}
 }

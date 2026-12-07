@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -114,8 +116,25 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 func SaltoHandler(svc *doors.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		door := r.PathValue("door")
-		allowed := svc.ResolveAllowedStudentIDs(r.Context(), door)
+		allowed, err := svc.ResolveAllowedStudentIDs(r.Context(), door)
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if err != nil {
+			// Never an empty 200: Salto would lock everyone out. On a 503
+			// it keeps the last list it got.
+			if !errors.Is(err, doors.ErrEmptyAccessList) {
+				slog.ErrorContext(
+					r.Context(),
+					"salto: resolve door access",
+					"door",
+					door,
+					"err",
+					err,
+				)
+			}
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprint(w, "Door access list is empty")
+			return
+		}
 		fmt.Fprint(w, strings.Join(allowed, "\n"))
 	}
 }
