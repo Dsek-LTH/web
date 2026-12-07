@@ -12,7 +12,8 @@ export const getCustomAuthorOptions = async (
   prisma: ExtendedPrisma,
   memberId: string,
 ) => {
-  const activePositionIds = await prisma.position
+  const now = new Date();
+  const rolePositionIds = await prisma.position
     .findMany({
       select: {
         id: true,
@@ -20,11 +21,8 @@ export const getCustomAuthorOptions = async (
       where: {
         mandates: {
           some: {
-            startDate: {
-              lte: new Date(),
-            },
             endDate: {
-              gte: new Date(),
+              gte: now,
             },
             memberId,
           },
@@ -37,7 +35,7 @@ export const getCustomAuthorOptions = async (
       roles: {
         some: {
           role: {
-            in: getDerivedRoles(activePositionIds, !!memberId),
+            in: getDerivedRoles(rolePositionIds, !!memberId),
           },
         },
       },
