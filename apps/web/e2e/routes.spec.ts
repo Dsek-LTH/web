@@ -80,11 +80,7 @@ const dynamicRoutes: Record<string, Fill> = {
       "/committees",
       (b: Array<{ shortName: string }>) => b,
     );
-    return [
-      `/committees/${shortName}`,
-      `/committees/${shortName}/members`,
-      `/committees/${shortName}/news`,
-    ];
+    return [`/committees/${shortName}`];
   },
   song: async (api) => {
     const { slug } = await first(

@@ -38,6 +38,16 @@ export const committeeLoad = async (
   }
   const committee = res.data;
 
+  // The committee page shows its latest news below the members.
+  const articlesRes = await api.GET("/articles", {
+    fetch,
+    params: { query: { committeeId: committee.id, pageSize: 5 } },
+  });
+  if (articlesRes.error) {
+    error(articlesRes.response.status, articlesRes.error.detail ?? "");
+  }
+  const articles = articlesRes.data.articles;
+
   const form = await superValidate(committee, zod4(updateCommitteeSchema));
 
   // markdownEn is omitted from the Go response entirely (not sent as
@@ -70,6 +80,7 @@ export const committeeLoad = async (
     numberOfMandates: committee.mandateCount ?? 0,
     markdown: committee.aboutMarkdown,
     links: committee.linksMarkdown,
+    articles,
     form,
     markdownForm,
     linksForm,
