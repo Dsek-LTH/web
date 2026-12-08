@@ -1,9 +1,26 @@
 # golangci-lint (make lint-api, and CI): the standard linters - errcheck,
-# govet, ineffassign, staticcheck, unused.
+# govet, ineffassign, staticcheck, unused - and varnamelen.
 version: "2"
 
 linters:
+  enable:
+    # Names used far from their declaration must be descriptive (see
+    # "Go style" in AGENTS.md).
+    - varnamelen
   settings:
+    varnamelen:
+      max-distance: 10
+      ignore-type-assert-ok: true
+      ignore-map-index-ok: true
+      ignore-chan-recv-ok: true
+      # Short names every Go reader knows.
+      ignore-names: [i, j, id, ok, tx, q, tc, wg, fn, me]
+      ignore-decls:
+        - w http.ResponseWriter
+        - r *http.Request
+        - t *testing.T
+        - b *testing.B
+        - tb testing.TB
     staticcheck:
       checks:
         - all

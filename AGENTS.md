@@ -206,6 +206,24 @@ is either redundant or a rule that drifts.
 - The only other checks in SvelteKit are `/yrka` (it sends an email from
   SvelteKit) and the nollu group manage page (listing groups is public).
 
+### Go style
+
+Write idiomatic Go (Effective Go, the Go Code Review Comments), but name
+things descriptively: prefer full, unabbreviated words (`member`, `row`,
+`request`, `input`, `builder`, `groupID`) over `m`, `r`, `br`, `in`,
+`b`, `gID`. A name's length should follow how far from its declaration
+it's used.
+
+- Short names are fine only where Go readers expect them everywhere:
+  receivers (`s *Service`), `ctx`, `err`, `ok`, `id`, `tx`, `q` (sqlc
+  queries), `i`/`j` indexes, `tc` (a test case), `wg`, `fn` (a callback),
+  `w`/`r` in HTTP handlers and `t`/`b` in tests, and a loop variable
+  used only within a few lines.
+- No made-up abbreviations (`occ`, `km`, `uid`): spell the word out.
+- golangci-lint's `varnamelen` (`apps/api/.golangci.yml`) flags short
+  names used more than 10 lines from their declaration; it can't catch
+  abbreviations, so review those.
+
 ### API (Go)
 
 huma (`github.com/danielgtaylor/huma/v2`, `humago` on the stdlib
