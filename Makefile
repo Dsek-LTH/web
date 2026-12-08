@@ -1,6 +1,6 @@
-# Repo-wide commands. Each app keeps its own tooling (apps/api: Go and its
-# Makefile, apps/web: pnpm); this file runs them from the root. `make`
-# alone lists the targets.
+# Repo-wide commands, run from the root: the API's through `go tool`
+# (its tools are `tool` dependencies in apps/api/go.mod), the web app's
+# through pnpm. `make` alone lists the targets.
 
 API := apps/api
 WEB := apps/web
@@ -17,15 +17,14 @@ ACTIONLINT := go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 # Prettier for the files outside the web app (which formats itself), at
 # the version apps/web locks, without a package.json in the root.
 PRETTIER := pnpm --silent dlx prettier@3.9.10
-ROOT_FILES := README.md AGENTS.md .github docker-compose.yml podman-dev.yaml \
+ROOT_FILES := README.md AGENTS.md docs .github docker-compose.yml podman-dev.yaml \
 	lefthook.yml $(POPPLER)/*.js $(POPPLER)/*.md $(POPPLER)/package.json
 
 # What make api-diff compares against.
 BASE ?= main
 
 # Recipes don't echo their commands: each step prints a header naming the
-# target and the tool instead. V=1 shows the commands too. The flags in
-# MAKEFLAGS reach the sub-makes (apps/api's Makefile).
+# target and the tool instead. V=1 shows the commands too.
 ifndef V
 .SILENT:
 MAKEFLAGS += -s
@@ -105,20 +104,20 @@ dev: ## Run the API (:8090, hot reload) and the web app (:5173) together
 	$(MAKE) -j2 dev-api dev-web
 
 dev-api: ## Run the API with hot reload
-	cd $(API) && $(MAKE) dev
+	cd $(API) && go tool air --build.cmd "go build -o ./tmp/main ./cmd/api" --build.bin ./tmp/main
 
 dev-web: ## Run the web app's dev server
 	cd $(WEB) && pnpm --silent dev
 
 generate: ## sqlc, then the web app's API types: after a query or API change
 	$(call step,sqlc generate)
-	cd $(API) && $(MAKE) generate
+	cd $(API) && go tool sqlc generate
 	$(call step,API types)
 	cd $(WEB) && pnpm --silent generate:api
 
 fmt: ## Format both apps and the files outside them
 	$(call step,goimports + golines)
-	cd $(API) && $(MAKE) format
+	cd $(API) && go tool goimports -w . && go tool golines --base-formatter "go tool gofumpt" -w .
 	$(call step,Prettier on the web app)
 	cd $(WEB) && pnpm --silent format:fix
 	$(call step,Prettier on the root files)
@@ -172,7 +171,7 @@ api-types: ## Fail if the web app's API types are stale
 	$(call step,generate:api and diff)
 	cd $(WEB) && pnpm --silent generate:api && git diff --exit-code src/lib/api/schema.d.ts
 
-e2e: ## The Playwright tests (see "End-to-end tests" in AGENTS.md)
+e2e: ## The Playwright tests (see docs/development.md)
 	$(call step,Playwright)
 	cd $(WEB) && pnpm --silent test:integration
 
