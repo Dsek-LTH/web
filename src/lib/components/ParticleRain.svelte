@@ -40,7 +40,7 @@
   let pieces = $state<Piece[]>([]);
   let scrollY = $state(0);
   let parallax = $derived(
-    `translate3d(0, clamp(0px, ${scrollY * 0.15}px, 10vh), 0)`,
+    `translate3d(0, clamp(-10vh, ${-scrollY * 0.15}px, 0px), 0)`,
   );
 
   onMount(() => {
@@ -63,7 +63,7 @@
 <svelte:window bind:scrollY />
 
 <div
-  class="pointer-events-none fixed inset-x-0 top-0 bottom-[-10vh] z-[-1] overflow-hidden"
+  class="pointer-events-none fixed inset-x-0 top-[-10vh] bottom-[-10vh] z-[-1] overflow-hidden"
   style:transform={parallax}
   aria-hidden="true"
 >
@@ -101,7 +101,7 @@
 
   @keyframes particle-fall {
     to {
-      transform: translate3d(var(--drift), 120vh, 0) rotate(var(--rotation));
+      transform: translate3d(var(--drift), 130vh, 0) rotate(var(--rotation));
     }
   }
 
