@@ -39,12 +39,20 @@ type Service struct {
 	queries  *db.Queries
 	nollning *nollning.Service
 	pushMock bool
+	// pushEndpoint is Expo's push API, or a test server.
+	pushEndpoint string
 }
 
 // pushMock stops the push sends to Expo (see push.go), never the in-app
 // notifications. It's on unless PUSH_MOCK=false (see cmd/api).
 func NewService(pool *pgxpool.Pool, nollningSvc *nollning.Service, pushMock bool) *Service {
-	return &Service{pool: pool, queries: db.New(pool), nollning: nollningSvc, pushMock: pushMock}
+	return &Service{
+		pool:         pool,
+		queries:      db.New(pool),
+		nollning:     nollningSvc,
+		pushMock:     pushMock,
+		pushEndpoint: expoPushEndpoint,
+	}
 }
 
 // SendParams is one notification to send. MemberIDs narrows the audience
