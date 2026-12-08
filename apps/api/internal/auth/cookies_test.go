@@ -21,3 +21,27 @@ func TestCookieSecure(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionCookieName(t *testing.T) {
+	t.Setenv("AUTH_COOKIE_NAME", "")
+	if got := SessionCookieName(); got != "dsek_session" {
+		t.Errorf("without AUTH_COOKIE_NAME: got %q, want dsek_session", got)
+	}
+
+	t.Setenv("AUTH_COOKIE_NAME", "dsek_session_staging")
+	if got := SessionCookieName(); got != "dsek_session_staging" {
+		t.Errorf("with AUTH_COOKIE_NAME: got %q, want dsek_session_staging", got)
+	}
+
+	// The cookie's name doesn't enter its value: a session encoded under
+	// one name decodes under another.
+	codec := NewSessionCodec("secret")
+	value, err := codec.Encode(SessionData{StudentID: "stil-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AUTH_COOKIE_NAME", "")
+	if session, err := codec.Decode(value); err != nil || session.StudentID != "stil-1" {
+		t.Errorf("decode after renaming: got %+v, %v", session, err)
+	}
+}

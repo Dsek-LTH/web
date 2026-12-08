@@ -35,14 +35,14 @@ func NewMockAuthenticator(identity *Identity) *MockAuthenticator {
 }
 
 // NewCookieGatedMockAuthenticator is NewMockAuthenticator for requests
-// with a SessionCookieName cookie (any value); requests without one go to
+// with a session cookie (SessionCookieName, any value); requests without one go to
 // anonymous.
 func NewCookieGatedMockAuthenticator(
 	identity *Identity,
 	anonymous Authenticator,
 ) *MockAuthenticator {
 	m := NewMockAuthenticator(identity)
-	slog.Warn("auth: mock identity only for requests with a " + SessionCookieName + " cookie")
+	slog.Warn("auth: mock identity only for requests with a " + SessionCookieName() + " cookie")
 	m.anonymous = anonymous
 	return m
 }
@@ -52,7 +52,7 @@ func (m *MockAuthenticator) Authenticate(
 	r *http.Request,
 ) (*Identity, error) {
 	if m.anonymous != nil {
-		if _, err := r.Cookie(SessionCookieName); err != nil {
+		if _, err := r.Cookie(SessionCookieName()); err != nil {
 			return m.anonymous.Authenticate(w, r)
 		}
 	}

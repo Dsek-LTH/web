@@ -26,8 +26,8 @@ import {
 
 // The Go backend owns login, sessions, roles and policies
 // (apps/api/internal/auth). This handle asks Go who the caller is (with
-// the shared dsek_session cookie) and sets locals.user/locals.member from
-// the answer.
+// the shared session cookie, AUTH_COOKIE_NAME or dsek_session) and sets
+// locals.user/locals.member from the answer.
 const identityHandle: Handle = async ({ event, resolve }) => {
   if (skipsIdentity(event.url)) {
     event.locals.user = { policies: [], roles: [] };
@@ -158,7 +158,9 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
         // A cheap presence check, not a full identity resolution (that's
         // identityHandle's job, running after this) - just enough to know
         // whether to sync the locale cookie for a logged-in visitor.
-        const hasSession = event.cookies.get("dsek_session") !== undefined;
+        const hasSession =
+          event.cookies.get(env["AUTH_COOKIE_NAME"] || "dsek_session") !==
+          undefined;
         const existing = event.cookies.get(cookieName);
 
         // If the server-determined locale exists (from your custom-server strategy)

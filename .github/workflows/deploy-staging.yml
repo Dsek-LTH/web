@@ -25,7 +25,7 @@ jobs:
         with:
           context: "{{defaultContext}}:apps/web"
           build-args: |
-            "PUBLIC_GO_BACKEND_URL=https://api.staging.dsek.se"
+            "PUBLIC_GO_BACKEND_URL=https://api-staging.dsek.se"
             "PUBLIC_MINIO_BASE_URL=https://files-sandbox.dsek.se"
             "PUBLIC_BUCKETS_ALBUMS=albums"
             "PUBLIC_BUCKETS_DOCUMENTS=documents"
