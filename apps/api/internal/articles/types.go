@@ -108,10 +108,10 @@ type ArticleDetail struct {
 	// reads these rather than deciding itself.
 	CanEdit   bool `json:"canEdit"   doc:"Whether the caller may edit the article (its author, or news:article:update)."`
 	CanDelete bool `json:"canDelete" doc:"Whether the caller may delete the article (news:article:delete)."`
-	// AnnouncementFailed is only set on a create/update response: the
-	// article was saved, but sending its notification or Discord post
-	// failed (see Service.syncNotifications).
-	AnnouncementFailed bool `json:"announcementFailed,omitempty" doc:"Only on create/update: the article was saved, but its notification or Discord post failed."`
+	// AnnouncementFailed is never set any more: a save announces the
+	// article in the background, and AnnounceDue retries a failed
+	// announcement. It stays for app builds that read it.
+	AnnouncementFailed bool `json:"announcementFailed,omitempty" deprecated:"true" doc:"Never set: the announcement (notification and Discord post) is sent in the background after the save, and retried for an hour if it fails."`
 }
 
 // ArticleList is one page of articles.

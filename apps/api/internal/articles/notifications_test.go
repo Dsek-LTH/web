@@ -108,14 +108,18 @@ func (h *harness) announced(id pgtype.UUID) bool {
 	return at.Valid
 }
 
-func (h *harness) sync(id pgtype.UUID, in ArticleInput, previous previousState) bool {
+// sync saves as Create/Update do, and waits for the announcement the save
+// starts in the background.
+func (h *harness) sync(id pgtype.UUID, in ArticleInput, previous previousState) {
 	h.t.Helper()
-	announced, err := h.service.syncNotifications(
-		context.Background(), "test", dbutil.UUIDStr(id), "", "", in, previous)
+	ctx := context.Background()
+	err := h.service.syncNotifications(ctx, "test", dbutil.UUIDStr(id), "", "", in, previous)
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	return announced
+	if err := h.service.WaitForAnnouncements(ctx); err != nil {
+		h.t.Fatal(err)
+	}
 }
 
 func (h *harness) sweep() {
@@ -131,12 +135,9 @@ func TestPublishingNowAnnouncesOnce(t *testing.T) {
 	env := newHarness(t)
 	now := time.Now()
 	id := env.article(now.Add(-time.Second), true)
-	if !env.sync(
-		id,
-		ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)},
-		previousState{},
-	) {
-		t.Error("announced should be true")
+	env.sync(id, ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)}, previousState{})
+	if !env.announced(id) {
+		t.Error("the article should be marked announced")
 	}
 	env.sweep()
 	if env.notifier.calls != 1 || env.webhooker.calls != 1 {
@@ -192,12 +193,9 @@ func TestFailedAnnouncementIsRetriedThenGivenUp(t *testing.T) {
 	env.notifier.err = errors.New("push down")
 	now := time.Now()
 	id := env.article(now.Add(-time.Second), true)
-	if env.sync(
-		id,
-		ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)},
-		previousState{},
-	) {
-		t.Error("announced should be false when a channel fails")
+	env.sync(id, ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)}, previousState{})
+	if env.notifier.calls != 1 {
+		t.Errorf("notifier=%d, want 1", env.notifier.calls)
 	}
 	if env.webhooker.calls != 1 {
 		t.Error("the Discord post should still be attempted")

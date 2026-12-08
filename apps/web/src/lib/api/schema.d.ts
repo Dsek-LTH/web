@@ -2907,7 +2907,10 @@ export interface components {
     /** @enum {string} */
     ArticleAuthorType: "Member" | "Mandate" | "Custom";
     ArticleDetail: {
-      /** @description Only on create/update: the article was saved, but its notification or Discord post failed. */
+      /**
+       * @deprecated
+       * @description Never set: the announcement (notification and Discord post) is sent in the background after the save, and retried for an hour if it fails.
+       */
       announcementFailed?: boolean;
       author: components["schemas"]["ArticleAuthor"];
       /** @description bodyEn or bodySv, resolved from Accept-Language. Markdown (any HTML in it sanitized on save). */
