@@ -184,6 +184,29 @@ func (n *RealNotifier) NotifyPing(ctx context.Context, ping integrations.PingNot
 	})
 }
 
+// NotifyBirthdayWish tells a member someone wished them a happy birthday.
+// The link carries the birthday's year: notifications dedupe on (type,
+// link, sender) forever, and a member should be able to wish the same
+// person again next year.
+func (n *RealNotifier) NotifyBirthdayWish(
+	ctx context.Context,
+	wish integrations.BirthdayWishNotification,
+) error {
+	senderName, err := n.service.memberFullName(ctx, wish.FromMemberID)
+	if err != nil {
+		return err
+	}
+	fromMemberID := wish.FromMemberID
+	return n.service.Send(ctx, SendParams{
+		Title:        "Födelsedagshälsning",
+		Message:      senderName + " har skickat en födelsedagshälsning till dig! 🎂",
+		Type:         TypeBirthdayWish,
+		Link:         fmt.Sprintf("/members/%s?birthday=%d", wish.ToStudentID, wish.Year),
+		MemberIDs:    []string{wish.ToMemberID},
+		FromMemberID: &fromMemberID,
+	})
+}
+
 func (n *RealNotifier) notifyEventRSVP(
 	ctx context.Context,
 	event integrations.EventNotification,

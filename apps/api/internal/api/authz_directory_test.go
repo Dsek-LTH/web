@@ -103,6 +103,60 @@ func TestMemberAccess(t *testing.T) {
 	env.check(t, env.gate(http.MethodPost, path+"/ping", nil, ok, apinames.MemberPing))
 }
 
+func TestBirthdayWishAccess(t *testing.T) {
+	env := requireDB(t)
+	receiver := env.members[2]
+	path := "/members/" + receiver.StudentID + "/birthday-wish"
+
+	previous := env.one(
+		t,
+		`SELECT coalesce(birth_date::text, '') FROM members WHERE id = $1`,
+		receiver.ID,
+	)
+	t.Cleanup(func() {
+		_, err := env.pool.Exec(
+			context.Background(),
+			`UPDATE members SET birth_date = nullif($2, '')::date WHERE id = $1`,
+			receiver.ID,
+			previous,
+		)
+		if err != nil {
+			t.Errorf("restore birth date: %v", err)
+		}
+	})
+	// setBirthday moves the receiver's birthday daysFromToday from today in
+	// Sweden. 24 years back is a leap year too, so 29 February survives.
+	setBirthday := func(daysFromToday int) {
+		t.Helper()
+		_, err := env.pool.Exec(context.Background(),
+			`UPDATE members SET birth_date = (now() AT TIME ZONE 'Europe/Stockholm')::date
+				- interval '24 years' + make_interval(days => $2) WHERE id = $1`,
+			receiver.ID, daysFromToday)
+		if err != nil {
+			t.Fatalf("set birth date: %v", err)
+		}
+	}
+
+	wish := func(as caller) int {
+		t.Helper()
+		return env.call(t, as, http.MethodPost, path, nil).status
+	}
+
+	setBirthday(0)
+	env.check(t, env.gate(http.MethodPost, path, nil, ok, apinames.MemberPing))
+	// Sending it again is fine; the notification dedupes.
+	env.check(t, []accessCase{{env.as(1, apinames.MemberPing), http.MethodPost, path, nil, ok}})
+
+	if status := wish(env.as(2, apinames.MemberPing)); status != http.StatusUnprocessableEntity {
+		t.Errorf("wishing yourself: got %d, want 422", status)
+	}
+
+	setBirthday(1)
+	if status := wish(env.as(1, apinames.MemberPing)); status != http.StatusUnprocessableEntity {
+		t.Errorf("wishing on another day: got %d, want 422", status)
+	}
+}
+
 func TestCommitteeAccess(t *testing.T) {
 	env := requireDB(t)
 	shortName := env.one(

@@ -1596,6 +1596,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/members/{studentId}/birthday-wish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Wish a member a happy birthday
+     * @description As the signed-in member. Needs core:member:ping. Only on the member's birthday (Swedish time), and not to yourself (422). The member is notified, at most once per sender and year.
+     */
+    post: operations["send-birthday-wish"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/members/{studentId}/door-access": {
     parameters: {
       query?: never;
@@ -4389,6 +4409,7 @@ export interface components {
       | "CREATE_MANDATE"
       | "BOOKING_REQUEST"
       | "PING"
+      | "BIRTHDAY_WISH"
       | "ANNOUNCEMENT";
     PerIndexResults: {
       /** @description Each index's hits, best first within the index, the indexes in the order asked for. */
@@ -8605,6 +8626,36 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["MemberProfile"];
         };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "send-birthday-wish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description LU student id, e.g. ab1234cd-s. */
+        studentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       default: {

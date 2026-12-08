@@ -14,6 +14,7 @@
   import PhadderGroupModal from "./PhadderGroupModal.svelte";
   import MemberBio from "./MemberBio.svelte";
   import MemberForm from "./MemberForm.svelte";
+  import BirthdayWishButton from "./BirthdayWishButton.svelte";
 
   import Pen from "@lucide/svelte/icons/pen";
   import DoorOpen from "@lucide/svelte/icons/door-open";
@@ -62,6 +63,15 @@
       !!page.data.user?.policies.includes(apiNames.MEMBER.UPDATE),
   );
 
+  // Go checks the rest (only on their birthday); this just hides the button
+  // from those who can't send one.
+  const canSendBirthdayWish = $derived(
+    data.birthdayToday &&
+      !!page.data.user?.memberId &&
+      page.data.user.memberId !== member.id &&
+      !!page.data.user.policies.includes(apiNames.MEMBER.PING),
+  );
+
   const logoUrl = { D: "datateknik", C: "infocom", "VR/AR": "vr_ar" } as const;
 </script>
 
@@ -96,6 +106,9 @@
         >
           {m.members_birthdayToday()}
         </span>
+        {#if canSendBirthdayWish && member.studentId}
+          <BirthdayWishButton studentId={member.studentId} />
+        {/if}
       {/if}
     </div>
   {/if}

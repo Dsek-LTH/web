@@ -24,4 +24,21 @@ func registerPingRoutes(api huma.API, service *pings.Service) {
 		}
 		return nil, nil
 	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "send-birthday-wish",
+		Method:      http.MethodPost,
+		Path:        "/members/{studentId}/birthday-wish",
+		Tags:        []string{"Members"},
+		Summary:     "Wish a member a happy birthday",
+		Description: "As the signed-in member. Needs core:member:ping. Only on the member's " +
+			"birthday (Swedish time), and not to yourself (422). The member is notified, " +
+			"at most once per sender and year.",
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, input *StudentIDPath) (*struct{}, error) {
+		if err := service.SendBirthdayWish(ctx, input.StudentID); err != nil {
+			return nil, humaServiceError(err)
+		}
+		return nil, nil
+	})
 }
