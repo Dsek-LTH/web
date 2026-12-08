@@ -33,6 +33,7 @@
     duration: number;
     size: number;
     color: string;
+    opacity: number;
     drift: number;
     rotation: number;
   };
@@ -40,11 +41,12 @@
   let pieces = $state<Piece[]>([]);
   let scrollY = $state(0);
   let parallax = $derived(
-    `translate3d(0, clamp(-10vh, ${-scrollY * 0.15}px, 0px), 0)`,
+    `translate3d(0, clamp(-10vh, ${-scrollY * 0.1}px, 0px), 0)`,
   );
 
   onMount(() => {
     pieces = Array.from({ length: count }, (_, i) => {
+      const depth = Math.random();
       const duration =
         minDuration + Math.random() * (maxDuration - minDuration);
       return {
@@ -53,6 +55,7 @@
         duration,
         size: minSize + Math.random() * (maxSize - minSize),
         color: colors[i % colors.length]!,
+        opacity: opacity * (0.55 + 0.45 * depth),
         drift: (Math.random() - 0.5) * drift,
         rotation: 360 + Math.random() * 720,
       };
@@ -81,7 +84,7 @@
         : shape === "circle"
           ? "50%"
           : "2px"}
-      style:opacity
+      style:opacity={piece.opacity}
       style="--duration: {piece.duration}s; --delay: {piece.delay}s; --drift: {piece.drift}px; --rotation: {piece.rotation}deg"
       >{content}</span
     >
