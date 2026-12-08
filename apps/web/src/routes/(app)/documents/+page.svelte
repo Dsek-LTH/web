@@ -43,6 +43,9 @@
     return isMeetingType(requested) ? requested : dt.boardMeeting;
   });
   let year = $derived(page.url.searchParams.get("year"));
+  // Board and SRD meetings never have agenda documents, so only show that
+  // quick link on the other tabs.
+  let showAgenda = $derived(type === dt.guildMeeting || type === dt.other);
   let listScope = $derived(`${year ?? ""}|${type}`);
 
   // Display order only: newest first (see ./sorting).
@@ -226,6 +229,7 @@
           <div class="w-full">
             <MeetingRow
               {meeting}
+              {showAgenda}
               selected={selectedMeeting === meeting.name}
               onSelect={() => selectMeeting(meeting.name)}
             />

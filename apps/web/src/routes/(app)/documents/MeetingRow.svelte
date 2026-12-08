@@ -13,11 +13,13 @@
     meeting,
     selected,
     onSelect,
+    showAgenda,
     class: klass,
   }: {
     meeting: Meeting;
     selected: boolean;
     onSelect: () => void;
+    showAgenda: boolean;
     class?: string;
   } = $props();
 </script>
@@ -64,7 +66,9 @@
 
     <div class="pointer-events-auto flex flex-wrap items-center gap-1">
       {@render quickLink(m.documents_notice(), meeting.notice)}
-      {@render quickLink(m.documents_agenda(), meeting.agenda)}
+      {#if showAgenda}
+        {@render quickLink(m.documents_agenda(), meeting.agenda)}
+      {/if}
       {@render quickLink(m.documents_minutes(), meeting.minutes)}
     </div>
 
