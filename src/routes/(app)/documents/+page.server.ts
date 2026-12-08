@@ -35,6 +35,7 @@ import { DocumentTypes as dt } from "./types";
 import { deleteFileSchema } from "./schemas";
 import { groupNameSchema, isSafePathSegment } from "./groupName";
 
+const guildMeetingName = /^(htm|vtm)/i;
 const validDocumentTypes = [
   dt.boardMeeting,
   dt.guildMeeting,
@@ -85,9 +86,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   let meetings: DocumentMeeting[];
   switch (type) {
     case dt.guildMeeting:
-      meetings = documentMeetings.filter(
-        (meeting) =>
-          meeting.name.startsWith("HTM") || meeting.name.startsWith("VTM"),
+      meetings = documentMeetings.filter((meeting) =>
+        guildMeetingName.test(meeting.name.trim()),
       );
       break;
 
@@ -118,9 +118,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     case dt.other:
       meetings = documentMeetings.filter(
         (meeting) =>
-          !meeting.name.startsWith("HTM") &&
-          !meeting.name.startsWith("VTM") &&
-          !meeting.name.startsWith("S") &&
+          !guildMeetingName.test(meeting.name.trim()) &&
+          !meeting.name.toUpperCase().startsWith("S") &&
           meeting.name !== String(year),
       );
       break;

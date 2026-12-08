@@ -2,6 +2,8 @@
   import CommitteeSymbol from "$lib/components/images/CommitteeSymbol.svelte";
   import type { ExtendedPrismaModel } from "$lib/server/extendedPrisma";
   import { getPositionLink } from "$lib/utils/positions";
+  import { isElectus } from "$lib/utils/authorization";
+  import * as m from "$paraglide/messages";
 
   let {
     mandate,
@@ -16,10 +18,14 @@
     compact?: boolean;
   } = $props();
 
-  const title = $derived(
+  const electus = $derived(isElectus(mandate));
+  const positionName = $derived(
     mandate.phadderIn
       ? `${mandate.position?.name} i ${mandate.phadderIn.name}`
       : mandate.position?.name,
+  );
+  const title = $derived(
+    positionName && electus ? `${positionName} ${m.electus()}` : positionName,
   );
 </script>
 

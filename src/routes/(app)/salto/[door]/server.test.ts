@@ -1,7 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { type MockProxy, mockDeep } from "vitest-mock-extended";
 import { GET } from "./+server";
-import { BACKUP_LIST_OF_STUDENT_IDS } from "./constants";
 import mockedPrisma from "$lib/server/__mocks__/authorizedPrisma";
 import type { DoorAccessPolicy } from "@prisma/client";
 
@@ -18,16 +17,10 @@ beforeEach(() => {
   mockEvent.params.door = "idet";
 });
 
-test("door access list is not empty", async () => {
-  const response = await GET(mockEvent);
-  const body = await response.text();
-  expect(body).not.toHaveLength(0);
-});
-
-test("door access list contains backup students", async () => {
-  const response = await GET(mockEvent);
-  const body = await response.text();
-  expect(body).toContain(BACKUP_LIST_OF_STUDENT_IDS.join("\n"));
+test("door access list throws error", async () => {
+  await expect(GET(mockEvent)).rejects.toMatchObject({
+    status: 503,
+  });
 });
 
 const mockedDoorAccessPolicy = [
@@ -56,4 +49,27 @@ test("door access list does not contain banned students", async () => {
 
   expect(studentIds).not.toContain("banned");
   expect(studentIds).toContain("notBanned");
+});
+
+test("door access query includes mandates that have not ended", async () => {
+  mockedPrisma.doorAccessPolicy.findMany.mockResolvedValue([
+    { role: "dsek.test", studentId: "someone", isBan: false },
+  ] as DoorAccessPolicy[]);
+  mockedPrisma.position.findMany.mockResolvedValue([]);
+  mockedPrisma.mandate.findMany.mockResolvedValue([]);
+
+  await GET(mockEvent);
+
+  expect(mockedPrisma.mandate.findMany).toHaveBeenCalledWith({
+    where: {
+      AND: [{ positionId: { in: [] } }, { endDate: { gte: expect.any(Date) } }],
+    },
+    select: {
+      member: {
+        select: {
+          studentId: true,
+        },
+      },
+    },
+  });
 });

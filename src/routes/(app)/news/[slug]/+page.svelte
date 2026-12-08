@@ -4,10 +4,15 @@
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
   import SEO from "$lib/seo/SEO.svelte";
   import Article from "../Article.svelte";
+  import { isElectus } from "$lib/utils/authorization";
 
   let { data } = $props();
 
   let article = $derived(data.article);
+  const electus = $derived(
+    !!article.author.mandate &&
+      isElectus(article.author.mandate, article.createdAt),
+  );
 </script>
 
 <SetPageTitle title={article.header} />
@@ -43,5 +48,6 @@
     position={article.author.mandate?.position}
     type={article.author.type}
     committee={article.committee}
+    isElectus={electus}
   />
 </Article>

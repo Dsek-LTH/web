@@ -44,7 +44,7 @@
 
 <a
   class="transition-all"
-  href="/committees/{data.committee?.shortName}/members"
+  href="/committees/{data.committee?.shortName}#members"
 >
   <div
     class="after:to-background relative flex flex-row gap-4 overflow-x-auto after:fixed after:top-0 after:right-0 after:z-100 after:h-full after:w-8 after:bg-linear-to-r after:from-transparent after:pl-10"

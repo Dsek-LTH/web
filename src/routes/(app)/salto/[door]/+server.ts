@@ -1,10 +1,10 @@
 import type { RequestHandler } from "./$types";
-import { BACKUP_LIST_OF_STUDENT_IDS } from "./constants";
 import authorizedPrismaClient from "$lib/server/authorizedPrisma";
 import type {
   ExtendedPrisma,
   ExtendedPrismaModel,
 } from "$lib/server/extendedPrisma";
+import { error } from "@sveltejs/kit";
 
 /**
  * The arrays contain students and positions respectively.
@@ -67,20 +67,17 @@ function fetchMatchingPositions(positions: string[], prisma: ExtendedPrisma) {
 }
 
 /**
- * Given an array of position IDs, return an array of
- * student IDs that are currently holding the positions.
+ * Given an array of position IDs, return the student IDs whose mandates have
+ * not ended yet: active holders and electus (future) holders.
  */
 async function fetchStudentsWithPositions(
   positions: string[],
   prisma: ExtendedPrisma,
 ) {
+  const now = new Date();
   const mandates = await prisma.mandate.findMany({
     where: {
-      AND: [
-        { positionId: { in: positions } },
-        { startDate: { lte: new Date() } },
-        { endDate: { gte: new Date() } },
-      ],
+      AND: [{ positionId: { in: positions } }, { endDate: { gte: now } }],
     },
     select: {
       member: {
@@ -153,13 +150,14 @@ export const GET: RequestHandler = async ({ params }) => {
       ...(await studentsFromWildcard),
     ].filter((studentId) => !bannedStudents.has(studentId));
 
-    const finalList =
-      allowedStudents.length > 0
-        ? Array.from(new Set(allowedStudents))
-        : BACKUP_LIST_OF_STUDENT_IDS;
+    if (allowedStudents.length == 0) {
+      error(503, "Door access list is empty");
+    }
+
+    const finalList = Array.from(new Set(allowedStudents));
 
     return new Response(finalList.join("\n"));
   } catch {
-    return new Response(BACKUP_LIST_OF_STUDENT_IDS.join("\n"));
+    error(503, "Door access list is empty");
   }
 };

@@ -311,12 +311,12 @@
             <summary class="flex cursor-pointer flex-row items-center gap-1">
               <DoorClosed class="text-rosa-400 size-5 group-open:hidden" />
               <DoorOpen class="text-rosa-400 hidden size-5 group-open:inline" />
-              <span class="hover:text-muted-foreground transition-all">
+              <span class="hover:text-muted-foreground block transition-all">
                 {door.verboseName ?? ""}
               </span>
             </summary>
             {#each door.roles as role (role)}
-              <span class="text-muted-foreground">{role}</span>
+              <div class="text-muted-foreground">{role}</div>
             {/each}
           </details>
         {/each}

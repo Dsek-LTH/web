@@ -7,6 +7,7 @@ import { message, superValidate, withFiles } from "sveltekit-superforms/server";
 import { updateCommitteeBody, updateCommitteeSchema } from "./types";
 import { updateMarkdown } from "$lib/news/markdown/mutations.server";
 import { getYearOrThrowSvelteError } from "$lib/utils/url.server";
+import { BASIC_ARTICLE_FILTER } from "$lib/news/articles";
 
 /**
  * Load all data that every committee load function needs
@@ -84,53 +85,82 @@ export const committeeLoad = async (
   if (!committee) {
     throw error(404, m.committees_errors_committeeNotFound());
   }
-  const [uniqueMembersInCommittee, numberOfMandates, markdown, links] =
-    await Promise.allSettled([
-      prisma.member.count({
-        where: {
-          mandates: {
-            some: {
-              startDate: {
-                lte: lastDayOfYear,
-              },
-              endDate: {
-                gte: firstDayOfYear,
-              },
-              position: {
-                committee: {
-                  shortName,
-                },
+  const [
+    uniqueMembersInCommittee,
+    numberOfMandates,
+    markdown,
+    links,
+    articles,
+  ] = await Promise.allSettled([
+    prisma.member.count({
+      where: {
+        mandates: {
+          some: {
+            startDate: {
+              lte: lastDayOfYear,
+            },
+            endDate: {
+              gte: firstDayOfYear,
+            },
+            position: {
+              committee: {
+                shortName,
               },
             },
           },
         },
-      }),
-      prisma.mandate.count({
-        where: {
-          startDate: {
-            lte: lastDayOfYear,
+      },
+    }),
+    prisma.mandate.count({
+      where: {
+        startDate: {
+          lte: lastDayOfYear,
+        },
+        endDate: {
+          gte: firstDayOfYear,
+        },
+        position: {
+          committee: {
+            shortName,
           },
-          endDate: {
-            gte: firstDayOfYear,
-          },
-          position: {
-            committee: {
-              shortName,
+        },
+      },
+    }),
+    prisma.markdown.findUnique({
+      where: {
+        name: shortName,
+      },
+    }),
+    prisma.markdown.findUnique({
+      where: {
+        name: shortName + "_links",
+      },
+    }),
+    prisma.article.findMany({
+      where: {
+        ...BASIC_ARTICLE_FILTER(),
+        committee: { shortName: shortName },
+      },
+      orderBy: {
+        publishedAt: "desc",
+      },
+      take: 5,
+      include: {
+        author: {
+          include: {
+            member: true,
+            mandate: {
+              include: {
+                position: true,
+              },
             },
+            customAuthor: true,
           },
         },
-      }),
-      prisma.markdown.findUnique({
-        where: {
-          name: shortName,
-        },
-      }),
-      prisma.markdown.findUnique({
-        where: {
-          name: shortName + "_links",
-        },
-      }),
-    ]);
+        committee: true,
+      },
+    }),
+  ]);
   if (uniqueMembersInCommittee.status === "rejected") {
     error(500, m.committees_errors_fetchUniqueMembers());
   }
@@ -142,6 +172,9 @@ export const committeeLoad = async (
   }
   if (links.status === "rejected") {
     error(500, m.committees_errors_fetchMarkdown());
+  }
+  if (articles.status === "rejected") {
+    error(500, m.committees_errors_fetchArticles());
   }
 
   const form = await superValidate(
@@ -178,6 +211,7 @@ export const committeeLoad = async (
     numberOfMandates: numberOfMandates.value,
     markdown: markdown.value,
     links: links.value,
+    articles: articles.value,
     form,
     markdownForm,
     linksForm,
