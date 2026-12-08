@@ -12,7 +12,6 @@
   import type { CommitteeOption } from "$lib/news/committees";
   import { buildArticlePreview } from "$lib/news/preview";
   import * as m from "$paraglide/messages";
-  import { isElectus } from "$lib/utils/mandates";
 
   let {
     data,
@@ -78,12 +77,7 @@
     }),
   );
 
-  // Written before the mandate starts: the byline says electus, as Go's
-  // ArticleAuthor.electus will once it's saved.
-  const previewAuthor = $derived({
-    ...$form.author,
-    electus: isElectus($form.author.startDate, createdAt),
-  });
+  const previewAuthor = $derived({ ...$form.author });
 
   const previewCardArticle = $derived({
     author: previewAuthor,
@@ -104,7 +98,6 @@
     {superform}
     {allTags}
     {committees}
-    {now}
     action={formAction}
   />
   <section class="flex min-w-0 flex-col gap-6">

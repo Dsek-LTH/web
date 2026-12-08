@@ -191,7 +191,6 @@
                         id: mandate.id,
                         phadderIn: mandate.phadderIn,
                         position: mandate.position!,
-                        startDate: mandate.startDate,
                       }}
                     />
                   {/each}
@@ -407,7 +406,6 @@
                         id: mandate.id,
                         phadderIn: mandate.phadderIn,
                         position: mandate.position!,
-                        startDate: mandate.startDate,
                       }}
                     />
                   {/each}
