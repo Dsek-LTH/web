@@ -16,18 +16,18 @@ import (
 // role now, and that the newest phadder mandate in the season wins. It runs
 // in a rolled-back transaction on the test database.
 func TestPhadderRoleOnlyCountsTheCurrentSeason(t *testing.T) {
-	e := requireDB(t)
+	env := requireDB(t)
 	ctx := context.Background()
-	tx, err := e.pool.Begin(ctx)
+	tx, err := env.pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	svc := nollning.NewService(tx)
+	service := nollning.NewService(tx)
 	// Phadder roles are only shown to signed-in members.
-	ctx = auth.ContextWithIdentity(ctx, e.as(1).identity)
+	ctx = auth.ContextWithIdentity(ctx, env.as(1).identity)
 
-	year, err := svc.NollaYear(ctx)
+	year, err := service.NollaYear(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,16 +62,16 @@ func TestPhadderRoleOnlyCountsTheCurrentSeason(t *testing.T) {
 	exec(`INSERT INTO positions (id, name_sv) VALUES ('dsek.noll.phadder', 'Phadder')
 		ON CONFLICT (id) DO NOTHING`)
 
-	nolla, phadder := e.members[4], e.members[5]
+	nolla, phadder := env.members[4], env.members[5]
 	exec(`UPDATE members SET nollning_group_id = NULL WHERE id = ANY($1)`,
 		[]string{nolla.ID, phadder.ID})
 	exec(`DELETE FROM mandates WHERE member_id = ANY($1)
 		AND position_id IN ('dsek.noll.phadder', 'dsek.noll.uppdrag')`,
 		[]string{nolla.ID, phadder.ID})
 
-	expect := func(m seededMember, wantRole nollning.PhadderRole, wantGroup string) {
+	expect := func(member seededMember, wantRole nollning.PhadderRole, wantGroup string) {
 		t.Helper()
-		role, groupID, err := svc.PhadderRoleFor(ctx, m.StudentID)
+		role, groupID, err := service.PhadderRoleFor(ctx, member.StudentID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -80,7 +80,14 @@ func TestPhadderRoleOnlyCountsTheCurrentSeason(t *testing.T) {
 			got = *groupID
 		}
 		if role != wantRole || got != wantGroup {
-			t.Errorf("%s: got (%s, %q), want (%s, %q)", m.StudentID, role, got, wantRole, wantGroup)
+			t.Errorf(
+				"%s: got (%s, %q), want (%s, %q)",
+				member.StudentID,
+				role,
+				got,
+				wantRole,
+				wantGroup,
+			)
 		}
 	}
 	mandate := func(groupID string, start, end string) {
@@ -110,32 +117,32 @@ func TestPhadderRoleOnlyCountsTheCurrentSeason(t *testing.T) {
 // group they were a nolla in after its season, for any signed-in viewer
 // (the phadder role above only covers the current season).
 func TestProfileShowsAPastNollaGroup(t *testing.T) {
-	e := requireDB(t)
+	env := requireDB(t)
 	ctx := context.Background()
 	year := time.Now().Year() - 20
-	seasonID := e.one(t, `INSERT INTO nollning_seasons (year, nolla_start_at, reveal_at, end_at)
+	seasonID := env.one(t, `INSERT INTO nollning_seasons (year, nolla_start_at, reveal_at, end_at)
 		VALUES ($1, make_date($1, 8, 18), make_date($1, 8, 25), make_date($1, 10, 1))
 		RETURNING id::text`, year)
-	groupID := e.one(t, `INSERT INTO phadder_groups (name, season_id)
+	groupID := env.one(t, `INSERT INTO phadder_groups (name, season_id)
 		VALUES ('Old nolla group', $1) RETURNING id::text`, seasonID)
-	nolla := e.members[3]
-	if _, err := e.pool.Exec(ctx, `UPDATE members SET nollning_group_id = $2 WHERE id = $1`,
+	nolla := env.members[3]
+	if _, err := env.pool.Exec(ctx, `UPDATE members SET nollning_group_id = $2 WHERE id = $1`,
 		nolla.ID, groupID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = e.pool.Exec(
+		_, _ = env.pool.Exec(
 			ctx,
 			`UPDATE members SET nollning_group_id = NULL WHERE id = $1`,
 			nolla.ID,
 		)
-		_, _ = e.pool.Exec(ctx, `DELETE FROM phadder_groups WHERE id = $1`, groupID)
-		_, _ = e.pool.Exec(ctx, `DELETE FROM nollning_seasons WHERE id = $1`, seasonID)
+		_, _ = env.pool.Exec(ctx, `DELETE FROM phadder_groups WHERE id = $1`, groupID)
+		_, _ = env.pool.Exec(ctx, `DELETE FROM nollning_seasons WHERE id = $1`, seasonID)
 	})
 
 	path := "/members/" + nolla.StudentID
-	e.check(t, []accessCase{{anonymous, http.MethodGet, path, nil, denied}})
-	for _, c := range []caller{e.as(1), e.as(3)} {
+	env.check(t, []accessCase{{anonymous, http.MethodGet, path, nil, denied}})
+	for _, member := range []caller{env.as(1), env.as(3)} {
 		var profile struct {
 			NollaIn *struct {
 				ID   string `json:"id"`
@@ -143,16 +150,16 @@ func TestProfileShowsAPastNollaGroup(t *testing.T) {
 				Year int    `json:"year"`
 			} `json:"nollaIn"`
 		}
-		e.mustCall(t, c, http.MethodGet, path, nil).decode(t, &profile)
+		env.mustCall(t, member, http.MethodGet, path, nil).decode(t, &profile)
 		if profile.NollaIn == nil || profile.NollaIn.ID != groupID ||
 			profile.NollaIn.Name != "Old nolla group" || profile.NollaIn.Year != year {
 			t.Errorf("GET %s as %s: nollaIn %+v, want group %s of %d",
-				path, c.label, profile.NollaIn, groupID, year)
+				path, member.label, profile.NollaIn, groupID, year)
 		}
 	}
 
 	var other map[string]any
-	e.mustCall(t, e.as(3), http.MethodGet, "/members/"+e.members[1].StudentID, nil).
+	env.mustCall(t, env.as(3), http.MethodGet, "/members/"+env.members[1].StudentID, nil).
 		decode(t, &other)
 	if _, has := other["nollaIn"]; has {
 		t.Errorf("nollaIn on a member who was never a nolla: %v", other["nollaIn"])

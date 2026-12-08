@@ -274,21 +274,21 @@ func (s *seeder) committees() error {
 	}
 	s.committeeIDs = map[string]string{}
 	created := map[string]bool{}
-	for _, c := range committeeList {
-		base := logos + c.shortName + "/SVG/"
+	for _, committee := range committeeList {
+		base := logos + committee.shortName + "/SVG/"
 		id, err := s.insertID(`
 			INSERT INTO committees (name_sv, short_name, light_image_url, dark_image_url,
 				mono_image_url, symbol_url)
 			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-			c.nameSv, c.shortName, base+"full/light.svg", base+"full/dark.svg",
+			committee.nameSv, committee.shortName, base+"full/light.svg", base+"full/dark.svg",
 			base+"full/bw.svg", base+"symbol/dark.svg",
 		)
 		if err != nil {
 			return err
 		}
-		s.committeeIDs[c.shortName] = id
+		s.committeeIDs[committee.shortName] = id
 
-		for _, positionID := range committees.CommitteePositionIDs(c.shortName) {
+		for _, positionID := range committees.CommitteePositionIDs(committee.shortName) {
 			if created[positionID] {
 				continue
 			}

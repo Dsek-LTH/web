@@ -13,7 +13,7 @@ type AdminSettingKeyPath struct {
 	Key string `path:"key"`
 }
 
-func registerAdminSettingsRoutes(api huma.API, svc *adminsettings.Service) {
+func registerAdminSettingsRoutes(api huma.API, service *adminsettings.Service) {
 	tags := []string{"Admin"}
 
 	huma.Register(api, huma.Operation{
@@ -24,7 +24,7 @@ func registerAdminSettingsRoutes(api huma.API, svc *adminsettings.Service) {
 		Summary:     "List admin settings",
 		Description: "Operator key/value settings, e.g. the Discord webhook. Needs admin:settings:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []adminsettings.AdminSetting }, error) {
-		items, err := svc.List(ctx)
+		items, err := service.List(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -43,7 +43,7 @@ func registerAdminSettingsRoutes(api huma.API, svc *adminsettings.Service) {
 		Body adminsettings.AdminSettingInput
 	},
 	) (*struct{ Body adminsettings.AdminSetting }, error) {
-		setting, err := svc.Upsert(ctx, input.Key, input.Body.Value)
+		setting, err := service.Upsert(ctx, input.Key, input.Body.Value)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -59,7 +59,7 @@ func registerAdminSettingsRoutes(api huma.API, svc *adminsettings.Service) {
 		Description:   "Needs admin:settings:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *AdminSettingKeyPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Key); err != nil {
+		if err := service.Delete(ctx, input.Key); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

@@ -55,28 +55,28 @@ func (c *client) do(
 		bodyReader = bytes.NewReader(b)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, reqURL, bodyReader)
+	request, err := http.NewRequestWithContext(ctx, method, reqURL, bodyReader)
 	if err != nil {
 		return nil, fmt.Errorf("links: build request: %w", err)
 	}
-	req.Header.Set("X-Api-Key", c.apiKey)
+	request.Header.Set("X-Api-Key", c.apiKey)
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Content-Type", "application/json")
 	}
-	req.Header.Set("Accept", "application/json")
+	request.Header.Set("Accept", "application/json")
 
-	resp, err := c.http.Do(req)
+	response, err := c.http.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("links: request %s %s: %w", method, path, err)
 	}
-	defer resp.Body.Close()
+	defer response.Body.Close()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(response.Body)
 	if err != nil {
 		return nil, fmt.Errorf("links: read response: %w", err)
 	}
 
-	if resp.StatusCode >= 400 {
+	if response.StatusCode >= 400 {
 		var problem problemDetails
 		_ = json.Unmarshal(respBody, &problem)
 		reason := problem.Detail
@@ -84,14 +84,14 @@ func (c *client) do(
 			reason = problem.Title
 		}
 		if reason == "" {
-			reason = fmt.Sprintf("status %d", resp.StatusCode)
+			reason = fmt.Sprintf("status %d", response.StatusCode)
 		}
 		// Keep what kind of failure it was: a missing link is a 404, Shlink
 		// failing is a server error, the rest is the caller's input.
 		switch {
-		case resp.StatusCode == http.StatusNotFound:
+		case response.StatusCode == http.StatusNotFound:
 			return nil, fmt.Errorf("%w: shlink: %s", ErrNotFound, reason)
-		case resp.StatusCode >= 500:
+		case response.StatusCode >= 500:
 			return nil, fmt.Errorf("links: shlink %s %s: %s", method, path, reason)
 		default:
 			return nil, invalidf("shlink error: %s", reason)

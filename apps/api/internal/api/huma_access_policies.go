@@ -9,7 +9,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/accesspolicies"
 )
 
-func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
+func registerAccessPolicyRoutes(api huma.API, service *accesspolicies.Service) {
 	tags := []string{"Access policies"}
 
 	huma.Register(api, huma.Operation{
@@ -27,7 +27,7 @@ func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
 		if input.APIName != "" {
 			apiName = &input.APIName
 		}
-		items, err := svc.List(ctx, apiName)
+		items, err := service.List(ctx, apiName)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -45,7 +45,7 @@ func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
 		Body []accesspolicies.AccessPolicyAPIName
 	}, error,
 	) {
-		names, err := svc.ListAPINames(ctx)
+		names, err := service.ListAPINames(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -66,7 +66,7 @@ func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
 		Body accesspolicies.AccessPolicyBulkInput
 	},
 	) (*struct{ Body []accesspolicies.AccessPolicy }, error) {
-		policies, err := svc.CreateBulk(ctx, input.Body)
+		policies, err := service.CreateBulk(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -85,7 +85,7 @@ func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
 		Body accesspolicies.AccessPolicyInput
 	},
 	) (*struct{ Body accesspolicies.AccessPolicy }, error) {
-		policy, err := svc.Create(ctx, input.Body)
+		policy, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -101,7 +101,7 @@ func registerAccessPolicyRoutes(api huma.API, svc *accesspolicies.Service) {
 		Description:   "Needs core:access:api:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.ID); err != nil {
+		if err := service.Delete(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

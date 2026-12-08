@@ -26,7 +26,7 @@ func TestPreparedFilename(t *testing.T) {
 }
 
 func TestObjectURLEscapesSegments(t *testing.T) {
-	s := &Store{cfg: Config{BaseURL: "https://minio.example"}}
+	s := &Store{config: Config{BaseURL: "https://minio.example"}}
 	got := s.objectURL("documents", "public/2026/S1/Protokoll v1.2 #1.pdf")
 	want := "https://minio.example/documents/public/2026/S1/Protokoll%20v1.2%20%231.pdf"
 	if got != want {

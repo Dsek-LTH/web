@@ -29,16 +29,16 @@ func (p *popplerClient) healthy(ctx context.Context) bool {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.url+"/health", nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, p.url+"/health", nil)
 	if err != nil {
 		return false
 	}
-	res, err := p.http.Do(req)
+	response, err := p.http.Do(request)
 	if err != nil {
 		return false
 	}
-	res.Body.Close()
-	return res.StatusCode < 300
+	response.Body.Close()
+	return response.StatusCode < 300
 }
 
 func (p *popplerClient) toText(ctx context.Context, pdf []byte, fileName string) (string, error) {
@@ -59,20 +59,20 @@ func (p *popplerClient) toText(ctx context.Context, pdf []byte, fileName string)
 	if err := form.Close(); err != nil {
 		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url, &body)
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url, &body)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Content-Type", form.FormDataContentType())
-	res, err := p.http.Do(req)
+	request.Header.Set("Content-Type", form.FormDataContentType())
+	response, err := p.http.Do(request)
 	if err != nil {
 		return "", err
 	}
-	defer res.Body.Close()
-	if res.StatusCode >= 300 {
-		return "", fmt.Errorf("poppler: %s", res.Status)
+	defer response.Body.Close()
+	if response.StatusCode >= 300 {
+		return "", fmt.Errorf("poppler: %s", response.Status)
 	}
-	text, err := io.ReadAll(res.Body)
+	text, err := io.ReadAll(response.Body)
 	if err != nil {
 		return "", err
 	}
@@ -98,22 +98,22 @@ func fetchPDF(ctx context.Context, client *http.Client, docURL string) ([]byte, 
 		docURL = "https://github.com/Dsek-LTH/" + docURL
 		wantType = "application/octet-stream"
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, docURL, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, docURL, nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := client.Do(req)
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
-	if res.StatusCode >= 300 {
-		return nil, fmt.Errorf("fetch %s: %s", docURL, res.Status)
+	defer response.Body.Close()
+	if response.StatusCode >= 300 {
+		return nil, fmt.Errorf("fetch %s: %s", docURL, response.Status)
 	}
-	if !strings.HasPrefix(res.Header.Get("Content-Type"), wantType) {
+	if !strings.HasPrefix(response.Header.Get("Content-Type"), wantType) {
 		return nil, fmt.Errorf("not a PDF: %s", docURL)
 	}
-	return io.ReadAll(io.LimitReader(res.Body, maxPDFSize))
+	return io.ReadAll(io.LimitReader(response.Body, maxPDFSize))
 }
 
 var (

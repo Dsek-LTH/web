@@ -72,22 +72,22 @@ func (s *Service) ListAPINames(ctx context.Context) ([]AccessPolicyAPIName, erro
 	return names, nil
 }
 
-// CreateBulk grants in.APIName to every role in in.Roles and every member
-// in in.StudentIDs at once, as the admin access page adds several in one
+// CreateBulk grants input.APIName to every role in input.Roles and every member
+// in input.StudentIDs at once, as the admin access page adds several in one
 // submit. All-or-nothing: an unknown student ID rejects the whole batch,
 // and the inserts are a single statement.
 func (s *Service) CreateBulk(
 	ctx context.Context,
-	in AccessPolicyBulkInput,
+	input AccessPolicyBulkInput,
 ) ([]AccessPolicy, error) {
 	if err := auth.Require(ctx, apinames.AccessPolicyCreate); err != nil {
 		return nil, err
 	}
-	if in.APIName == "" {
+	if input.APIName == "" {
 		return nil, invalidf("apiName is required")
 	}
-	roles := nonEmptyUnique(in.Roles)
-	studentIDs := nonEmptyUnique(in.StudentIDs)
+	roles := nonEmptyUnique(input.Roles)
+	studentIDs := nonEmptyUnique(input.StudentIDs)
 	if len(roles)+len(studentIDs) == 0 {
 		return nil, invalidf("no roles or studentIds given")
 	}
@@ -101,7 +101,7 @@ func (s *Service) CreateBulk(
 		}
 	}
 	rows, err := s.queries.CreateAccessPoliciesBulk(ctx, db.CreateAccessPoliciesBulkParams{
-		ApiName:    in.APIName,
+		ApiName:    input.APIName,
 		Roles:      roles,
 		StudentIds: studentIDs,
 	})
@@ -133,32 +133,35 @@ func nonEmptyUnique(values []string) []string {
 	return out
 }
 
-// Create grants in.APIName to exactly one of in.Role/in.StudentID. The
+// Create grants input.APIName to exactly one of input.Role/input.StudentID. The
 // database has a CHECK constraint for this too; checking here first gives
 // a bad request a clear 422 (or 404 for an unknown member) instead of a
 // constraint-violation error.
-func (s *Service) Create(ctx context.Context, in AccessPolicyInput) (*AccessPolicy, error) {
+func (s *Service) Create(ctx context.Context, input AccessPolicyInput) (*AccessPolicy, error) {
 	if err := auth.Require(ctx, apinames.AccessPolicyCreate); err != nil {
 		return nil, err
 	}
-	hasRole := in.Role != nil && *in.Role != ""
-	hasStudentID := in.StudentID != nil && *in.StudentID != ""
+	hasRole := input.Role != nil && *input.Role != ""
+	hasStudentID := input.StudentID != nil && *input.StudentID != ""
 	if hasRole == hasStudentID {
 		return nil, invalidf("exactly one of role or studentId must be set")
 	}
 	if hasStudentID {
-		if _, err := s.queries.GetMemberByStudentID(ctx, dbutil.ToText(in.StudentID)); err != nil {
+		if _, err := s.queries.GetMemberByStudentID(
+			ctx,
+			dbutil.ToText(input.StudentID),
+		); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, invalidf("no member with studentId %q", *in.StudentID)
+				return nil, invalidf("no member with studentId %q", *input.StudentID)
 			}
 			return nil, fmt.Errorf("look up member: %w", err)
 		}
 	}
 
 	row, err := s.queries.CreateAccessPolicy(ctx, db.CreateAccessPolicyParams{
-		ApiName:   in.APIName,
-		Role:      dbutil.ToText(in.Role),
-		StudentID: dbutil.ToText(in.StudentID),
+		ApiName:   input.APIName,
+		Role:      dbutil.ToText(input.Role),
+		StudentID: dbutil.ToText(input.StudentID),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create access policy: %w", err)

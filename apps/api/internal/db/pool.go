@@ -42,19 +42,19 @@ func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 // (a separate database/sql-based connection, not pgx, but hitting the same
 // Postgres) can apply the same rewrite.
 func NormalizeDSN(dsn string) (string, error) {
-	u, err := url.Parse(dsn)
+	dsnURL, err := url.Parse(dsn)
 	if err != nil {
 		return "", err
 	}
 
-	q := u.Query()
+	q := dsnURL.Query()
 	if schema := q.Get("schema"); schema != "" {
 		q.Del("schema")
 		if q.Get("search_path") == "" {
 			q.Set("search_path", schema)
 		}
 	}
-	u.RawQuery = q.Encode()
+	dsnURL.RawQuery = q.Encode()
 
-	return u.String(), nil
+	return dsnURL.String(), nil
 }

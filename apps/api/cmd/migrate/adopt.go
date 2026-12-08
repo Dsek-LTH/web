@@ -28,8 +28,8 @@ const baselineVersion = 20261103200000
 // database with no version and no _prisma_migrations is fresh and gets
 // everything. A tracked database is left alone, unless its version is from
 // before the squash.
-func adoptPrismaDatabase(ctx context.Context, m *migrate.Migrate, dsn string) error {
-	version, _, err := m.Version()
+func adoptPrismaDatabase(ctx context.Context, migrator *migrate.Migrate, dsn string) error {
+	version, _, err := migrator.Version()
 	if err == nil {
 		return checkKnownVersion(version)
 	}
@@ -78,7 +78,7 @@ func adoptPrismaDatabase(ctx context.Context, m *migrate.Migrate, dsn string) er
 		"adopting a Prisma-migrated database: recording %d (baseline) as applied",
 		baselineVersion,
 	)
-	return m.Force(baselineVersion)
+	return migrator.Force(baselineVersion)
 }
 
 type prismaRow struct {

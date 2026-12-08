@@ -8,10 +8,10 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
-func toOpeningHour(row db.Markdown, loc string) CafeOpeningHours {
+func toOpeningHour(row db.Markdown, language string) CafeOpeningHours {
 	return CafeOpeningHours{
 		Name:       row.Name,
-		Markdown:   dbutil.ResolveName(row.MarkdownSv, dbutil.TextPtr(row.MarkdownEn), loc),
+		Markdown:   dbutil.ResolveName(row.MarkdownSv, dbutil.TextPtr(row.MarkdownEn), language),
 		MarkdownSv: row.MarkdownSv,
 		MarkdownEn: dbutil.TextPtr(row.MarkdownEn),
 	}

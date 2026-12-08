@@ -15,11 +15,11 @@ import (
 // RealNotifier implements integrations.Notifier. Callers pass what
 // happened; the notification's title and message are written here.
 type RealNotifier struct {
-	svc *Service
+	service *Service
 }
 
-func NewRealNotifier(svc *Service) *RealNotifier {
-	return &RealNotifier{svc: svc}
+func NewRealNotifier(service *Service) *RealNotifier {
+	return &RealNotifier{service: service}
 }
 
 var _ integrations.Notifier = (*RealNotifier)(nil)
@@ -29,11 +29,11 @@ var _ integrations.Notifier = (*RealNotifier)(nil)
 var stockholm = mustLoadLocation("Europe/Stockholm")
 
 func mustLoadLocation(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
+	language, err := time.LoadLocation(name)
 	if err != nil {
 		panic(err)
 	}
-	return loc
+	return language
 }
 
 // bookingTime formats t as "DD/MM HH:mm" in Swedish time.
@@ -44,19 +44,19 @@ func bookingTime(t time.Time) string {
 // NotifyNewArticle notifies the members following the article's tags.
 func (n *RealNotifier) NotifyNewArticle(
 	ctx context.Context,
-	a integrations.ArticleNotification,
+	article integrations.ArticleNotification,
 ) error {
 	var tagIDs []pgtype.UUID
 	var err error
-	if len(a.TagIDs) > 0 {
-		tagIDs, err = dbutil.ParseUUIDs(a.TagIDs)
+	if len(article.TagIDs) > 0 {
+		tagIDs, err = dbutil.ParseUUIDs(article.TagIDs)
 		if err != nil {
 			return invalidf("invalid tag id: %v", err)
 		}
 	}
 	var memberIDs []string
 	if len(tagIDs) > 0 {
-		rows, err := n.svc.queries.ListMembersSubscribedToAnyTag(ctx, tagIDs)
+		rows, err := n.service.queries.ListMembersSubscribedToAnyTag(ctx, tagIDs)
 		if err != nil {
 			return fmt.Errorf("list tag-subscribed members: %w", err)
 		}
@@ -71,37 +71,37 @@ func (n *RealNotifier) NotifyNewArticle(
 		return nil
 	}
 
-	message := a.NotificationText
+	message := article.NotificationText
 	if message == "" {
-		message = cut(plainText(a.BodySv), 254)
+		message = cut(plainText(article.BodySv), 254)
 	}
 
 	params := SendParams{
-		Title:     a.HeaderSv,
+		Title:     article.HeaderSv,
 		Message:   message,
 		Type:      TypeNewArticle,
-		Link:      "/news/" + a.Slug,
+		Link:      "/news/" + article.Slug,
 		MemberIDs: memberIDs,
 	}
-	if a.AuthorID != "" {
-		params.FromAuthorID = &a.AuthorID
+	if article.AuthorID != "" {
+		params.FromAuthorID = &article.AuthorID
 	}
-	return n.svc.Send(ctx, params)
+	return n.service.Send(ctx, params)
 }
 
 // NotifyLike notifies an article's author of a like.
-func (n *RealNotifier) NotifyLike(ctx context.Context, l integrations.LikeNotification) error {
-	likerName, err := n.svc.memberFullName(ctx, l.LikedByMemberID)
+func (n *RealNotifier) NotifyLike(ctx context.Context, like integrations.LikeNotification) error {
+	likerName, err := n.service.memberFullName(ctx, like.LikedByMemberID)
 	if err != nil {
 		return err
 	}
-	fromMemberID := l.LikedByMemberID
-	return n.svc.Send(ctx, SendParams{
-		Title:        l.HeaderSv,
+	fromMemberID := like.LikedByMemberID
+	return n.service.Send(ctx, SendParams{
+		Title:        like.HeaderSv,
 		Message:      fmt.Sprintf("%s har gillat din nyhet", likerName),
 		Type:         TypeNewsLike,
-		Link:         "/news/" + l.Slug,
-		MemberIDs:    []string{l.ArticleAuthorMemberID},
+		Link:         "/news/" + like.Slug,
+		MemberIDs:    []string{like.ArticleAuthorMemberID},
 		FromMemberID: &fromMemberID,
 	})
 }
@@ -110,22 +110,22 @@ func (n *RealNotifier) NotifyLike(ctx context.Context, l integrations.LikeNotifi
 // booking request. The bookable names are in the booker's language.
 func (n *RealNotifier) NotifyNewBookingRequest(
 	ctx context.Context,
-	b integrations.BookingRequestNotification,
+	booking integrations.BookingRequestNotification,
 ) error {
-	requesterName, err := n.svc.memberPlainName(ctx, b.RequesterMemberID)
+	requesterName, err := n.service.memberPlainName(ctx, booking.RequesterMemberID)
 	if err != nil {
 		return err
 	}
-	return n.svc.Send(ctx, SendParams{
-		Title: fmt.Sprintf("New booking request: %s", b.Event),
+	return n.service.Send(ctx, SendParams{
+		Title: fmt.Sprintf("New booking request: %s", booking.Event),
 		Message: fmt.Sprintf(
 			"%s wants to book '%s' from %s until %s.",
-			requesterName, strings.Join(b.BookableNames, ", "),
-			bookingTime(b.Start), bookingTime(b.End),
+			requesterName, strings.Join(booking.BookableNames, ", "),
+			bookingTime(booking.Start), bookingTime(booking.End),
 		),
 		Type:      TypeBookingRequest,
-		Link:      "/bookings/admin/" + b.BookingRequestID,
-		MemberIDs: []string{b.RecipientMemberID},
+		Link:      "/bookings/admin/" + booking.BookingRequestID,
+		MemberIDs: []string{booking.RecipientMemberID},
 	})
 }
 
@@ -148,7 +148,7 @@ func (n *RealNotifier) NotifyBookingRequestStatus(
 		fromMemberID := b.RequesterMemberID
 		params.FromMemberID = &fromMemberID
 	}
-	return n.svc.Send(ctx, params)
+	return n.service.Send(ctx, params)
 }
 
 // NotifyEventGoing tells an event's author someone is going.
@@ -168,39 +168,39 @@ func (n *RealNotifier) NotifyEventInterested(
 }
 
 // NotifyPing tells a member they were pinged.
-func (n *RealNotifier) NotifyPing(ctx context.Context, p integrations.PingNotification) error {
-	senderName, err := n.svc.memberFullName(ctx, p.FromMemberID)
+func (n *RealNotifier) NotifyPing(ctx context.Context, ping integrations.PingNotification) error {
+	senderName, err := n.service.memberFullName(ctx, ping.FromMemberID)
 	if err != nil {
 		return err
 	}
-	fromMemberID := p.FromMemberID
-	return n.svc.Send(ctx, SendParams{
+	fromMemberID := ping.FromMemberID
+	return n.service.Send(ctx, SendParams{
 		Title:        "PING!",
 		Message:      senderName + " har pingat dig!",
 		Type:         TypePing,
-		Link:         "/members/" + p.FromStudentID,
-		MemberIDs:    []string{p.ToMemberID},
+		Link:         "/members/" + ping.FromStudentID,
+		MemberIDs:    []string{ping.ToMemberID},
 		FromMemberID: &fromMemberID,
 	})
 }
 
 func (n *RealNotifier) notifyEventRSVP(
 	ctx context.Context,
-	e integrations.EventNotification,
+	event integrations.EventNotification,
 	notifType NotificationType,
 	suffix string,
 ) error {
-	actorName, err := n.svc.memberFullName(ctx, e.ActingMemberID)
+	actorName, err := n.service.memberFullName(ctx, event.ActingMemberID)
 	if err != nil {
 		return err
 	}
-	fromMemberID := e.ActingMemberID
-	return n.svc.Send(ctx, SendParams{
-		Title:        e.TitleSv,
+	fromMemberID := event.ActingMemberID
+	return n.service.Send(ctx, SendParams{
+		Title:        event.TitleSv,
 		Message:      fmt.Sprintf("%s %s", actorName, suffix),
 		Type:         notifType,
-		Link:         "/events/" + e.Slug,
-		MemberIDs:    []string{e.OrganizerMemberID},
+		Link:         "/events/" + event.Slug,
+		MemberIDs:    []string{event.OrganizerMemberID},
 		FromMemberID: &fromMemberID,
 	})
 }

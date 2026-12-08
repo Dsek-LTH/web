@@ -249,19 +249,19 @@ func main() {
 		}
 	}
 	files := 0
-	for _, o := range writes {
+	for _, write := range writes {
 		_, err := client.PutObject(
 			ctx,
-			o.bucket,
-			o.key,
-			bytes.NewReader(o.body),
-			int64(len(o.body)),
-			minio.PutObjectOptions{ContentType: o.contentType},
+			write.bucket,
+			write.key,
+			bytes.NewReader(write.body),
+			int64(len(write.body)),
+			minio.PutObjectOptions{ContentType: write.contentType},
 		)
 		if err != nil {
-			log.Fatalf("write %s/%s: %v", o.bucket, o.key, err)
+			log.Fatalf("write %s/%s: %v", write.bucket, write.key, err)
 		}
-		if o.contentType == "application/pdf" {
+		if write.contentType == "application/pdf" {
 			files++
 		}
 	}

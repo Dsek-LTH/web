@@ -126,21 +126,21 @@ func acquire(ctx context.Context) (release func(), err error) {
 
 func process(data []byte, maxWidth int) (*Image, error) {
 	contentType := http.DetectContentType(data)
-	f, ok := formats[contentType]
+	format, ok := formats[contentType]
 	if !ok {
 		return nil, fmt.Errorf(
 			"%w: only JPEG, PNG, WebP and GIF images are allowed",
 			ErrInvalidImage,
 		)
 	}
-	cfg, err := f.decodeConfig(bytes.NewReader(data))
+	config, err := format.decodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%w: could not read the image: %v", ErrInvalidImage, err)
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 {
+	if config.Width <= 0 || config.Height <= 0 {
 		return nil, fmt.Errorf("%w: the image is empty", ErrInvalidImage)
 	}
-	long, short := max(cfg.Width, cfg.Height), min(cfg.Width, cfg.Height)
+	long, short := max(config.Width, config.Height), min(config.Width, config.Height)
 	if long > MaxSide || long > maxAspect*short {
 		return nil, fmt.Errorf(
 			"%w: the image can be at most %d pixels on a side and %d times as wide as tall (or the other way)",
@@ -149,8 +149,8 @@ func process(data []byte, maxWidth int) (*Image, error) {
 			maxAspect,
 		)
 	}
-	pixels := int64(cfg.Width) * int64(cfg.Height)
-	perPixel := bytesPerPixel(cfg.ColorModel)
+	pixels := int64(config.Width) * int64(config.Height)
+	perPixel := bytesPerPixel(config.ColorModel)
 	if contentType == "image/jpeg" && jpegProgressive(data) {
 		// The decoder keeps every DCT coefficient of a progressive JPEG:
 		// 2 bytes a pixel per component.
@@ -164,7 +164,7 @@ func process(data []byte, maxWidth int) (*Image, error) {
 		)
 	}
 
-	src, err := f.decode(bytes.NewReader(data))
+	src, err := format.decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%w: could not read the image: %v", ErrInvalidImage, err)
 	}
@@ -228,8 +228,8 @@ func bytesPerPixel(model color.Model) int64 {
 // less than twice the target width, a band of rows at a time, and the rest
 // is bilinear, which needs no extra memory.
 func scale(src image.Image, maxWidth int, swapped bool) *image.RGBA {
-	sb := src.Bounds()
-	w, h := sb.Dx(), sb.Dy()
+	sourceBounds := src.Bounds()
+	w, h := sourceBounds.Dx(), sourceBounds.Dy()
 	finalWidth := w
 	if swapped {
 		finalWidth = h
@@ -242,10 +242,10 @@ func scale(src image.Image, maxWidth int, swapped bool) *image.RGBA {
 	dh := max(1, int(float64(h)*ratio+0.5))
 	if k := finalWidth / maxWidth; k >= 2 {
 		src = boxReduce(src, k)
-		sb = src.Bounds()
+		sourceBounds = src.Bounds()
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-	draw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, sb, draw.Src, nil)
+	draw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, sourceBounds, draw.Src, nil)
 	return dst
 }
 
@@ -253,21 +253,21 @@ func scale(src image.Image, maxWidth int, swapped bool) *image.RGBA {
 // blocks at the right and bottom edges average what they have). Rows are
 // converted to RGBA k at a time, so only one band is held besides the
 // result.
-func boxReduce(src image.Image, k int) *image.RGBA {
+func boxReduce(src image.Image, factor int) *image.RGBA {
 	sb := src.Bounds()
-	w, h := sb.Dx(), sb.Dy()
-	out := image.NewRGBA(image.Rect(0, 0, (w+k-1)/k, (h+k-1)/k))
-	band := image.NewRGBA(image.Rect(0, 0, w, min(k, h)))
+	width, height := sb.Dx(), sb.Dy()
+	out := image.NewRGBA(image.Rect(0, 0, (width+factor-1)/factor, (height+factor-1)/factor))
+	band := image.NewRGBA(image.Rect(0, 0, width, min(factor, height)))
 	sums := make([][4]uint32, out.Rect.Dx())
-	for oy := range out.Rect.Dy() {
-		rows := min(k, h-oy*k)
-		draw.Draw(band, band.Bounds(), src, image.Pt(sb.Min.X, sb.Min.Y+oy*k), draw.Src)
+	for outputY := range out.Rect.Dy() {
+		rows := min(factor, height-outputY*factor)
+		draw.Draw(band, band.Bounds(), src, image.Pt(sb.Min.X, sb.Min.Y+outputY*factor), draw.Src)
 		clear(sums)
 		for y := range rows {
-			row := band.Pix[y*band.Stride : y*band.Stride+w*4]
-			for x := range w {
+			row := band.Pix[y*band.Stride : y*band.Stride+width*4]
+			for x := range width {
 				p := row[x*4 : x*4+4]
-				s := &sums[x/k]
+				s := &sums[x/factor]
 				s[0] += uint32(p[0])
 				s[1] += uint32(p[1])
 				s[2] += uint32(p[2])
@@ -275,8 +275,8 @@ func boxReduce(src image.Image, k int) *image.RGBA {
 			}
 		}
 		for ox, s := range sums {
-			n := uint32(min(k, w-ox*k) * rows)
-			d := oy*out.Stride + ox*4
+			n := uint32(min(factor, width-ox*factor) * rows)
+			d := outputY*out.Stride + ox*4
 			for c := range 4 {
 				out.Pix[d+c] = uint8((s[c] + n/2) / n)
 			}
@@ -288,9 +288,9 @@ func boxReduce(src image.Image, k int) *image.RGBA {
 // orient applies an EXIF orientation (2-8) to m, into a new RGBA image.
 // RGBA (a scaled picture) and YCbCr (a JPEG as decoded) are read directly;
 // anything else is converted to RGBA first.
-func orient(m image.Image, orientation int) *image.RGBA {
+func orient(source image.Image, orientation int) *image.RGBA {
 	var pixel func(x, y int) [4]byte
-	switch src := m.(type) {
+	switch src := source.(type) {
 	case *image.RGBA:
 		pixel = func(x, y int) [4]byte {
 			i := src.PixOffset(x, y)
@@ -303,39 +303,39 @@ func orient(m image.Image, orientation int) *image.RGBA {
 			return [4]byte{r, g, b, 0xff}
 		}
 	default:
-		rgba := image.NewRGBA(m.Bounds())
-		draw.Draw(rgba, rgba.Bounds(), m, m.Bounds().Min, draw.Src)
+		rgba := image.NewRGBA(source.Bounds())
+		draw.Draw(rgba, rgba.Bounds(), source, source.Bounds().Min, draw.Src)
 		return orient(rgba, orientation)
 	}
 
-	b := m.Bounds()
-	w, h := b.Dx(), b.Dy()
-	dw, dh := w, h
+	bounds := source.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	dw, dh := width, height
 	if orientation >= 5 {
-		dw, dh = h, w
+		dw, dh = height, width
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-	for sy := range h {
-		for sx := range w {
-			var dx, dy int
+	for sourceY := range height {
+		for sourceX := range width {
+			var targetX, targetY int
 			switch orientation {
 			case 2: // mirrored horizontally
-				dx, dy = w-1-sx, sy
+				targetX, targetY = width-1-sourceX, sourceY
 			case 3: // rotated 180
-				dx, dy = w-1-sx, h-1-sy
+				targetX, targetY = width-1-sourceX, height-1-sourceY
 			case 4: // mirrored vertically
-				dx, dy = sx, h-1-sy
+				targetX, targetY = sourceX, height-1-sourceY
 			case 5: // transposed
-				dx, dy = sy, sx
+				targetX, targetY = sourceY, sourceX
 			case 6: // needs a 90 degree clockwise turn
-				dx, dy = h-1-sy, sx
+				targetX, targetY = height-1-sourceY, sourceX
 			case 7: // transversed
-				dx, dy = h-1-sy, w-1-sx
+				targetX, targetY = height-1-sourceY, width-1-sourceX
 			case 8: // needs a 90 degree counterclockwise turn
-				dx, dy = sy, w-1-sx
+				targetX, targetY = sourceY, width-1-sourceX
 			}
-			p := pixel(b.Min.X+sx, b.Min.Y+sy)
-			d := dy*dst.Stride + dx*4
+			p := pixel(bounds.Min.X+sourceX, bounds.Min.Y+sourceY)
+			d := targetY*dst.Stride + targetX*4
 			copy(dst.Pix[d:d+4], p[:])
 		}
 	}

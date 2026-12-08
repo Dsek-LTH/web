@@ -334,7 +334,7 @@ func (r response) decode(t *testing.T, v any) {
 }
 
 // call makes one request as c; body is JSON-encoded unless it's nil.
-func (e *environment) call(t *testing.T, c caller, method, path string, body any) response {
+func (e *environment) call(t *testing.T, identity caller, method, path string, body any) response {
 	t.Helper()
 	var reader io.Reader
 	contentType := ""
@@ -350,19 +350,19 @@ func (e *environment) call(t *testing.T, c caller, method, path string, body any
 		}
 		reader, contentType = bytes.NewReader(data), "application/json"
 	}
-	req := httptest.NewRequest(method, path, reader)
+	request := httptest.NewRequest(method, path, reader)
 	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
+		request.Header.Set("Content-Type", contentType)
 	}
-	if c.identity.MemberID != "" || len(c.identity.Policies) > 0 {
-		raw, err := json.Marshal(c.identity)
+	if identity.identity.MemberID != "" || len(identity.identity.Policies) > 0 {
+		raw, err := json.Marshal(identity.identity)
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Header.Set(identityHeader, string(raw))
+		request.Header.Set(identityHeader, string(raw))
 	}
 	rec := httptest.NewRecorder()
-	e.handler.ServeHTTP(rec, req)
+	e.handler.ServeHTTP(rec, request)
 	return response{status: rec.Code, body: rec.Body.Bytes()}
 }
 
@@ -390,9 +390,9 @@ var pngFile = formFile{name: "pixel.png", data: []byte{
 func (f form) encode(t *testing.T) ([]byte, string) {
 	t.Helper()
 	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
+	writer := multipart.NewWriter(&buf)
 	for k, v := range f.fields {
-		if err := w.WriteField(k, v); err != nil {
+		if err := writer.WriteField(k, v); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -402,7 +402,7 @@ func (f form) encode(t *testing.T) ([]byte, string) {
 			h.Set("Content-Disposition",
 				fmt.Sprintf(`form-data; name="%s"; filename="%s"`, field, file.name))
 			h.Set("Content-Type", http.DetectContentType(file.data))
-			part, err := w.CreatePart(h)
+			part, err := writer.CreatePart(h)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -411,10 +411,10 @@ func (f form) encode(t *testing.T) ([]byte, string) {
 			}
 		}
 	}
-	if err := w.Close(); err != nil {
+	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	return buf.Bytes(), w.FormDataContentType()
+	return buf.Bytes(), writer.FormDataContentType()
 }
 
 // one returns the single text value of query (setup data from the seed).
@@ -430,11 +430,11 @@ func (e *environment) one(t *testing.T, query string, args ...any) string {
 // mustCall is call for setup steps that have to succeed.
 func (e *environment) mustCall(t *testing.T, c caller, method, path string, body any) response {
 	t.Helper()
-	res := e.call(t, c, method, path, body)
-	if res.status >= 300 {
-		t.Fatalf("setup %s %s as %s: %d %s", method, path, c.label, res.status, res.body)
+	response := e.call(t, c, method, path, body)
+	if response.status >= 300 {
+		t.Fatalf("setup %s %s as %s: %d %s", method, path, c.label, response.status, response.body)
 	}
-	return res
+	return response
 }
 
 // outcome is what a case expects.
@@ -490,10 +490,10 @@ type accessCase struct {
 func (e *environment) check(t *testing.T, cases []accessCase) {
 	t.Helper()
 	for _, c := range cases {
-		res := e.call(t, c.as, c.method, c.path, c.body)
-		if !c.want.matches(res.status) {
+		response := e.call(t, c.as, c.method, c.path, c.body)
+		if !c.want.matches(response.status) {
 			t.Errorf("%s %s as %s: got %d, want %s: %s",
-				c.method, c.path, c.as.label, res.status, c.want, truncate(res.body))
+				c.method, c.path, c.as.label, response.status, c.want, truncate(response.body))
 		}
 	}
 }

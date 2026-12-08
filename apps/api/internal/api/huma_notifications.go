@@ -17,7 +17,7 @@ type notificationSettingsOutput struct {
 	Body notifications.NotificationSettings
 }
 
-func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
+func registerNotificationRoutes(api huma.API, service *notifications.Service) {
 	tags := []string{"Notifications"}
 
 	huma.Register(api, huma.Operation{
@@ -38,7 +38,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Body notifications.NotificationList
 	}, error,
 	) {
-		groups, hasMore, err := svc.List(ctx, input.Nollning, input.Page, input.PageSize)
+		groups, hasMore, err := service.List(ctx, input.Nollning, input.Page, input.PageSize)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -57,7 +57,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Summary:     "Count your unread notifications",
 		Description: "The notification bell's badge.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body notifications.UnreadCount }, error) {
-		n, err := svc.UnreadCount(ctx)
+		n, err := service.UnreadCount(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -75,7 +75,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Description:   "The given ones, or every unread one.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *notificationIDsInput) (*struct{}, error) {
-		if err := svc.MarkRead(ctx, nil, input.IDs); err != nil {
+		if err := service.MarkRead(ctx, nil, input.IDs); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -90,7 +90,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Description:   "The given ones, or every one.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *notificationIDsInput) (*struct{}, error) {
-		if err := svc.Delete(ctx, nil, input.IDs); err != nil {
+		if err := service.Delete(ctx, nil, input.IDs); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -107,7 +107,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Description:   "Ties a device's Expo push token to the signed-in member (taking it over from anyone else).",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *struct{ Body notifications.PushTokenInput }) (*struct{}, error) {
-		if err := svc.UpsertExpoToken(ctx, input.Body.Token); err != nil {
+		if err := service.UpsertExpoToken(ctx, input.Body.Token); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -121,7 +121,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Summary:     "Get your notification settings",
 		Description: "What the signed-in member gets notified about.",
 	}, func(ctx context.Context, _ *struct{}) (*notificationSettingsOutput, error) {
-		settings, err := svc.GetSettings(ctx)
+		settings, err := service.GetSettings(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -139,10 +139,10 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Body notifications.NotificationSettings
 	},
 	) (*notificationSettingsOutput, error) {
-		if err := svc.PutSettings(ctx, input.Body); err != nil {
+		if err := service.PutSettings(ctx, input.Body); err != nil {
 			return nil, humaServiceError(err)
 		}
-		settings, err := svc.GetSettings(ctx)
+		settings, err := service.GetSettings(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -161,7 +161,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Body notifications.AnnouncementInput
 	},
 	) (*struct{}, error) {
-		if err := svc.SendAnnouncement(ctx, input.Body); err != nil {
+		if err := service.SendAnnouncement(ctx, input.Body); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -181,7 +181,7 @@ func registerNotificationRoutes(api huma.API, svc *notifications.Service) {
 		Body notifications.AnnouncementAudience
 	}, error,
 	) {
-		audience, err := svc.AnnouncementAudience(ctx, input.TagIDs)
+		audience, err := service.AnnouncementAudience(ctx, input.TagIDs)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

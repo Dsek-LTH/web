@@ -29,7 +29,7 @@ func yearOrCurrent(year int32) int32 {
 	return year
 }
 
-func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
+func registerCommitteeRoutes(api huma.API, service *committees.Service) {
 	tags := []string{"Committees"}
 
 	huma.Register(api, huma.Operation{
@@ -40,7 +40,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Summary:     "List committees",
 		Description: "Every committee, with how many active mandates and members it has.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []committees.Committee }, error) {
-		items, err := svc.ListCommittees(ctx)
+		items, err := service.ListCommittees(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -59,7 +59,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Year int32 `query:"year" doc:"Defaults to the current year."`
 	},
 	) (*struct{ Body committees.CommitteeDetail }, error) {
-		detail, err := svc.GetByShortName(ctx, input.ShortName, yearOrCurrent(input.Year))
+		detail, err := service.GetByShortName(ctx, input.ShortName, yearOrCurrent(input.Year))
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -78,7 +78,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Body committees.CommitteeInput
 	},
 	) (*struct{ Body committees.Committee }, error) {
-		committee, err := svc.UpdateCommittee(ctx, input.ShortName, input.Body)
+		committee, err := service.UpdateCommittee(ctx, input.ShortName, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -93,7 +93,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Summary:     "Replace a committee's about text",
 		Description: "Needs core:committee:update.",
 	}, func(ctx context.Context, input *committeeMarkdownInput) (*struct{ Body committees.CommitteeMarkdown }, error) {
-		content, err := svc.UpdateCommitteeMarkdown(ctx, input.ShortName, input.Body)
+		content, err := service.UpdateCommitteeMarkdown(ctx, input.ShortName, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -108,7 +108,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Summary:     "Replace a committee's sidebar links",
 		Description: "Markdown. Needs core:committee:update.",
 	}, func(ctx context.Context, input *committeeMarkdownInput) (*struct{ Body committees.CommitteeMarkdown }, error) {
-		content, err := svc.UpdateCommitteeLinks(ctx, input.ShortName, input.Body)
+		content, err := service.UpdateCommitteeLinks(ctx, input.ShortName, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -123,7 +123,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Summary:     "List positions",
 		Description: "Every position, active or not.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []committees.Position }, error) {
-		items, err := svc.ListPositions(ctx)
+		items, err := service.ListPositions(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -140,7 +140,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 			"During a nollning season, the organizing committee's positions are left out " +
 			"unless the caller has member:see_staben.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []committees.BoardPosition }, error) {
-		items, err := svc.ListBoard(ctx)
+		items, err := service.ListBoard(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -155,7 +155,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Summary:     "Get a position",
 		Description: "With its full mandate history and email aliases.",
 	}, func(ctx context.Context, input *IDPath) (*struct{ Body committees.PositionDetail }, error) {
-		detail, err := svc.GetPosition(ctx, input.ID)
+		detail, err := service.GetPosition(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -174,7 +174,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Body committees.PositionInput
 	},
 	) (*struct{ Body committees.Position }, error) {
-		position, err := svc.UpdatePosition(ctx, input.ID, input.Body)
+		position, err := service.UpdatePosition(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -194,7 +194,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Body committees.MandatesInput
 	},
 	) (*struct{ Body []committees.Mandate }, error) {
-		mandates, err := svc.CreateMandates(ctx, input.ID, input.Body)
+		mandates, err := service.CreateMandates(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -213,7 +213,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Body committees.MandateDatesInput
 	},
 	) (*struct{ Body committees.Mandate }, error) {
-		mandate, err := svc.UpdateMandate(ctx, input.ID, input.Body)
+		mandate, err := service.UpdateMandate(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -229,7 +229,7 @@ func registerCommitteeRoutes(api huma.API, svc *committees.Service) {
 		Description:   "Needs core:mandate:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.DeleteMandate(ctx, input.ID); err != nil {
+		if err := service.DeleteMandate(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

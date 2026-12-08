@@ -129,11 +129,11 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]EventSummary, 
 		return nil, 0, fmt.Errorf("count events: %w", err)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	ids := make([]pgtype.UUID, len(rows))
 	summaries := make([]EventSummary, len(rows))
 	for i, row := range rows {
-		summaries[i] = toEventSummary(row, loc)
+		summaries[i] = toEventSummary(row, language)
 		ids[i] = row.ID
 	}
 
@@ -194,40 +194,40 @@ func (s *Service) GetDeleted(ctx context.Context, eventSlug string) (*EventDetai
 
 // validateInput checks an event's fields, including the lengths of the
 // VARCHAR(255) columns, which would otherwise fail with a 500.
-func validateInput(in EventInput) error {
+func validateInput(input EventInput) error {
 	err := validate.First(
-		validate.Required("titleSv", in.TitleSv),
-		validate.Length("titleSv", in.TitleSv, validate.MaxLen),
-		validate.LengthPtr("titleEn", in.TitleEn, validate.MaxLen),
-		validate.LengthPtr("shortDescriptionSv", in.ShortDescriptionSv, validate.MaxLen),
-		validate.LengthPtr("shortDescriptionEn", in.ShortDescriptionEn, validate.MaxLen),
-		validate.LengthPtr("link", in.Link, validate.MaxLen),
-		validate.LengthPtr("location", in.Location, validate.MaxLen),
-		validate.Length("organizer", in.Organizer, validate.MaxLen),
+		validate.Required("titleSv", input.TitleSv),
+		validate.Length("titleSv", input.TitleSv, validate.MaxLen),
+		validate.LengthPtr("titleEn", input.TitleEn, validate.MaxLen),
+		validate.LengthPtr("shortDescriptionSv", input.ShortDescriptionSv, validate.MaxLen),
+		validate.LengthPtr("shortDescriptionEn", input.ShortDescriptionEn, validate.MaxLen),
+		validate.LengthPtr("link", input.Link, validate.MaxLen),
+		validate.LengthPtr("location", input.Location, validate.MaxLen),
+		validate.Length("organizer", input.Organizer, validate.MaxLen),
 	)
 	switch {
 	case err != nil:
 		return invalidf("%v", err)
-	case !in.EndAt.After(in.StartAt):
+	case !input.EndAt.After(input.StartAt):
 		return invalidf("endAt must be after startAt")
-	case in.Recurring != nil && !in.Recurring.EndAt.After(in.StartAt):
+	case input.Recurring != nil && !input.Recurring.EndAt.After(input.StartAt):
 		return invalidf("recurring.endAt must be after startAt")
 	}
 	return nil
 }
 
-// Create makes a single event, or - when in.Recurring is set - a whole
+// Create makes a single event, or - when input.Recurring is set - a whole
 // series: one RecurringEvent row plus one Event row per computed
 // occurrence (see expandOccurrences), every occurrence sharing the same
 // content but its own start/end datetime and its own sequentially-suffixed
 // slug ("my-event", "my-event-2", ...). Everything is written in one
 // transaction, so an event or series is never left half made.
-func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, error) {
+func (s *Service) Create(ctx context.Context, input EventInput) (*EventDetail, error) {
 	if err := auth.Require(ctx, apinames.EventCreate); err != nil {
 		return nil, err
 	}
 	identity, _ := auth.FromContext(ctx) // Require above guarantees this is present
-	if err := validateInput(in); err != nil {
+	if err := validateInput(input); err != nil {
 		return nil, err
 	}
 
@@ -235,26 +235,26 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 	if err != nil {
 		return nil, invalidf("invalid member id: %v", err)
 	}
-	tagIDs, err := dbutil.ParseUUIDs(in.TagIDs)
+	tagIDs, err := dbutil.ParseUUIDs(input.TagIDs)
 	if err != nil {
 		return nil, invalidf("invalid tag id: %v", err)
 	}
-	nollningSeasonID, err := dbutil.ParseUUIDPtr(in.NollningSeasonID)
+	nollningSeasonID, err := dbutil.ParseUUIDPtr(input.NollningSeasonID)
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
-	if in.NollningSeasonID != nil {
+	if input.NollningSeasonID != nil {
 		if err := auth.Require(ctx, apinames.NollningContentAssociate); err != nil {
 			return nil, err
 		}
 	}
 
-	committeeID, err := s.resolveCommittee(ctx, &in)
+	committeeID, err := s.resolveCommittee(ctx, &input)
 	if err != nil {
 		return nil, err
 	}
 
-	base := slug.Slugify(in.TitleSv)
+	base := slug.Slugify(input.TitleSv)
 	slugCount, err := s.queries.CountEventSlugsWithPrefix(
 		ctx,
 		pgtype.Text{String: dbutil.EscapeLike(base), Valid: true},
@@ -263,7 +263,7 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 		return nil, fmt.Errorf("count slugs: %w", err)
 	}
 
-	if in.Recurring == nil {
+	if input.Recurring == nil {
 		firstSlug := slug.SlugWithCount(base, int(slugCount))
 		var createdSlug string
 		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -271,7 +271,7 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 			created, err := q.CreateEvent(
 				ctx,
 				s.createParams(
-					in,
+					input,
 					authorID,
 					firstSlug,
 					pgtype.UUID{},
@@ -292,8 +292,8 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 	}
 
 	occurrences, err := expandOccurrences(
-		in.StartAt, in.EndAt, in.Recurring.EndAt,
-		in.Recurring.SeparationCount, string(in.Recurring.Type),
+		input.StartAt, input.EndAt, input.Recurring.EndAt,
+		input.Recurring.SeparationCount, string(input.Recurring.Type),
 	)
 	if err != nil {
 		return nil, err
@@ -307,37 +307,44 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 		return nil, fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
-	qtx := s.queries.WithTx(tx)
+	q := s.queries.WithTx(tx)
 
-	recurringID, err := qtx.CreateRecurringEvent(ctx, db.CreateRecurringEventParams{
-		SeparationCount: int32(in.Recurring.SeparationCount),
-		RecurringType:   db.RecurringType(in.Recurring.Type),
+	recurringID, err := q.CreateRecurringEvent(ctx, db.CreateRecurringEventParams{
+		SeparationCount: int32(input.Recurring.SeparationCount),
+		RecurringType:   db.RecurringType(input.Recurring.Type),
 		AuthorID:        authorID,
-		StartDatetime:   dbutil.ToTimestamptz(&in.StartAt),
-		EndDatetime:     dbutil.ToTimestamptz(&in.Recurring.EndAt),
+		StartDatetime:   dbutil.ToTimestamptz(&input.StartAt),
+		EndDatetime:     dbutil.ToTimestamptz(&input.Recurring.EndAt),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create recurring event: %w", err)
 	}
 
 	var firstSlug string
-	for i, occ := range occurrences {
+	for i, occurrence := range occurrences {
 		occSlug := slug.SlugWithCount(base, int(slugCount)+i)
 		if i == 0 {
 			firstSlug = occSlug
 		}
-		occIn := in
-		occIn.StartAt = occ.Start
-		occIn.EndAt = occ.End
-		created, err := qtx.CreateEvent(
+		occurrenceInput := input
+		occurrenceInput.StartAt = occurrence.Start
+		occurrenceInput.EndAt = occurrence.End
+		created, err := q.CreateEvent(
 			ctx,
-			s.createParams(occIn, authorID, occSlug, recurringID, nollningSeasonID, committeeID),
+			s.createParams(
+				occurrenceInput,
+				authorID,
+				occSlug,
+				recurringID,
+				nollningSeasonID,
+				committeeID,
+			),
 		)
 		if err != nil {
 			return nil, fmt.Errorf("create occurrence %d: %w", i, err)
 		}
 		if len(tagIDs) > 0 {
-			if err := qtx.AddEventTags(ctx, db.AddEventTagsParams{
+			if err := q.AddEventTags(ctx, db.AddEventTagsParams{
 				EventID: created.ID,
 				TagIds:  tagIDs,
 			}); err != nil {
@@ -353,7 +360,7 @@ func (s *Service) Create(ctx context.Context, in EventInput) (*EventDetail, erro
 }
 
 func (s *Service) createParams(
-	in EventInput,
+	input EventInput,
 	authorID pgtype.UUID,
 	eventSlug string,
 	recurringParentID pgtype.UUID,
@@ -361,35 +368,35 @@ func (s *Service) createParams(
 	committeeID pgtype.UUID,
 ) db.CreateEventParams {
 	return db.CreateEventParams{
-		TitleSv:            in.TitleSv,
-		TitleEn:            dbutil.ToText(in.TitleEn),
-		DescriptionSv:      s.sanitizer.Sanitize(in.DescriptionSv),
-		DescriptionEn:      dbutil.ToText(s.sanitizer.SanitizePtr(in.DescriptionEn)),
-		Link:               dbutil.ToText(in.Link),
-		Location:           dbutil.ToText(in.Location),
-		Organizer:          in.Organizer,
+		TitleSv:            input.TitleSv,
+		TitleEn:            dbutil.ToText(input.TitleEn),
+		DescriptionSv:      s.sanitizer.Sanitize(input.DescriptionSv),
+		DescriptionEn:      dbutil.ToText(s.sanitizer.SanitizePtr(input.DescriptionEn)),
+		Link:               dbutil.ToText(input.Link),
+		Location:           dbutil.ToText(input.Location),
+		Organizer:          input.Organizer,
 		AuthorID:           authorID,
-		ShortDescriptionSv: dbutil.ToText(in.ShortDescriptionSv),
-		ShortDescriptionEn: dbutil.ToText(in.ShortDescriptionEn),
-		StartDatetime:      dbutil.ToTimestamptz(&in.StartAt),
-		EndDatetime:        dbutil.ToTimestamptz(&in.EndAt),
+		ShortDescriptionSv: dbutil.ToText(input.ShortDescriptionSv),
+		ShortDescriptionEn: dbutil.ToText(input.ShortDescriptionEn),
+		StartDatetime:      dbutil.ToTimestamptz(&input.StartAt),
+		EndDatetime:        dbutil.ToTimestamptz(&input.EndAt),
 		Slug:               pgtype.Text{String: eventSlug, Valid: true},
-		ImageUrl:           dbutil.ToText(in.ImageURL),
-		AlarmActive:        pgtype.Bool{Bool: in.AlarmActive, Valid: true},
-		IsCancelled:        pgtype.Bool{Bool: in.IsCancelled, Valid: true},
+		ImageUrl:           dbutil.ToText(input.ImageURL),
+		AlarmActive:        pgtype.Bool{Bool: input.AlarmActive, Valid: true},
+		IsCancelled:        pgtype.Bool{Bool: input.IsCancelled, Valid: true},
 		RecurringParentID:  recurringParentID,
 		NollningSeasonID:   nollningSeasonID,
 		CommitteeID:        committeeID,
 	}
 }
 
-// resolveCommittee validates in.CommitteeID (the organizing committee
-// picked in the event form) and, when set, overwrites in.Organizer with
+// resolveCommittee validates input.CommitteeID (the organizing committee
+// picked in the event form) and, when set, overwrites input.Organizer with
 // the committee's Swedish name: the free-text organizer is what the ICS
 // feed and older clients read. Without a committee the caller's free-text
 // organizer is kept.
-func (s *Service) resolveCommittee(ctx context.Context, in *EventInput) (pgtype.UUID, error) {
-	committeeID, err := dbutil.ParseUUIDPtr(in.CommitteeID)
+func (s *Service) resolveCommittee(ctx context.Context, input *EventInput) (pgtype.UUID, error) {
+	committeeID, err := dbutil.ParseUUIDPtr(input.CommitteeID)
 	if err != nil {
 		return pgtype.UUID{}, invalidf("invalid committee id: %v", err)
 	}
@@ -403,7 +410,7 @@ func (s *Service) resolveCommittee(ctx context.Context, in *EventInput) (pgtype.
 		}
 		return pgtype.UUID{}, fmt.Errorf("get committee: %w", err)
 	}
-	in.Organizer = name
+	input.Organizer = name
 	return committeeID, nil
 }
 
@@ -421,7 +428,7 @@ func (s *Service) resolveCommittee(ctx context.Context, in *EventInput) (pgtype.
 func (s *Service) Update(
 	ctx context.Context,
 	eventSlug string,
-	in EventInput,
+	input EventInput,
 	scope EditScope,
 ) (*EventDetail, error) {
 	identity, ok := auth.FromContext(ctx)
@@ -442,15 +449,15 @@ func (s *Service) Update(
 			return nil, err
 		}
 	}
-	if err := validateInput(in); err != nil {
+	if err := validateInput(input); err != nil {
 		return nil, err
 	}
 
-	tagIDs, err := dbutil.ParseUUIDs(in.TagIDs)
+	tagIDs, err := dbutil.ParseUUIDs(input.TagIDs)
 	if err != nil {
 		return nil, invalidf("invalid tag id: %v", err)
 	}
-	nollningSeasonID, err := dbutil.ParseUUIDPtr(in.NollningSeasonID)
+	nollningSeasonID, err := dbutil.ParseUUIDPtr(input.NollningSeasonID)
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
@@ -462,7 +469,7 @@ func (s *Service) Update(
 		}
 	}
 
-	committeeID, err := s.resolveCommittee(ctx, &in)
+	committeeID, err := s.resolveCommittee(ctx, &input)
 	if err != nil {
 		return nil, err
 	}
@@ -496,7 +503,7 @@ func (s *Service) Update(
 	var updatedSlug string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.queries.WithTx(tx)
-		return s.updateTargets(ctx, q, targets, current.ID, in, seriesEdit, tagIDs,
+		return s.updateTargets(ctx, q, targets, current.ID, input, seriesEdit, tagIDs,
 			nollningSeasonID, committeeID, &updatedSlug)
 	})
 	if err != nil {
@@ -511,14 +518,14 @@ func (s *Service) updateTargets(
 	q *db.Queries,
 	targets []db.ListEventSiblingsRow,
 	currentID pgtype.UUID,
-	in EventInput,
+	input EventInput,
 	seriesEdit bool,
 	tagIDs []pgtype.UUID,
 	nollningSeasonID, committeeID pgtype.UUID,
 	updatedSlug *string,
 ) error {
-	for i, t := range targets {
-		startAt, endAt := in.StartAt, in.EndAt
+	for i, target := range targets {
+		startAt, endAt := input.StartAt, input.EndAt
 		if seriesEdit {
 			// Series edit (every target, including the occurrence being
 			// edited): keep this occurrence's own date, apply only the
@@ -527,33 +534,35 @@ func (s *Service) updateTargets(
 			// exactly as given, free to change the date too.
 			var err error
 			startAt, endAt, err = retimeOccurrence(
-				t.StartDatetime.Time,
-				in.StartAt,
-				in.EndAt,
+				target.StartDatetime.Time,
+				input.StartAt,
+				input.EndAt,
 			)
 			if err != nil {
 				return err
 			}
 		}
-		occIn := in
-		occIn.StartAt, occIn.EndAt = startAt, endAt
+		occurrenceInput := input
+		occurrenceInput.StartAt, occurrenceInput.EndAt = startAt, endAt
 
 		updated, err := q.UpdateEvent(ctx, db.UpdateEventParams{
-			ID:                 t.ID,
-			TitleSv:            occIn.TitleSv,
-			TitleEn:            dbutil.ToText(occIn.TitleEn),
-			DescriptionSv:      s.sanitizer.Sanitize(occIn.DescriptionSv),
-			DescriptionEn:      dbutil.ToText(s.sanitizer.SanitizePtr(occIn.DescriptionEn)),
-			Link:               dbutil.ToText(occIn.Link),
-			Location:           dbutil.ToText(occIn.Location),
-			Organizer:          occIn.Organizer,
-			ShortDescriptionSv: dbutil.ToText(occIn.ShortDescriptionSv),
-			ShortDescriptionEn: dbutil.ToText(occIn.ShortDescriptionEn),
-			StartDatetime:      dbutil.ToTimestamptz(&occIn.StartAt),
-			EndDatetime:        dbutil.ToTimestamptz(&occIn.EndAt),
-			ImageUrl:           dbutil.ToText(occIn.ImageURL),
-			AlarmActive:        pgtype.Bool{Bool: occIn.AlarmActive, Valid: true},
-			IsCancelled:        pgtype.Bool{Bool: occIn.IsCancelled, Valid: true},
+			ID:            target.ID,
+			TitleSv:       occurrenceInput.TitleSv,
+			TitleEn:       dbutil.ToText(occurrenceInput.TitleEn),
+			DescriptionSv: s.sanitizer.Sanitize(occurrenceInput.DescriptionSv),
+			DescriptionEn: dbutil.ToText(
+				s.sanitizer.SanitizePtr(occurrenceInput.DescriptionEn),
+			),
+			Link:               dbutil.ToText(occurrenceInput.Link),
+			Location:           dbutil.ToText(occurrenceInput.Location),
+			Organizer:          occurrenceInput.Organizer,
+			ShortDescriptionSv: dbutil.ToText(occurrenceInput.ShortDescriptionSv),
+			ShortDescriptionEn: dbutil.ToText(occurrenceInput.ShortDescriptionEn),
+			StartDatetime:      dbutil.ToTimestamptz(&occurrenceInput.StartAt),
+			EndDatetime:        dbutil.ToTimestamptz(&occurrenceInput.EndAt),
+			ImageUrl:           dbutil.ToText(occurrenceInput.ImageURL),
+			AlarmActive:        pgtype.Bool{Bool: occurrenceInput.AlarmActive, Valid: true},
+			IsCancelled:        pgtype.Bool{Bool: occurrenceInput.IsCancelled, Valid: true},
 			NollningSeasonID:   nollningSeasonID,
 			CommitteeID:        committeeID,
 		})
@@ -563,7 +572,7 @@ func (s *Service) updateTargets(
 		if err := setTags(ctx, q, updated.ID, tagIDs); err != nil {
 			return err
 		}
-		if t.ID == currentID {
+		if target.ID == currentID {
 			*updatedSlug = updated.Slug.String
 		}
 	}
@@ -648,26 +657,26 @@ func (s *Service) setAttendance(
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
-	qtx := s.queries.WithTx(tx)
+	q := s.queries.WithTx(tx)
 
 	if going {
-		if err := qtx.AddEventGoing(
+		if err := q.AddEventGoing(
 			ctx,
 			db.AddEventGoingParams{EventID: eventID, MemberID: memberUUID},
 		); err != nil {
 			return fmt.Errorf("set going: %w", err)
 		}
-	} else if err := qtx.RemoveEventGoing(ctx, db.RemoveEventGoingParams{EventID: eventID, MemberID: memberUUID}); err != nil {
+	} else if err := q.RemoveEventGoing(ctx, db.RemoveEventGoingParams{EventID: eventID, MemberID: memberUUID}); err != nil {
 		return fmt.Errorf("clear going: %w", err)
 	}
 	if interested {
-		if err := qtx.AddEventInterested(
+		if err := q.AddEventInterested(
 			ctx,
 			db.AddEventInterestedParams{EventID: eventID, MemberID: memberUUID},
 		); err != nil {
 			return fmt.Errorf("set interested: %w", err)
 		}
-	} else if err := qtx.RemoveEventInterested(ctx, db.RemoveEventInterestedParams{EventID: eventID, MemberID: memberUUID}); err != nil {
+	} else if err := q.RemoveEventInterested(ctx, db.RemoveEventInterestedParams{EventID: eventID, MemberID: memberUUID}); err != nil {
 		return fmt.Errorf("clear interested: %w", err)
 	}
 
@@ -678,7 +687,7 @@ func (s *Service) setAttendance(
 	// Notify the organizer when going/interested is set, not cleared.
 	// Best-effort: a failure is logged and doesn't fail the RSVP. Send
 	// leaves out the sender, so RSVPing to your own event notifies nobody.
-	n := integrations.EventNotification{
+	notification := integrations.EventNotification{
 		EventID:           dbutil.UUIDStr(eventID),
 		Slug:              eventSlug,
 		TitleSv:           eventRow.TitleSv,
@@ -686,11 +695,11 @@ func (s *Service) setAttendance(
 		ActingMemberID:    identity.MemberID,
 	}
 	if going {
-		if err := s.notifier.NotifyEventGoing(ctx, n); err != nil {
+		if err := s.notifier.NotifyEventGoing(ctx, notification); err != nil {
 			slog.Error("events: notify organizer about going", "err", err)
 		}
 	} else if interested {
-		if err := s.notifier.NotifyEventInterested(ctx, n); err != nil {
+		if err := s.notifier.NotifyEventInterested(ctx, notification); err != nil {
 			slog.Error("events: notify organizer about interest", "err", err)
 		}
 	}
@@ -825,21 +834,21 @@ func (s *Service) detail(ctx context.Context, row db.ListEventsRow) (*EventDetai
 	}
 	identity, _ := auth.FromContext(ctx)
 	eventComments := make([]Comment, len(commentRows))
-	for i, c := range commentRows {
+	for i, comment := range commentRows {
 		eventComments[i] = Comment{
 			CanDelete: comments.CanDelete(
-				identity, apinames.EventCommentDelete, dbutil.UUIDStr(c.MemberID),
+				identity, apinames.EventCommentDelete, dbutil.UUIDStr(comment.MemberID),
 			),
-			ID:        dbutil.UUIDStr(c.ID),
-			Content:   dbutil.TextPtr(c.Content),
-			Published: c.Published.Time,
+			ID:        dbutil.UUIDStr(comment.ID),
+			Content:   dbutil.TextPtr(comment.Content),
+			Published: comment.Published.Time,
 			Member: Member{
-				ID:          dbutil.UUIDStr(c.MemberID),
-				StudentID:   dbutil.TextPtr(c.MemberStudentID),
-				FirstName:   dbutil.TextPtr(c.MemberFirstName),
-				LastName:    dbutil.TextPtr(c.MemberLastName),
-				Nickname:    dbutil.TextPtr(c.MemberNickname),
-				PicturePath: dbutil.TextPtr(c.MemberPicturePath),
+				ID:          dbutil.UUIDStr(comment.MemberID),
+				StudentID:   dbutil.TextPtr(comment.MemberStudentID),
+				FirstName:   dbutil.TextPtr(comment.MemberFirstName),
+				LastName:    dbutil.TextPtr(comment.MemberLastName),
+				Nickname:    dbutil.TextPtr(comment.MemberNickname),
+				PicturePath: dbutil.TextPtr(comment.MemberPicturePath),
 			},
 		}
 	}
@@ -930,13 +939,13 @@ func (s *Service) tagsByEvent(ctx context.Context, ids []pgtype.UUID) (map[strin
 	if err != nil {
 		return nil, fmt.Errorf("list event tags: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	for _, r := range rows {
 		eventID := dbutil.UUIDStr(r.EventID)
 		nameEn := dbutil.TextPtr(r.NameEn)
 		result[eventID] = append(result[eventID], Tag{
 			ID:        dbutil.UUIDStr(r.ID),
-			Name:      dbutil.ResolveName(r.NameSv, nameEn, loc),
+			Name:      dbutil.ResolveName(r.NameSv, nameEn, language),
 			NameSv:    r.NameSv,
 			NameEn:    nameEn,
 			Color:     dbutil.TextPtr(r.Color),

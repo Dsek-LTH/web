@@ -24,7 +24,7 @@ func parseSemesterParam(raw string) (semesters.Semester, error) {
 	return semesters.Parse(raw)
 }
 
-func registerMedalRoutes(api huma.API, svc *medals.Service) {
+func registerMedalRoutes(api huma.API, service *medals.Service) {
 	tags := []string{"Medals"}
 
 	huma.Register(api, huma.Operation{
@@ -35,7 +35,7 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		Summary:     "List a member's medals",
 		Description: "Every medal the member had earned by the end of last semester.",
 	}, func(ctx context.Context, input *StudentIDPath) (*struct{ Body []medals.MemberMedal }, error) {
-		items, err := svc.MemberMedals(ctx, input.StudentID, semesters.FromDate(time.Now())-1)
+		items, err := service.MemberMedals(ctx, input.StudentID, semesters.FromDate(time.Now())-1)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -50,7 +50,7 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		Summary:     "List medal recipients",
 		Description: "Who earned which medal after the given semester, from VT 1982 to the current one. Signed-in members only.",
 	}, func(ctx context.Context, input *semesterInput) (*struct{ Body []medals.MedalRecipients }, error) {
-		recipients, err := medalRecipients(ctx, svc.MedalRecipients, input.Semester)
+		recipients, err := medalRecipients(ctx, service.MedalRecipients, input.Semester)
 		if err != nil {
 			return nil, err
 		}
@@ -67,19 +67,19 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		Description: "The same list as GET /medals, one row per member and medal: Namn,StilID,Medalj. Needs medals:manage.",
 		Responses:   rawResponses("text/csv", "A CSV file."),
 	}, func(ctx context.Context, input *semesterInput) (*rawOutput, error) {
-		recipients, err := medalRecipients(ctx, svc.ExportMedalRecipients, input.Semester)
+		recipients, err := medalRecipients(ctx, service.ExportMedalRecipients, input.Semester)
 		if err != nil {
 			return nil, err
 		}
-		var b strings.Builder
-		b.WriteString("Namn,StilID,Medalj\n")
+		var builder strings.Builder
+		builder.WriteString("Namn,StilID,Medalj\n")
 		for _, rec := range recipients {
 			for _, m := range rec.Recipients {
 				name := strings.ReplaceAll(
 					fmt.Sprintf("%s %s", derefOr(m.FirstName, ""), derefOr(m.LastName, "")),
 					",", "",
 				)
-				fmt.Fprintf(&b, "%s,%s,%s\n", name, derefOr(m.StudentID, ""), rec.Medal)
+				fmt.Fprintf(&builder, "%s,%s,%s\n", name, derefOr(m.StudentID, ""), rec.Medal)
 			}
 		}
 		semester, _ := parseSemesterParam(input.Semester)
@@ -87,7 +87,7 @@ func registerMedalRoutes(api huma.API, svc *medals.Service) {
 		return &rawOutput{
 			ContentType:        "text/csv",
 			ContentDisposition: fmt.Sprintf("attachment; filename=medals-%s.csv", filename),
-			Body:               []byte(b.String()),
+			Body:               []byte(builder.String()),
 		}, nil
 	})
 }

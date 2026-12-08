@@ -45,10 +45,10 @@ func (s *Service) ListOpeningHours(ctx context.Context) ([]CafeOpeningHours, err
 	if err != nil {
 		return nil, fmt.Errorf("list opening hours: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	out := make([]CafeOpeningHours, len(rows))
 	for i, row := range rows {
-		out[i] = toOpeningHour(row, loc)
+		out[i] = toOpeningHour(row, language)
 		out[i].CanEdit = markdown.CanEditPage(ctx, row.Name)
 	}
 	return out, nil
@@ -145,11 +145,11 @@ func mondayOfISOWeek(year, week int) time.Time {
 var now = time.Now
 
 var stockholm = func() *time.Location {
-	loc, err := time.LoadLocation("Europe/Stockholm")
+	language, err := time.LoadLocation("Europe/Stockholm")
 	if err != nil {
 		panic(err)
 	}
-	return loc
+	return language
 }()
 
 // swedishNow is the current time in Sweden. The cafe's weeks and days are
@@ -179,7 +179,10 @@ func validTimeSlot(t TimeSlot) bool {
 // own, or (admins only) hands someone else's to them. The caller knows
 // from the schedule it shows which of these a click means. Requires a
 // signed-in member.
-func (s *Service) SetShift(ctx context.Context, in CafeShiftToggleInput) (*CafeShiftResult, error) {
+func (s *Service) SetShift(
+	ctx context.Context,
+	input CafeShiftToggleInput,
+) (*CafeShiftResult, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
 		return nil, auth.ErrUnauthenticated
@@ -187,19 +190,19 @@ func (s *Service) SetShift(ctx context.Context, in CafeShiftToggleInput) (*CafeS
 	isAdmin := identity.Has(apinames.CafeEditWorkers)
 
 	targetStudentID := identity.StudentID
-	if in.StudentID != nil && *in.StudentID != "" {
-		targetStudentID = *in.StudentID
+	if input.StudentID != nil && *input.StudentID != "" {
+		targetStudentID = *input.StudentID
 	}
 	if targetStudentID != identity.StudentID && !isAdmin {
 		return nil, auth.ErrForbidden
 	}
-	if !validTimeSlot(in.TimeSlot) {
-		return nil, invalidf("invalid timeSlot %q", in.TimeSlot)
+	if !validTimeSlot(input.TimeSlot) {
+		return nil, invalidf("invalid timeSlot %q", input.TimeSlot)
 	}
 
-	date, err := time.ParseInLocation("2006-01-02", in.Date, time.UTC)
+	date, err := time.ParseInLocation("2006-01-02", input.Date, time.UTC)
 	if err != nil {
-		return nil, invalidf("invalid date %q, expected YYYY-MM-DD", in.Date)
+		return nil, invalidf("invalid date %q, expected YYYY-MM-DD", input.Date)
 	}
 
 	targetMember, err := s.queries.GetMemberByStudentID(ctx, dbutil.ToText(&targetStudentID))
@@ -220,14 +223,14 @@ func (s *Service) SetShift(ctx context.Context, in CafeShiftToggleInput) (*CafeS
 
 	var existing *db.ListCafeShiftsInRangeRow
 	for i := range dayShifts {
-		if dayShifts[i].TimeSlot == db.TimeSlots(in.TimeSlot) {
+		if dayShifts[i].TimeSlot == db.TimeSlots(input.TimeSlot) {
 			existing = &dayShifts[i]
 			break
 		}
 	}
 
 	if existing == nil {
-		return s.createShift(ctx, identity, isAdmin, date, in.TimeSlot, targetMember, dayShifts)
+		return s.createShift(ctx, identity, isAdmin, date, input.TimeSlot, targetMember, dayShifts)
 	}
 	return s.resolveExistingShift(ctx, isAdmin, targetStudentID, targetMember, date, *existing)
 }
@@ -328,12 +331,12 @@ func (s *Service) reloadShift(ctx context.Context, id pgtype.UUID) (*CafeShift, 
 func (s *Service) SetCiabatta(
 	ctx context.Context,
 	year, week int32,
-	in CiabattaInput,
+	input CiabattaInput,
 ) (*Ciabatta, error) {
 	if err := auth.Require(ctx, apinames.CafeEditCiabattas); err != nil {
 		return nil, err
 	}
-	if in.Name == "" {
+	if input.Name == "" {
 		return nil, invalidf("name is required")
 	}
 	if week < 1 || week > 53 {
@@ -342,7 +345,7 @@ func (s *Service) SetCiabatta(
 	row, err := s.queries.UpsertCiabatta(ctx, db.UpsertCiabattaParams{
 		Year: year,
 		Week: week,
-		Name: in.Name,
+		Name: input.Name,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("upsert ciabatta: %w", err)

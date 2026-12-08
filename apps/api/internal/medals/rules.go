@@ -70,23 +70,23 @@ func gammalOchAcklig(board, volunteer []semesters.Semester) (semesters.Semester,
 	if !(len(volunteer) >= 8 || (len(volunteer) >= 6 && len(board) >= 2)) {
 		return 0, false
 	}
-	var at int
+	var position int
 	if len(board) < 2 {
-		at = 7
+		position = 7
 	} else {
-		idx := indexOf(volunteer, board[1])
-		at = idx
-		if at < 5 {
-			at = 5
+		index := indexOf(volunteer, board[1])
+		position = index
+		if position < 5 {
+			position = 5
 		}
-		if at > 7 {
-			at = 7
+		if position > 7 {
+			position = 7
 		}
 	}
-	if at < 0 || at >= len(volunteer) {
+	if position < 0 || position >= len(volunteer) {
 		return 0, false
 	}
-	return volunteer[at], true
+	return volunteer[position], true
 }
 
 func indexOf(s []semesters.Semester, v semesters.Semester) int {

@@ -132,25 +132,25 @@ func (s *Service) Get(ctx context.Context, slugStr string) (*Song, error) {
 	return &song, nil
 }
 
-func (s *Service) Create(ctx context.Context, in SongInput) (*Song, error) {
+func (s *Service) Create(ctx context.Context, input SongInput) (*Song, error) {
 	if err := auth.Require(ctx, apinames.SongCreate); err != nil {
 		return nil, err
 	}
-	if in.Title == "" || in.Lyrics == "" {
+	if input.Title == "" || input.Lyrics == "" {
 		return nil, invalidf("title and lyrics are required")
 	}
 
-	uniqueSlug, err := s.uniqueSlug(ctx, in.Title)
+	uniqueSlug, err := s.uniqueSlug(ctx, input.Title)
 	if err != nil {
 		return nil, err
 	}
 
 	row, err := s.queries.CreateSong(ctx, db.CreateSongParams{
-		Title:    s.sanitizer.Sanitize(in.Title),
-		Lyrics:   s.sanitizer.Sanitize(in.Lyrics),
-		Melody:   dbutil.ToText(trimPtr(in.Melody)),
-		Category: dbutil.ToText(in.Category),
-		Video:    dbutil.ToText(in.Video),
+		Title:    s.sanitizer.Sanitize(input.Title),
+		Lyrics:   s.sanitizer.Sanitize(input.Lyrics),
+		Melody:   dbutil.ToText(trimPtr(input.Melody)),
+		Category: dbutil.ToText(input.Category),
+		Video:    dbutil.ToText(input.Video),
 		Slug:     uniqueSlug,
 	})
 	if err != nil {
@@ -160,11 +160,11 @@ func (s *Service) Create(ctx context.Context, in SongInput) (*Song, error) {
 	return &song, nil
 }
 
-func (s *Service) Update(ctx context.Context, slugStr string, in SongInput) (*Song, error) {
+func (s *Service) Update(ctx context.Context, slugStr string, input SongInput) (*Song, error) {
 	if err := auth.Require(ctx, apinames.SongUpdate); err != nil {
 		return nil, err
 	}
-	if in.Title == "" || in.Lyrics == "" {
+	if input.Title == "" || input.Lyrics == "" {
 		return nil, invalidf("title and lyrics are required")
 	}
 
@@ -181,11 +181,11 @@ func (s *Service) Update(ctx context.Context, slugStr string, in SongInput) (*So
 
 	row, err := s.queries.UpdateSong(ctx, db.UpdateSongParams{
 		ID:       existing.ID,
-		Title:    s.sanitizer.Sanitize(in.Title),
-		Lyrics:   s.sanitizer.Sanitize(in.Lyrics),
-		Melody:   dbutil.ToText(trimPtr(in.Melody)),
-		Category: dbutil.ToText(in.Category),
-		Video:    dbutil.ToText(in.Video),
+		Title:    s.sanitizer.Sanitize(input.Title),
+		Lyrics:   s.sanitizer.Sanitize(input.Lyrics),
+		Melody:   dbutil.ToText(trimPtr(input.Melody)),
+		Category: dbutil.ToText(input.Category),
+		Video:    dbutil.ToText(input.Video),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update song: %w", err)

@@ -39,18 +39,18 @@ func WithYear(s string, year int) string {
 	return base + suffix
 }
 
-func slugifyMax(s string, maxLength int) string {
-	s = strings.TrimSpace(s)
-	s = norm.NFKD.String(s)
-	s = stripMarks(s)
-	s = quotesPattern.ReplaceAllString(s, "")
-	s = nonAlnumPattern.ReplaceAllString(s, "-")
-	s = hyphensPattern.ReplaceAllString(s, "-")
-	if len(s) > maxLength {
-		s = s[:maxLength]
+func slugifyMax(text string, maxLength int) string {
+	text = strings.TrimSpace(text)
+	text = norm.NFKD.String(text)
+	text = stripMarks(text)
+	text = quotesPattern.ReplaceAllString(text, "")
+	text = nonAlnumPattern.ReplaceAllString(text, "-")
+	text = hyphensPattern.ReplaceAllString(text, "-")
+	if len(text) > maxLength {
+		text = text[:maxLength]
 	}
-	s = edgeHyphenPattern.ReplaceAllString(s, "")
-	return strings.ToLower(s)
+	text = edgeHyphenPattern.ReplaceAllString(text, "")
+	return strings.ToLower(text)
 }
 
 func stripMarks(s string) string {

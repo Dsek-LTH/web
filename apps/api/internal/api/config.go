@@ -139,28 +139,28 @@ func nonNilSlices(_ huma.Context, _ string, v any) (any, error) {
 
 // hasNilSlice reports whether filling would change anything, so the common
 // case (nothing nil) costs no copying.
-func hasNilSlice(v reflect.Value) bool {
-	switch v.Kind() {
+func hasNilSlice(value reflect.Value) bool {
+	switch value.Kind() {
 	case reflect.Pointer, reflect.Interface:
-		return !v.IsNil() && hasNilSlice(v.Elem())
+		return !value.IsNil() && hasNilSlice(value.Elem())
 	case reflect.Slice:
-		if v.IsNil() {
-			return v.Type().Elem().Kind() != reflect.Uint8
+		if value.IsNil() {
+			return value.Type().Elem().Kind() != reflect.Uint8
 		}
-		for i := range v.Len() {
-			if hasNilSlice(v.Index(i)) {
+		for i := range value.Len() {
+			if hasNilSlice(value.Index(i)) {
 				return true
 			}
 		}
 	case reflect.Map:
-		for _, k := range v.MapKeys() {
-			if hasNilSlice(v.MapIndex(k)) {
+		for _, k := range value.MapKeys() {
+			if hasNilSlice(value.MapIndex(k)) {
 				return true
 			}
 		}
 	case reflect.Struct:
-		for i := range v.NumField() {
-			if v.Type().Field(i).IsExported() && hasNilSlice(v.Field(i)) {
+		for i := range value.NumField() {
+			if value.Type().Field(i).IsExported() && hasNilSlice(value.Field(i)) {
 				return true
 			}
 		}
@@ -170,52 +170,52 @@ func hasNilSlice(v reflect.Value) bool {
 
 // fillSlices returns a copy of v with every nil slice replaced by an empty
 // one. []byte is left alone (it's a base64 string in JSON, not an array).
-func fillSlices(v reflect.Value) reflect.Value {
-	switch v.Kind() {
+func fillSlices(value reflect.Value) reflect.Value {
+	switch value.Kind() {
 	case reflect.Pointer:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.New(v.Type().Elem())
-		out.Elem().Set(fillSlices(v.Elem()))
+		out := reflect.New(value.Type().Elem())
+		out.Elem().Set(fillSlices(value.Elem()))
 		return out
 	case reflect.Interface:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.New(v.Type()).Elem()
-		out.Set(fillSlices(v.Elem()))
+		out := reflect.New(value.Type()).Elem()
+		out.Set(fillSlices(value.Elem()))
 		return out
 	case reflect.Slice:
-		if v.Type().Elem().Kind() == reflect.Uint8 {
-			return v
+		if value.Type().Elem().Kind() == reflect.Uint8 {
+			return value
 		}
-		if v.IsNil() {
-			return reflect.MakeSlice(v.Type(), 0, 0)
+		if value.IsNil() {
+			return reflect.MakeSlice(value.Type(), 0, 0)
 		}
-		out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
-		for i := range v.Len() {
-			out.Index(i).Set(fillSlices(v.Index(i)))
+		out := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+		for i := range value.Len() {
+			out.Index(i).Set(fillSlices(value.Index(i)))
 		}
 		return out
 	case reflect.Map:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.MakeMapWithSize(v.Type(), v.Len())
-		for _, k := range v.MapKeys() {
-			out.SetMapIndex(k, fillSlices(v.MapIndex(k)))
+		out := reflect.MakeMapWithSize(value.Type(), value.Len())
+		for _, k := range value.MapKeys() {
+			out.SetMapIndex(k, fillSlices(value.MapIndex(k)))
 		}
 		return out
 	case reflect.Struct:
-		out := reflect.New(v.Type()).Elem()
-		out.Set(v)
-		for i := range v.NumField() {
-			if v.Type().Field(i).IsExported() {
-				out.Field(i).Set(fillSlices(v.Field(i)))
+		out := reflect.New(value.Type()).Elem()
+		out.Set(value)
+		for i := range value.NumField() {
+			if value.Type().Field(i).IsExported() {
+				out.Field(i).Set(fillSlices(value.Field(i)))
 			}
 		}
 		return out
 	}
-	return v
+	return value
 }

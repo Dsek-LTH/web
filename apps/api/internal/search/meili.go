@@ -47,28 +47,28 @@ func (c *meiliClient) do(ctx context.Context, method, path string, body, out any
 		}
 		reader = bytes.NewReader(data)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.host+path, reader)
+	request, err := http.NewRequestWithContext(ctx, method, c.host+path, reader)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	request.Header.Set("Authorization", "Bearer "+c.apiKey)
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Content-Type", "application/json")
 	}
-	res, err := c.http.Do(req)
+	response, err := c.http.Do(request)
 	if err != nil {
 		return fmt.Errorf("meilisearch %s %s: %w", method, path, err)
 	}
-	defer res.Body.Close()
-	if res.StatusCode >= 300 {
-		merr := &meiliError{Status: res.StatusCode}
-		_ = json.NewDecoder(res.Body).Decode(merr)
+	defer response.Body.Close()
+	if response.StatusCode >= 300 {
+		merr := &meiliError{Status: response.StatusCode}
+		_ = json.NewDecoder(response.Body).Decode(merr)
 		return merr
 	}
 	if out == nil {
 		return nil
 	}
-	return json.NewDecoder(res.Body).Decode(out)
+	return json.NewDecoder(response.Body).Decode(out)
 }
 
 type enqueuedTask struct {
@@ -90,24 +90,24 @@ func (c *meiliClient) enqueue(ctx context.Context, method, path string, body any
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	for {
-		var t task
+		var result task
 		if err := c.do(
 			ctx,
 			http.MethodGet,
 			fmt.Sprintf("/tasks/%d", enq.TaskUID),
 			nil,
-			&t,
+			&result,
 		); err != nil {
 			return err
 		}
-		switch t.Status {
+		switch result.Status {
 		case "succeeded":
 			return nil
 		case "failed", "canceled":
-			if t.Error != nil {
-				return t.Error
+			if result.Error != nil {
+				return result.Error
 			}
-			return fmt.Errorf("meilisearch task %d %s", enq.TaskUID, t.Status)
+			return fmt.Errorf("meilisearch task %d %s", enq.TaskUID, result.Status)
 		}
 		select {
 		case <-ctx.Done():
@@ -117,10 +117,10 @@ func (c *meiliClient) enqueue(ctx context.Context, method, path string, body any
 	}
 }
 
-// ensureIndex creates uid if it doesn't exist yet.
-func (c *meiliClient) ensureIndex(ctx context.Context, uid string) error {
+// ensureIndex creates the index if it doesn't exist yet.
+func (c *meiliClient) ensureIndex(ctx context.Context, index string) error {
 	err := c.enqueue(ctx, http.MethodPost, "/indexes", map[string]string{
-		"uid":        uid,
+		"uid":        index,
 		"primaryKey": "id",
 	})
 	if merr, ok := err.(*meiliError); ok && merr.Code == "index_already_exists" {
@@ -129,23 +129,33 @@ func (c *meiliClient) ensureIndex(ctx context.Context, uid string) error {
 	return err
 }
 
-func (c *meiliClient) deleteAllDocuments(ctx context.Context, uid string) error {
-	return c.enqueue(ctx, http.MethodDelete, "/indexes/"+url.PathEscape(uid)+"/documents", nil)
+func (c *meiliClient) deleteAllDocuments(ctx context.Context, index string) error {
+	return c.enqueue(
+		ctx,
+		http.MethodDelete,
+		"/indexes/"+url.PathEscape(index)+"/documents",
+		nil,
+	)
 }
 
 func (c *meiliClient) updateSettings(
 	ctx context.Context,
-	uid string,
+	index string,
 	settings indexSettings,
 ) error {
-	return c.enqueue(ctx, http.MethodPatch, "/indexes/"+url.PathEscape(uid)+"/settings", settings)
+	return c.enqueue(
+		ctx,
+		http.MethodPatch,
+		"/indexes/"+url.PathEscape(index)+"/settings",
+		settings,
+	)
 }
 
-func (c *meiliClient) addDocuments(ctx context.Context, uid string, docs any) error {
+func (c *meiliClient) addDocuments(ctx context.Context, index string, docs any) error {
 	return c.enqueue(
 		ctx,
 		http.MethodPost,
-		"/indexes/"+url.PathEscape(uid)+"/documents?primaryKey=id",
+		"/indexes/"+url.PathEscape(index)+"/documents?primaryKey=id",
 		docs,
 	)
 }
@@ -197,22 +207,22 @@ type perIndexResponse struct {
 
 func (c *meiliClient) perIndexSearch(
 	ctx context.Context,
-	req perIndexRequest,
+	request perIndexRequest,
 ) (*perIndexResponse, error) {
-	var res perIndexResponse
-	if err := c.do(ctx, http.MethodPost, "/multi-search", req, &res); err != nil {
+	var response perIndexResponse
+	if err := c.do(ctx, http.MethodPost, "/multi-search", request, &response); err != nil {
 		return nil, err
 	}
-	return &res, nil
+	return &response, nil
 }
 
 func (c *meiliClient) multiSearch(
 	ctx context.Context,
-	req multiSearchRequest,
+	request multiSearchRequest,
 ) (*multiSearchResponse, error) {
-	var res multiSearchResponse
-	if err := c.do(ctx, http.MethodPost, "/multi-search", req, &res); err != nil {
+	var response multiSearchResponse
+	if err := c.do(ctx, http.MethodPost, "/multi-search", request, &response); err != nil {
 		return nil, err
 	}
-	return &res, nil
+	return &response, nil
 }

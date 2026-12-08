@@ -19,7 +19,7 @@ type sectionPageOutput struct {
 
 // registerInfoPageRoutes serves the section-based pages at /info/{slug}.
 // The older /info-pages/{slug} are named markdown documents.
-func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
+func registerInfoPageRoutes(api huma.API, service *infopages.Service) {
 	tags := []string{"Info pages"}
 
 	huma.Register(api, huma.Operation{
@@ -30,7 +30,7 @@ func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 		Summary:     "Get a page",
 		Description: "A section-based page with its sections in order, found by its slug or an alias. Public.",
 	}, func(ctx context.Context, input *SectionPageSlug) (*sectionPageOutput, error) {
-		page, err := svc.Get(ctx, input.Slug)
+		page, err := service.Get(ctx, input.Slug)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -49,7 +49,7 @@ func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 		Body infopages.InfoSectionPageCreateInput
 	},
 	) (*sectionPageOutput, error) {
-		page, err := svc.Create(ctx, input.Body)
+		page, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -69,7 +69,7 @@ func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 		Body infopages.InfoSectionPageInput
 	},
 	) (*sectionPageOutput, error) {
-		page, err := svc.Replace(ctx, input.Slug, input.Body)
+		page, err := service.Replace(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -85,7 +85,7 @@ func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 		Description:   "With its sections. Needs info:page:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *SectionPageSlug) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Slug); err != nil {
+		if err := service.Delete(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -108,7 +108,7 @@ func registerInfoPageRoutes(api huma.API, svc *infopages.Service) {
 		}]
 	},
 	) (*struct{ Body UploadedImage }, error) {
-		url, err := svc.UploadImage(ctx, input.Slug, input.RawBody.Data().File)
+		url, err := service.UploadImage(ctx, input.Slug, input.RawBody.Data().File)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

@@ -128,20 +128,20 @@ func (s *Service) attachAccess(ctx context.Context, requests []*BookingRequest) 
 	isAdmin := identity != nil && identity.Has(apinames.BookingRequestUpdate)
 	ids := make([]pgtype.UUID, 0, len(requests))
 	byID := make(map[string]*BookingRequest, len(requests))
-	for _, r := range requests {
-		r.AccessDoors = []BookingDoor{}
-		r.AccessMembers = []apitypes.Member{}
+	for _, request := range requests {
+		request.AccessDoors = []BookingDoor{}
+		request.AccessMembers = []apitypes.Member{}
 		isBooker := identity != nil && identity.MemberID != "" &&
-			r.Booker != nil && r.Booker.ID == identity.MemberID
+			request.Booker != nil && request.Booker.ID == identity.MemberID
 		if !isAdmin && !isBooker {
 			continue
 		}
-		id, err := dbutil.ParseUUID(r.ID)
+		id, err := dbutil.ParseUUID(request.ID)
 		if err != nil {
 			return fmt.Errorf("parse booking request id: %w", err)
 		}
 		ids = append(ids, id)
-		byID[r.ID] = r
+		byID[request.ID] = request
 	}
 	if len(ids) == 0 {
 		return nil

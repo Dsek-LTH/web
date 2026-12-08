@@ -13,7 +13,7 @@ type electionOutput struct {
 	Body elections.Election
 }
 
-func registerElectionRoutes(api huma.API, svc *elections.Service) {
+func registerElectionRoutes(api huma.API, service *elections.Service) {
 	tags := []string{"Elections"}
 
 	huma.Register(api, huma.Operation{
@@ -24,7 +24,7 @@ func registerElectionRoutes(api huma.API, svc *elections.Service) {
 		Summary:     "List open elections",
 		Description: "Elections that haven't closed, soonest closing first.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []elections.Election }, error) {
-		items, err := svc.List(ctx)
+		items, err := service.List(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -39,7 +39,7 @@ func registerElectionRoutes(api huma.API, svc *elections.Service) {
 		Summary:     "Get an election",
 		Description: "Closed ones too.",
 	}, func(ctx context.Context, input *IDPath) (*electionOutput, error) {
-		election, err := svc.Get(ctx, input.ID)
+		election, err := service.Get(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -55,7 +55,7 @@ func registerElectionRoutes(api huma.API, svc *elections.Service) {
 		Description:   "Needs election:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body elections.ElectionInput }) (*electionOutput, error) {
-		election, err := svc.Create(ctx, input.Body)
+		election, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -74,7 +74,7 @@ func registerElectionRoutes(api huma.API, svc *elections.Service) {
 		Body elections.ElectionInput
 	},
 	) (*electionOutput, error) {
-		election, err := svc.Update(ctx, input.ID, input.Body)
+		election, err := service.Update(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -90,7 +90,7 @@ func registerElectionRoutes(api huma.API, svc *elections.Service) {
 		Description:   "Needs election:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.ID); err != nil {
+		if err := service.Delete(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

@@ -9,7 +9,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/readme"
 )
 
-func registerReadmeRoutes(api huma.API, svc *readme.Service) {
+func registerReadmeRoutes(api huma.API, service *readme.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-readme-issue",
 		Method:      http.MethodGet,
@@ -22,7 +22,7 @@ func registerReadmeRoutes(api huma.API, svc *readme.Service) {
 		Number int32 `path:"number" doc:"Issue number within the year."`
 	},
 	) (*struct{ Body readme.ReadmeIssue }, error) {
-		issue, err := svc.Get(ctx, input.Year, input.Number)
+		issue, err := service.Get(ctx, input.Year, input.Number)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

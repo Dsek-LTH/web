@@ -84,8 +84,8 @@ func TestAnnouncementTagAudience(t *testing.T) {
 		t.Errorf("audience of the tag = %+v, want 1 recipient, 1 by push", tagged)
 	}
 
-	svc := &Service{queries: q, pushMock: true}
-	if err := svc.Send(ctx, SendParams{
+	service := &Service{queries: q, pushMock: true}
+	if err := service.Send(ctx, SendParams{
 		Title: "t1554", Type: TypeAnnouncement, Link: "/news",
 		TagIDs: []string{dbutil.UUIDStr(tag)},
 	}); err != nil {

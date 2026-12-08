@@ -13,7 +13,7 @@ type shortLinkOutput struct {
 	Body links.ShortLink
 }
 
-func registerLinksRoutes(api huma.API, svc *links.Service) {
+func registerLinksRoutes(api huma.API, service *links.Service) {
 	tags := []string{"Admin"}
 
 	huma.Register(api, huma.Operation{
@@ -31,7 +31,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Search  string   `query:"search"       doc:"Free-text search."`
 	},
 	) (*struct{ Body links.ShortLinkList }, error) {
-		list, err := svc.List(ctx, links.ListParams{
+		list, err := service.List(ctx, links.ListParams{
 			Page:    input.Page,
 			OrderBy: input.OrderBy,
 			Dir:     input.Dir,
@@ -52,7 +52,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Summary:     "List short link tags",
 		Description: "Needs admin:shlink:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []string }, error) {
-		all, err := svc.ListTags(ctx)
+		all, err := service.ListTags(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -67,7 +67,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Summary:     "List short link domains",
 		Description: "Needs admin:shlink:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []links.LinkDomain }, error) {
-		all, err := svc.ListDomains(ctx)
+		all, err := service.ListDomains(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -83,7 +83,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Description:   "Needs admin:shlink:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body links.CreateLinkInput }) (*shortLinkOutput, error) {
-		link, err := svc.Create(ctx, input.Body)
+		link, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -102,7 +102,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Body      links.UpdateLinkInput
 	},
 	) (*shortLinkOutput, error) {
-		link, err := svc.Update(ctx, input.ShortCode, input.Body)
+		link, err := service.Update(ctx, input.ShortCode, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -118,7 +118,7 @@ func registerLinksRoutes(api huma.API, svc *links.Service) {
 		Description:   "Then deletes any tag no link uses any more. Needs admin:shlink:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *struct{ Body links.DeleteLinksInput }) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Body.ShortCodes); err != nil {
+		if err := service.Delete(ctx, input.Body.ShortCodes); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

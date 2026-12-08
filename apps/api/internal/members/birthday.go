@@ -9,11 +9,11 @@ import (
 var stockholm = mustLoadLocation("Europe/Stockholm")
 
 func mustLoadLocation(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
+	language, err := time.LoadLocation(name)
 	if err != nil {
 		panic(err)
 	}
-	return loc
+	return language
 }
 
 // BirthdayOn reports whether someone born on birthDate has their birthday

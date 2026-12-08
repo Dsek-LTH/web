@@ -69,20 +69,20 @@ func YouTubeVideoID(raw string) (string, error) {
 	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
 		s = "https://" + s
 	}
-	u, err := url.Parse(s)
-	if err != nil || u.Hostname() == "" {
+	parsedURL, err := url.Parse(s)
+	if err != nil || parsedURL.Hostname() == "" {
 		return "", errNotYouTube
 	}
-	host := strings.ToLower(u.Hostname())
+	host := strings.ToLower(parsedURL.Hostname())
 	host = strings.TrimPrefix(strings.TrimPrefix(host, "www."), "m.")
 	id := ""
 	switch host {
 	case "youtu.be":
-		id, _, _ = strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
+		id, _, _ = strings.Cut(strings.TrimPrefix(parsedURL.Path, "/"), "/")
 	case "youtube.com", "youtube-nocookie.com", "music.youtube.com":
-		id = u.Query().Get("v")
+		id = parsedURL.Query().Get("v")
 		if !videoIDPattern.MatchString(id) {
-			if m := youtubePathPattern.FindStringSubmatch(u.Path); m != nil {
+			if m := youtubePathPattern.FindStringSubmatch(parsedURL.Path); m != nil {
 				id = m[1]
 			}
 		}

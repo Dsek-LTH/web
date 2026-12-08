@@ -49,17 +49,20 @@ type Service struct {
 
 // NewService returns a Service; with no MeiliHost, every call returns
 // ErrUnavailable instead of the server failing at startup.
-func NewService(pool *pgxpool.Pool, store storage.Backend, cfg Config) *Service {
-	s := &Service{
+func NewService(pool *pgxpool.Pool, store storage.Backend, config Config) *Service {
+	service := &Service{
 		queries:        db.New(pool),
 		store:          store,
-		documentBucket: cfg.DocumentBucket,
+		documentBucket: config.DocumentBucket,
 	}
-	if cfg.MeiliHost != "" {
-		s.meili = newMeiliClient(cfg.MeiliHost, cfg.MeiliAPIKey)
+	if config.MeiliHost != "" {
+		service.meili = newMeiliClient(config.MeiliHost, config.MeiliAPIKey)
 	}
-	s.poppler = &popplerClient{url: strings.TrimSuffix(cfg.PopplerURL, "/"), http: s.httpClient()}
-	return s
+	service.poppler = &popplerClient{
+		url:  strings.TrimSuffix(config.PopplerURL, "/"),
+		http: service.httpClient(),
+	}
+	return service
 }
 
 // Hit is one search result: the index it came from and the stored
@@ -107,9 +110,9 @@ func (s *Service) Search(ctx context.Context, q Query) ([]Hit, error) {
 	signedIn := ok && identity.MemberID != ""
 	lang := locale.FromContext(ctx)
 
-	req := multiSearchRequest{}
-	req.Federation.Limit = limit
-	req.Federation.Offset = offset
+	request := multiSearchRequest{}
+	request.Federation.Limit = limit
+	request.Federation.Offset = offset
 	seen := map[string]bool{}
 	for _, index := range q.Indexes {
 		def, ok := indexDefs[index]
@@ -124,23 +127,23 @@ func (s *Service) Search(ctx context.Context, q Query) ([]Hit, error) {
 		if !ok {
 			attrs = def.searchOn["sv"]
 		}
-		req.Queries = append(req.Queries, federatedQuery{
+		request.Queries = append(request.Queries, federatedQuery{
 			IndexUID:             index,
 			Q:                    q.Query,
 			AttributesToSearchOn: attrs,
 			FederationOptions:    federationOptions{Weight: def.weight},
 		})
 	}
-	if len(req.Queries) == 0 {
+	if len(request.Queries) == 0 {
 		return []Hit{}, nil
 	}
 
-	res, err := s.meili.multiSearch(ctx, req)
+	response, err := s.meili.multiSearch(ctx, request)
 	if err != nil {
 		return nil, err
 	}
-	hits := make([]Hit, 0, len(res.Hits))
-	for _, raw := range res.Hits {
+	hits := make([]Hit, 0, len(response.Hits))
+	for _, raw := range response.Hits {
 		hits = append(hits, toHit(raw, lang))
 	}
 	return hits, nil
@@ -177,7 +180,7 @@ func (s *Service) SearchPerIndex(ctx context.Context, q Query) (*PerIndexResults
 	signedIn := ok && identity.MemberID != ""
 	lang := locale.FromContext(ctx)
 
-	req := perIndexRequest{}
+	request := perIndexRequest{}
 	seen := map[string]bool{}
 	for _, index := range q.Indexes {
 		def, ok := indexDefs[index]
@@ -192,19 +195,19 @@ func (s *Service) SearchPerIndex(ctx context.Context, q Query) (*PerIndexResults
 		if !ok {
 			attrs = def.searchOn["sv"]
 		}
-		req.Queries = append(req.Queries, indexQuery{
+		request.Queries = append(request.Queries, indexQuery{
 			IndexUID: index, Q: q.Query, AttributesToSearchOn: attrs, Limit: limit, Offset: offset,
 		})
 	}
 	out := &PerIndexResults{Results: []Hit{}, Totals: map[string]int{}}
-	if len(req.Queries) == 0 {
+	if len(request.Queries) == 0 {
 		return out, nil
 	}
-	res, err := s.meili.perIndexSearch(ctx, req)
+	response, err := s.meili.perIndexSearch(ctx, request)
 	if err != nil {
 		return nil, err
 	}
-	for _, r := range res.Results {
+	for _, r := range response.Results {
 		out.Totals[r.IndexUID] = r.EstimatedTotalHits
 		for _, raw := range r.Hits {
 			out.Results = append(out.Results, toIndexHit(raw, r.IndexUID, lang))
@@ -244,8 +247,8 @@ func toIndexHit(raw map[string]any, index, lang string) Hit {
 	}
 	dropNulls(data)
 	for key, value := range data {
-		if str, ok := value.(string); ok && !linkAttributes[key] {
-			data[key] = truncate(str, truncateAt)
+		if text, ok := value.(string); ok && !linkAttributes[key] {
+			data[key] = truncate(text, truncateAt)
 		}
 	}
 	return Hit{Type: index, Data: data}

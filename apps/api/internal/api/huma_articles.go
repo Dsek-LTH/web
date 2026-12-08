@@ -67,7 +67,7 @@ type UploadedImage struct {
 	URL string `json:"url" doc:"Public URL of the stored image."`
 }
 
-func registerArticleRoutes(api huma.API, svc *articles.Service) {
+func registerArticleRoutes(api huma.API, service *articles.Service) {
 	tags := []string{"Articles"}
 
 	huma.Register(api, huma.Operation{
@@ -101,7 +101,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		params.IncludeNollning = input.IncludeNollning
 		params.OnlyUnpublished = input.OnlyUnpublished
 
-		items, pageCount, err := svc.List(ctx, params)
+		items, pageCount, err := service.List(ctx, params)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -124,14 +124,14 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 			err     error
 		)
 		if input.IncludeDeleted || input.IncludeUnpublished {
-			article, err = svc.GetHidden(
+			article, err = service.GetHidden(
 				ctx,
 				input.Slug,
 				input.IncludeDeleted,
 				input.IncludeUnpublished,
 			)
 		} else {
-			article, err = svc.Get(ctx, input.Slug)
+			article, err = service.Get(ctx, input.Slug)
 		}
 		if err != nil {
 			return nil, humaServiceError(err)
@@ -148,7 +148,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "Needs news:article:create. The caller is the author.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body articles.ArticleInput }) (*articleOutput, error) {
-		article, err := svc.Create(ctx, input.Body)
+		article, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -169,7 +169,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Body articles.ArticleInput
 	},
 	) (*articleOutput, error) {
-		article, err := svc.Update(ctx, input.Slug, input.Body)
+		article, err := service.Update(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -185,7 +185,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "Soft delete. Needs news:article:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *slugInput) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Slug); err != nil {
+		if err := service.Delete(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -200,7 +200,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "As the signed-in member. Needs news:article:like.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *slugInput) (*struct{}, error) {
-		if err := svc.Like(ctx, input.Slug); err != nil {
+		if err := service.Like(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -215,7 +215,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "As the signed-in member.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *slugInput) (*struct{}, error) {
-		if err := svc.Unlike(ctx, input.Slug); err != nil {
+		if err := service.Unlike(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -234,7 +234,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Body apitypes.CommentInput
 	},
 	) (*commentOutput, error) {
-		comment, err := svc.AddComment(ctx, input.Slug, input.Body.Content)
+		comment, err := service.AddComment(ctx, input.Slug, input.Body.Content)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -250,7 +250,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "Needs news:article:comment:delete, or being the comment's author.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *deleteCommentInput) (*struct{}, error) {
-		if err := svc.RemoveComment(ctx, input.Slug, input.CommentID); err != nil {
+		if err := service.RemoveComment(ctx, input.Slug, input.CommentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -264,7 +264,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Summary:     "List tags",
 		Description: "Every tag, including nollning ones. Tags are shared by articles, events and notification settings.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []articles.Tag }, error) {
-		all, err := svc.ListTags(ctx)
+		all, err := service.ListTags(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -280,7 +280,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Description:   "Needs tags:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body articles.TagInput }) (*tagOutput, error) {
-		tag, err := svc.CreateTag(ctx, input.Body)
+		tag, err := service.CreateTag(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -299,7 +299,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Body articles.TagInput
 	},
 	) (*tagOutput, error) {
-		tag, err := svc.UpdateTag(ctx, input.ID, input.Body)
+		tag, err := service.UpdateTag(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -314,7 +314,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		Summary:     "List custom authors",
 		Description: "Shared bylines that aren't a member, e.g. Styrelsen, that the caller may post as: those granted to one of their roles, or all of them with news:article:manage or news:article:update.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []articles.CustomAuthor }, error) {
-		customAuthors, err := svc.ListCustomAuthors(ctx)
+		customAuthors, err := service.ListCustomAuthors(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -333,7 +333,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 		StudentID string `path:"studentId"`
 	},
 	) (*struct{ Body []articles.Mandate }, error) {
-		mandates, err := svc.ListActiveMandatesForMember(ctx, input.StudentID)
+		mandates, err := service.ListActiveMandatesForMember(ctx, input.StudentID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -358,7 +358,7 @@ func registerArticleRoutes(api huma.API, svc *articles.Service) {
 	},
 	) (*struct{ Body UploadedImage }, error) {
 		data := input.RawBody.Data()
-		url, err := svc.UploadImage(ctx, data.File.Filename, data.File)
+		url, err := service.UploadImage(ctx, data.File.Filename, data.File)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

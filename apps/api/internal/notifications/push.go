@@ -83,7 +83,7 @@ func (s *Service) sendPush(ctx context.Context, messages []pushMessage) {
 			failedChunks++
 			continue
 		}
-		req, err := http.NewRequestWithContext(
+		request, err := http.NewRequestWithContext(
 			ctx,
 			http.MethodPost,
 			expoPushEndpoint,
@@ -95,26 +95,26 @@ func (s *Service) sendPush(ctx context.Context, messages []pushMessage) {
 			failedChunks++
 			continue
 		}
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Accept", "application/json")
-		resp, err := client.Do(req)
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Accept", "application/json")
+		response, err := client.Do(request)
 		if err != nil {
 			slog.Error("notifications: send push chunk", "err", err)
 			failed += len(chunk)
 			failedChunks++
 			continue
 		}
-		if resp.StatusCode >= 300 {
-			resp.Body.Close()
-			slog.Error("notifications: push chunk failed", "status", resp.StatusCode)
+		if response.StatusCode >= 300 {
+			response.Body.Close()
+			slog.Error("notifications: push chunk failed", "status", response.StatusCode)
 			failed += len(chunk)
 			failedChunks++
 			continue
 		}
 		// An accepted chunk can still hold individual messages that failed.
 		var receipt expoPushResponse
-		err = json.NewDecoder(resp.Body).Decode(&receipt)
-		resp.Body.Close()
+		err = json.NewDecoder(response.Body).Decode(&receipt)
+		response.Body.Close()
 		if err != nil {
 			slog.Error("notifications: decode push response", "err", err)
 			continue

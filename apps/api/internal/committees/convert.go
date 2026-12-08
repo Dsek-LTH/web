@@ -34,26 +34,30 @@ type committeeRow struct {
 	MemberCount  *int64
 }
 
-func toCommittee(r committeeRow, loc string) Committee {
-	nameEn := dbutil.TextPtr(r.NameEn)
+func toCommittee(row committeeRow, language string) Committee {
+	nameEn := dbutil.TextPtr(row.NameEn)
 	return Committee{
-		ID:                dbutil.UUIDStr(r.ID),
-		Name:              dbutil.ResolveName(r.NameSv, nameEn, loc),
-		NameSv:            r.NameSv,
-		NameEn:            nameEn,
-		ShortName:         dbutil.TextPtr(r.ShortName),
-		SymbolURL:         dbutil.TextPtr(r.SymbolUrl),
-		Description:       dbutil.ResolveNullableName(r.DescriptionSv, r.DescriptionEn, loc),
-		DescriptionSv:     dbutil.TextPtr(r.DescriptionSv),
-		DescriptionEn:     dbutil.TextPtr(r.DescriptionEn),
-		DarkImageURL:      dbutil.TextPtr(r.DarkImageUrl),
-		LightImageURL:     dbutil.TextPtr(r.LightImageUrl),
-		MonoImageURL:      dbutil.TextPtr(r.MonoImageUrl),
-		BannerURL:         dbutil.TextPtr(r.BannerUrl),
-		IsBannerTextLight: r.IsBannerTextLight,
-		PreviewURL:        dbutil.TextPtr(r.PreviewUrl),
-		MandateCount:      r.MandateCount,
-		MemberCount:       r.MemberCount,
+		ID:        dbutil.UUIDStr(row.ID),
+		Name:      dbutil.ResolveName(row.NameSv, nameEn, language),
+		NameSv:    row.NameSv,
+		NameEn:    nameEn,
+		ShortName: dbutil.TextPtr(row.ShortName),
+		SymbolURL: dbutil.TextPtr(row.SymbolUrl),
+		Description: dbutil.ResolveNullableName(
+			row.DescriptionSv,
+			row.DescriptionEn,
+			language,
+		),
+		DescriptionSv:     dbutil.TextPtr(row.DescriptionSv),
+		DescriptionEn:     dbutil.TextPtr(row.DescriptionEn),
+		DarkImageURL:      dbutil.TextPtr(row.DarkImageUrl),
+		LightImageURL:     dbutil.TextPtr(row.LightImageUrl),
+		MonoImageURL:      dbutil.TextPtr(row.MonoImageUrl),
+		BannerURL:         dbutil.TextPtr(row.BannerUrl),
+		IsBannerTextLight: row.IsBannerTextLight,
+		PreviewURL:        dbutil.TextPtr(row.PreviewUrl),
+		MandateCount:      row.MandateCount,
+		MemberCount:       row.MemberCount,
 	}
 }
 
@@ -79,26 +83,26 @@ type positionRow struct {
 	EndMonth          int32
 }
 
-func toPosition(r positionRow, loc string) Position {
-	nameEn := dbutil.TextPtr(r.NameEn)
+func toPosition(row positionRow, language string) Position {
+	nameEn := dbutil.TextPtr(row.NameEn)
 	return Position{
-		ID:            r.ID,
-		Name:          dbutil.ResolveName(r.NameSv, nameEn, loc),
-		NameSv:        r.NameSv,
+		ID:            row.ID,
+		Name:          dbutil.ResolveName(row.NameSv, nameEn, language),
+		NameSv:        row.NameSv,
 		NameEn:        nameEn,
-		CommitteeID:   dbutil.UUIDStrPtr(r.CommitteeID),
-		Email:         dbutil.TextPtr(r.Email),
-		Active:        &r.Active,
-		BoardMember:   &r.BoardMember,
-		Description:   dbutil.ResolveNullableName(r.DescriptionSv, r.DescriptionEn, loc),
-		DescriptionSv: dbutil.TextPtr(r.DescriptionSv),
-		DescriptionEn: dbutil.TextPtr(r.DescriptionEn),
+		CommitteeID:   dbutil.UUIDStrPtr(row.CommitteeID),
+		Email:         dbutil.TextPtr(row.Email),
+		Active:        &row.Active,
+		BoardMember:   &row.BoardMember,
+		Description:   dbutil.ResolveNullableName(row.DescriptionSv, row.DescriptionEn, language),
+		DescriptionSv: dbutil.TextPtr(row.DescriptionSv),
+		DescriptionEn: dbutil.TextPtr(row.DescriptionEn),
 		LongDescription: dbutil.ResolveNullableName(
-			r.LongDescriptionSv, r.LongDescriptionEn, loc,
+			row.LongDescriptionSv, row.LongDescriptionEn, language,
 		),
-		LongDescriptionSv: dbutil.TextPtr(r.LongDescriptionSv),
-		LongDescriptionEn: dbutil.TextPtr(r.LongDescriptionEn),
-		StartMonth:        &r.StartMonth,
-		EndMonth:          &r.EndMonth,
+		LongDescriptionSv: dbutil.TextPtr(row.LongDescriptionSv),
+		LongDescriptionEn: dbutil.TextPtr(row.LongDescriptionEn),
+		StartMonth:        &row.StartMonth,
+		EndMonth:          &row.EndMonth,
 	}
 }

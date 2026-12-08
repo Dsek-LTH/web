@@ -50,8 +50,8 @@ func resolve(acceptLanguage string) string {
 // Default if Middleware never ran (e.g. in a test calling the service
 // directly).
 func FromContext(ctx context.Context) string {
-	if loc, ok := ctx.Value(ctxKey{}).(string); ok {
-		return loc
+	if language, ok := ctx.Value(ctxKey{}).(string); ok {
+		return language
 	}
 	return Default
 }

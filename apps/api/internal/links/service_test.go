@@ -29,22 +29,22 @@ func TestListResponsesAreDecoded(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	svc := NewService(srv.URL, "key")
+	service := NewService(srv.URL, "key")
 	ctx := auth.ContextWithIdentity(context.Background(), &auth.Identity{
 		MemberID: "m", Policies: []string{apinames.AdminShlinkRead},
 	})
 
-	list, err := svc.List(ctx, ListParams{})
+	list, err := service.List(ctx, ListParams{})
 	if err != nil || len(list.Links) != 1 || list.Links[0].ShortCode != "a" ||
 		list.PageCount != 2 ||
 		list.Links[0].Visits != 3 {
 		t.Errorf("list: got %+v (%v)", list, err)
 	}
-	tags, err := svc.ListTags(ctx)
+	tags, err := service.ListTags(ctx)
 	if err != nil || len(tags) != 1 || tags[0] != "x" {
 		t.Errorf("tags: got %v (%v)", tags, err)
 	}
-	domains, err := svc.ListDomains(ctx)
+	domains, err := service.ListDomains(ctx)
 	if err != nil || len(domains) != 1 || !domains[0].IsDefault || domains[0].Domain != "l.se" {
 		t.Errorf("domains: got %+v (%v)", domains, err)
 	}

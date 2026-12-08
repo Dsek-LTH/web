@@ -46,7 +46,7 @@ func Setup(ctx context.Context) func(context.Context) {
 	}
 	// Schemaless, so it merges with the default resource (which also reads
 	// OTEL_RESOURCE_ATTRIBUTES) whatever semconv version that uses.
-	res, err := resource.Merge(resource.Default(),
+	serviceResource, err := resource.Merge(resource.Default(),
 		resource.NewSchemaless(attribute.String("service.name", name)))
 	if err != nil {
 		slog.Error("tracing: build resource, traces are off", "err", err)
@@ -54,7 +54,7 @@ func Setup(ctx context.Context) func(context.Context) {
 	}
 	provider := sdktrace.NewTracerProvider(
 		sdktrace.WithBatcher(exporter),
-		sdktrace.WithResource(res),
+		sdktrace.WithResource(serviceResource),
 	)
 	otel.SetTracerProvider(provider)
 	http.DefaultTransport = otelhttp.NewTransport(http.DefaultTransport)

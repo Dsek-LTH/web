@@ -34,7 +34,7 @@ type bookableRow struct {
 }
 
 func toBookable(row bookableRow) Bookable {
-	b := Bookable{
+	bookable := Bookable{
 		ID:         dbutil.UUIDStr(row.ID),
 		Name:       row.NameSv,
 		NameSv:     row.NameSv,
@@ -44,14 +44,14 @@ func toBookable(row bookableRow) Bookable {
 		CategoryID: dbutil.UUIDStrPtr(row.CategoryID),
 	}
 	if row.CategoryIDJoined.Valid {
-		b.Category = &BookableCategory{
+		bookable.Category = &BookableCategory{
 			ID:     dbutil.UUIDStr(row.CategoryIDJoined),
 			Name:   row.CategoryNameSv.String,
 			NameSv: row.CategoryNameSv.String,
 			NameEn: dbutil.TextPtr(row.CategoryNameEn),
 		}
 	}
-	return b
+	return bookable
 }
 
 // bookableNoCategoryRow is a bookable row without its category, as

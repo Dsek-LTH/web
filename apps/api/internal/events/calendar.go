@@ -48,37 +48,37 @@ func (s *Service) CalendarICS(ctx context.Context, feed CalendarFeed) ([]byte, e
 		return nil, fmt.Errorf("list calendar events: %w", err)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	now := icsTime(time.Now())
-	var b strings.Builder
-	b.WriteString("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\n")
-	b.WriteString(
+	var builder strings.Builder
+	builder.WriteString("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\n")
+	builder.WriteString(
 		"PRODID:-//D-sektionen//Events//SV\r\nMETHOD:PUBLISH\r\nX-PUBLISHED-TTL:PT24H\r\n",
 	)
 	for _, row := range rows {
-		b.WriteString("BEGIN:VEVENT\r\n")
-		writeICSLine(&b, "UID", dbutil.UUIDStr(row.ID))
-		writeICSLine(&b, "DTSTAMP", now)
-		writeICSLine(&b, "DTSTART", icsTime(row.StartDatetime.Time))
-		writeICSLine(&b, "DTEND", icsTime(row.EndDatetime.Time))
+		builder.WriteString("BEGIN:VEVENT\r\n")
+		writeICSLine(&builder, "UID", dbutil.UUIDStr(row.ID))
+		writeICSLine(&builder, "DTSTAMP", now)
+		writeICSLine(&builder, "DTSTART", icsTime(row.StartDatetime.Time))
+		writeICSLine(&builder, "DTEND", icsTime(row.EndDatetime.Time))
 		writeICSLine(
-			&b,
+			&builder,
 			"SUMMARY",
-			icsEscape(dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), loc)),
+			icsEscape(dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), language)),
 		)
-		writeICSLine(&b, "DESCRIPTION", icsEscape(
-			dbutil.ResolveName(row.DescriptionSv, dbutil.TextPtr(row.DescriptionEn), loc),
+		writeICSLine(&builder, "DESCRIPTION", icsEscape(
+			dbutil.ResolveName(row.DescriptionSv, dbutil.TextPtr(row.DescriptionEn), language),
 		))
 		if row.Location.Valid {
-			writeICSLine(&b, "LOCATION", icsEscape(row.Location.String))
+			writeICSLine(&builder, "LOCATION", icsEscape(row.Location.String))
 		}
 		if row.NumberOfUpdates.Valid {
-			writeICSLine(&b, "SEQUENCE", fmt.Sprint(row.NumberOfUpdates.Int32))
+			writeICSLine(&builder, "SEQUENCE", fmt.Sprint(row.NumberOfUpdates.Int32))
 		}
-		b.WriteString("END:VEVENT\r\n")
+		builder.WriteString("END:VEVENT\r\n")
 	}
-	b.WriteString("END:VCALENDAR\r\n")
-	return []byte(b.String()), nil
+	builder.WriteString("END:VCALENDAR\r\n")
+	return []byte(builder.String()), nil
 }
 
 func icsTime(t time.Time) string {
@@ -93,7 +93,7 @@ func icsEscape(s string) string {
 
 // writeICSLine writes "NAME:value", folded so no line exceeds 75 octets
 // (RFC 5545 section 3.1), never splitting a UTF-8 character.
-func writeICSLine(b *strings.Builder, name, value string) {
+func writeICSLine(builder *strings.Builder, name, value string) {
 	line := name + ":" + value
 	limit := 75
 	for len(line) > limit {
@@ -101,13 +101,13 @@ func writeICSLine(b *strings.Builder, name, value string) {
 		for cut > 0 && line[cut]&0xC0 == 0x80 {
 			cut--
 		}
-		b.WriteString(line[:cut])
-		b.WriteString("\r\n ")
+		builder.WriteString(line[:cut])
+		builder.WriteString("\r\n ")
 		line = line[cut:]
 		limit = 74 // continuation lines start with a space
 	}
-	b.WriteString(line)
-	b.WriteString("\r\n")
+	builder.WriteString(line)
+	builder.WriteString("\r\n")
 }
 
 // AlarmActive reports whether an event with its alarm switched on is

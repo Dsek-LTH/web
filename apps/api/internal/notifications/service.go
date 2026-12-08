@@ -69,22 +69,22 @@ type SendParams struct {
 // intersection + dedup-unless-allowed + self-exclusion), creates one
 // Notification row per recipient, then best-effort pushes to whichever of
 // them have push enabled for Type's setting. The sender is never notified.
-func (s *Service) Send(ctx context.Context, p SendParams) error {
-	settingType, ok := settingTypeFor[p.Type]
+func (s *Service) Send(ctx context.Context, params SendParams) error {
+	settingType, ok := settingTypeFor[params.Type]
 	if !ok {
-		return fmt.Errorf("%w: unknown notification type %q", ErrInvalidInput, p.Type)
+		return fmt.Errorf("%w: unknown notification type %q", ErrInvalidInput, params.Type)
 	}
 
 	var fromAuthorID pgtype.UUID
 	switch {
-	case p.FromAuthorID != nil:
-		id, err := dbutil.ParseUUID(*p.FromAuthorID)
+	case params.FromAuthorID != nil:
+		id, err := dbutil.ParseUUID(*params.FromAuthorID)
 		if err != nil {
 			return invalidf("invalid author id: %v", err)
 		}
 		fromAuthorID = id
-	case p.FromMemberID != nil:
-		id, err := s.resolveSelfAuthor(ctx, *p.FromMemberID)
+	case params.FromMemberID != nil:
+		id, err := s.resolveSelfAuthor(ctx, *params.FromMemberID)
 		if err != nil {
 			return err
 		}
@@ -92,8 +92,8 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 	}
 
 	var candidateIDs []pgtype.UUID
-	if len(p.MemberIDs) > 0 {
-		ids, err := dbutil.ParseUUIDs(p.MemberIDs)
+	if len(params.MemberIDs) > 0 {
+		ids, err := dbutil.ParseUUIDs(params.MemberIDs)
 		if err != nil {
 			return invalidf("invalid member id: %v", err)
 		}
@@ -104,8 +104,8 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 	}
 
 	var tagIDs []pgtype.UUID
-	if len(p.TagIDs) > 0 {
-		ids, err := dbutil.ParseUUIDs(p.TagIDs)
+	if len(params.TagIDs) > 0 {
+		ids, err := dbutil.ParseUUIDs(params.TagIDs)
 		if err != nil {
 			return invalidf("invalid tag id: %v", err)
 		}
@@ -114,8 +114,8 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 
 	var excludeMemberID pgtype.UUID
 	switch {
-	case p.FromMemberID != nil:
-		id, err := dbutil.ParseUUID(*p.FromMemberID)
+	case params.FromMemberID != nil:
+		id, err := dbutil.ParseUUID(*params.FromMemberID)
 		if err != nil {
 			return invalidf("invalid from member id: %v", err)
 		}
@@ -150,9 +150,9 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 				CandidateIds:    candidateIDs,
 				ExcludeMemberID: excludeMemberID,
 				TagIds:          tagIDs,
-				AllowDuplicates: duplicateAllowedTypes[p.Type],
-				NotifType:       string(p.Type),
-				Link:            p.Link,
+				AllowDuplicates: duplicateAllowedTypes[params.Type],
+				NotifType:       string(params.Type),
+				Link:            params.Link,
 				FromAuthorID:    fromAuthorIDArg,
 			},
 		)
@@ -164,13 +164,13 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 		return nil
 	}
 
-	title, message := truncate(p.Title, 255), truncate(p.Message, 255)
+	title, message := truncate(params.Title, 255), truncate(params.Message, 255)
 
 	if err := s.queries.CreateNotifications(ctx, db.CreateNotificationsParams{
 		Title:        title,
 		Message:      message,
-		Type:         string(p.Type),
-		Link:         p.Link,
+		Type:         string(params.Type),
+		Link:         params.Link,
 		MemberIds:    recipientIDs,
 		FromAuthorID: fromAuthorIDArg,
 	}); err != nil {
@@ -200,7 +200,7 @@ func (s *Service) Send(ctx context.Context, p SendParams) error {
 			Token: t.ExpoToken,
 			Title: title,
 			Body:  message,
-			Link:  p.Link,
+			Link:  params.Link,
 			Badge: int(t.UnreadCount),
 		}
 	}
@@ -337,16 +337,16 @@ func (s *Service) UnreadCount(ctx context.Context) (int64, error) {
 func (s *Service) group(ctx context.Context, rows []db.Notification) ([]NotificationGroup, error) {
 	var err error
 	authorCache := make(map[string]*NotificationAuthor)
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	raw := make([]rawNotification, len(rows))
-	for i, r := range rows {
+	for i, row := range rows {
 		var fromAuthor *NotificationAuthor
-		if r.FromAuthorID.Valid {
-			key := dbutil.UUIDStr(r.FromAuthorID)
+		if row.FromAuthorID.Valid {
+			key := dbutil.UUIDStr(row.FromAuthorID)
 			if cached, ok := authorCache[key]; ok {
 				fromAuthor = cached
 			} else {
-				fromAuthor, err = s.resolveAuthorDisplay(ctx, r.FromAuthorID, loc)
+				fromAuthor, err = s.resolveAuthorDisplay(ctx, row.FromAuthorID, language)
 				if err != nil {
 					return nil, err
 				}
@@ -355,13 +355,13 @@ func (s *Service) group(ctx context.Context, rows []db.Notification) ([]Notifica
 		}
 		raw[i] = rawNotification{
 			NotificationGroup: NotificationGroup{
-				ID:        r.ID,
-				Title:     r.Title,
-				Message:   r.Message,
-				Type:      NotificationType(r.Type),
-				Link:      r.Link,
-				ReadAt:    dbutil.TimePtr(r.ReadAt),
-				CreatedAt: r.CreatedAt.Time,
+				ID:        row.ID,
+				Title:     row.Title,
+				Message:   row.Message,
+				Type:      NotificationType(row.Type),
+				Link:      row.Link,
+				ReadAt:    dbutil.TimePtr(row.ReadAt),
+				CreatedAt: row.CreatedAt.Time,
 			},
 			fromAuthor: fromAuthor,
 		}
@@ -372,7 +372,7 @@ func (s *Service) group(ctx context.Context, rows []db.Notification) ([]Notifica
 func (s *Service) resolveAuthorDisplay(
 	ctx context.Context,
 	authorID pgtype.UUID,
-	loc string,
+	language string,
 ) (*NotificationAuthor, error) {
 	row, err := s.queries.GetAuthorForNotification(ctx, authorID)
 	if err != nil {
@@ -397,7 +397,7 @@ func (s *Service) resolveAuthorDisplay(
 		positionName := dbutil.ResolveName(
 			row.PositionNameSv.String,
 			dbutil.TextPtr(row.PositionNameEn),
-			loc,
+			language,
 		)
 		name = fmt.Sprintf("%s %s", positionName, fullName)
 	}
@@ -533,7 +533,7 @@ func (s *Service) getSettings(
 // followed tags. Everything runs in one
 // transaction, so a failure part-way (a bad tag id, a deleted tag) leaves
 // the member's previous settings intact instead of wiping them.
-func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) error {
+func (s *Service) PutSettings(ctx context.Context, settings NotificationSettings) error {
 	identity, ok := auth.FromContext(ctx)
 	if !ok || identity.MemberID == "" {
 		return auth.ErrUnauthenticated
@@ -542,13 +542,13 @@ func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) erro
 	if err != nil {
 		return invalidf("invalid member id: %v", err)
 	}
-	tagIDs, err := dbutil.ParseUUIDs(in.SubscribedTagIDs)
+	tagIDs, err := dbutil.ParseUUIDs(settings.SubscribedTagIDs)
 	if err != nil {
 		return invalidf("invalid tag id: %v", err)
 	}
 
-	pushSet := make(map[SettingType]bool, len(in.PushSubscriptions))
-	for _, t := range in.PushSubscriptions {
+	pushSet := make(map[SettingType]bool, len(settings.PushSubscriptions))
+	for _, t := range settings.PushSubscriptions {
 		pushSet[t] = true
 	}
 
@@ -557,13 +557,13 @@ func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) erro
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
-	qtx := s.queries.WithTx(tx)
+	q := s.queries.WithTx(tx)
 
-	if err := qtx.ReplaceSubscriptionSettings(ctx, memberUUID); err != nil {
+	if err := q.ReplaceSubscriptionSettings(ctx, memberUUID); err != nil {
 		return fmt.Errorf("clear subscription settings: %w", err)
 	}
-	for _, t := range in.Subscriptions {
-		if err := qtx.InsertSubscriptionSetting(ctx, db.InsertSubscriptionSettingParams{
+	for _, t := range settings.Subscriptions {
+		if err := q.InsertSubscriptionSetting(ctx, db.InsertSubscriptionSettingParams{
 			MemberID:         memberUUID,
 			Type:             string(t),
 			PushNotification: pushSet[t],
@@ -572,11 +572,11 @@ func (s *Service) PutSettings(ctx context.Context, in NotificationSettings) erro
 		}
 	}
 
-	if err := qtx.ReplaceSubscribedTags(ctx, memberUUID); err != nil {
+	if err := q.ReplaceSubscribedTags(ctx, memberUUID); err != nil {
 		return fmt.Errorf("clear subscribed tags: %w", err)
 	}
 	for _, tagID := range tagIDs {
-		if err := qtx.InsertSubscribedTag(ctx, db.InsertSubscribedTagParams{
+		if err := q.InsertSubscribedTag(ctx, db.InsertSubscribedTagParams{
 			A: memberUUID,
 			B: tagID,
 		}); err != nil {

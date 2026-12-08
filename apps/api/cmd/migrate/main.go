@@ -60,18 +60,18 @@ func main() {
 		log.Fatalf("normalize POSTGRES_URL: %v", err)
 	}
 
-	m, err := migrate.New(migrationsPath, dsn)
+	migrator, err := migrate.New(migrationsPath, dsn)
 	if err != nil {
 		log.Fatalf("init migrate: %v", err)
 	}
-	defer m.Close()
+	defer migrator.Close()
 
 	switch cmd, args := os.Args[1], os.Args[2:]; cmd {
 	case "up":
-		if err = adoptPrismaDatabase(context.Background(), m, dsn); err != nil {
+		if err = adoptPrismaDatabase(context.Background(), migrator, dsn); err != nil {
 			log.Fatal(err)
 		}
-		err = m.Up()
+		err = migrator.Up()
 	case "down":
 		steps := 1
 		if len(args) > 0 {
@@ -80,7 +80,7 @@ func main() {
 				log.Fatalf("invalid step count %q: %v", args[0], err)
 			}
 		}
-		err = m.Steps(-steps)
+		err = migrator.Steps(-steps)
 	case "force":
 		if len(args) != 1 {
 			usageAndExit()
@@ -89,9 +89,9 @@ func main() {
 		if convErr != nil {
 			log.Fatalf("invalid version %q: %v", args[0], convErr)
 		}
-		err = m.Force(version)
+		err = migrator.Force(version)
 	case "version":
-		version, dirty, vErr := m.Version()
+		version, dirty, vErr := migrator.Version()
 		if vErr != nil {
 			err = vErr
 			break

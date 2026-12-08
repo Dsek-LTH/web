@@ -3,7 +3,7 @@ package locale
 import "testing"
 
 func TestResolve(t *testing.T) {
-	for in, want := range map[string]string{
+	for input, want := range map[string]string{
 		"":                        "en",
 		"sv":                      "sv",
 		"sv-SE,sv;q=0.9,en;q=0.8": "sv",
@@ -13,8 +13,8 @@ func TestResolve(t *testing.T) {
 		"svx":                     "en",
 		" SV ; q=1":               "sv",
 	} {
-		if got := resolve(in); got != want {
-			t.Errorf("resolve(%q) = %q, want %q", in, got, want)
+		if got := resolve(input); got != want {
+			t.Errorf("resolve(%q) = %q, want %q", input, got, want)
 		}
 	}
 }

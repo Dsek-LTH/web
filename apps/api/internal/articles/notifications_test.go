@@ -46,7 +46,7 @@ func (f *fakeNotifier) NotifyNewArticle(
 type harness struct {
 	t         *testing.T
 	tx        pgx.Tx
-	svc       *Service
+	service   *Service
 	notifier  *fakeNotifier
 	webhooker *fakeAnnouncer
 	authorID  pgtype.UUID
@@ -75,7 +75,7 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
 
 	h := &harness{t: t, tx: tx, notifier: &fakeNotifier{}, webhooker: &fakeAnnouncer{}}
-	h.svc = &Service{queries: db.New(tx), notifier: h.notifier, webhooker: h.webhooker}
+	h.service = &Service{queries: db.New(tx), notifier: h.notifier, webhooker: h.webhooker}
 	if err := tx.QueryRow(ctx, "SELECT id FROM authors LIMIT 1").Scan(&h.authorID); err != nil {
 		t.Skipf("no author to attach test articles to: %v", err)
 	}
@@ -108,10 +108,10 @@ func (h *harness) announced(id pgtype.UUID) bool {
 	return at.Valid
 }
 
-func (h *harness) sync(id pgtype.UUID, in ArticleInput, prev previousState) bool {
+func (h *harness) sync(id pgtype.UUID, in ArticleInput, previous previousState) bool {
 	h.t.Helper()
-	announced, err := h.svc.syncNotifications(
-		context.Background(), "test", dbutil.UUIDStr(id), "", "", in, prev)
+	announced, err := h.service.syncNotifications(
+		context.Background(), "test", dbutil.UUIDStr(id), "", "", in, previous)
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func (h *harness) sync(id pgtype.UUID, in ArticleInput, prev previousState) bool
 
 func (h *harness) sweep() {
 	h.t.Helper()
-	if err := h.svc.AnnounceDue(context.Background()); err != nil {
+	if err := h.service.AnnounceDue(context.Background()); err != nil {
 		h.t.Fatal(err)
 	}
 }
@@ -128,108 +128,112 @@ func (h *harness) sweep() {
 func ptr(t time.Time) *time.Time { return &t }
 
 func TestPublishingNowAnnouncesOnce(t *testing.T) {
-	h := newHarness(t)
+	env := newHarness(t)
 	now := time.Now()
-	id := h.article(now.Add(-time.Second), true)
-	if !h.sync(
+	id := env.article(now.Add(-time.Second), true)
+	if !env.sync(
 		id,
 		ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)},
 		previousState{},
 	) {
 		t.Error("announced should be true")
 	}
-	h.sweep()
-	if h.notifier.calls != 1 || h.webhooker.calls != 1 {
-		t.Errorf("notifier=%d webhooker=%d, want 1 each", h.notifier.calls, h.webhooker.calls)
+	env.sweep()
+	if env.notifier.calls != 1 || env.webhooker.calls != 1 {
+		t.Errorf("notifier=%d webhooker=%d, want 1 each", env.notifier.calls, env.webhooker.calls)
 	}
 }
 
 func TestFutureArticleIsAnnouncedByTheSweep(t *testing.T) {
-	h := newHarness(t)
+	env := newHarness(t)
 	future := time.Now().Add(time.Hour)
-	id := h.article(future, true)
-	h.sync(id, ArticleInput{ShouldSendNotification: true, PublishedAt: &future}, previousState{})
-	h.sweep()
-	if h.notifier.calls != 0 || h.announced(id) {
+	id := env.article(future, true)
+	env.sync(id, ArticleInput{ShouldSendNotification: true, PublishedAt: &future}, previousState{})
+	env.sweep()
+	if env.notifier.calls != 0 || env.announced(id) {
 		t.Fatal("a future article must not be announced before it goes live")
 	}
 
 	// Its time comes.
-	if _, err := h.tx.Exec(context.Background(),
+	if _, err := env.tx.Exec(context.Background(),
 		"UPDATE articles SET published_datetime = now() - interval '1 minute' WHERE id = $1", id,
 	); err != nil {
 		t.Fatal(err)
 	}
-	h.sweep()
-	h.sweep()
-	if h.notifier.calls != 1 || h.webhooker.calls != 1 || !h.announced(id) {
+	env.sweep()
+	env.sweep()
+	if env.notifier.calls != 1 || env.webhooker.calls != 1 || !env.announced(id) {
 		t.Errorf("notifier=%d webhooker=%d announced=%v, want one announcement",
-			h.notifier.calls, h.webhooker.calls, h.announced(id))
+			env.notifier.calls, env.webhooker.calls, env.announced(id))
 	}
 }
 
 func TestEditingALiveArticleNeverAnnounces(t *testing.T) {
-	h := newHarness(t)
+	env := newHarness(t)
 	past := time.Now().Add(-10 * time.Minute)
-	id := h.article(past, false)
-	prev := previousState{publishedAt: &past}
+	id := env.article(past, false)
+	previous := previousState{publishedAt: &past}
 	for _, publishAt := range []time.Time{past, time.Now().Add(time.Hour)} {
-		h.sync(id, ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(publishAt)}, prev)
+		env.sync(
+			id,
+			ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(publishAt)},
+			previous,
+		)
 	}
-	h.sweep()
-	if h.notifier.calls+h.webhooker.calls != 0 || !h.announced(id) {
+	env.sweep()
+	if env.notifier.calls+env.webhooker.calls != 0 || !env.announced(id) {
 		t.Errorf("notifier=%d webhooker=%d announced=%v, want marked and silent",
-			h.notifier.calls, h.webhooker.calls, h.announced(id))
+			env.notifier.calls, env.webhooker.calls, env.announced(id))
 	}
 }
 
 func TestFailedAnnouncementIsRetriedThenGivenUp(t *testing.T) {
-	h := newHarness(t)
-	h.notifier.err = errors.New("push down")
+	env := newHarness(t)
+	env.notifier.err = errors.New("push down")
 	now := time.Now()
-	id := h.article(now.Add(-time.Second), true)
-	if h.sync(
+	id := env.article(now.Add(-time.Second), true)
+	if env.sync(
 		id,
 		ArticleInput{ShouldSendNotification: true, PublishedAt: ptr(now)},
 		previousState{},
 	) {
 		t.Error("announced should be false when a channel fails")
 	}
-	if h.webhooker.calls != 1 {
+	if env.webhooker.calls != 1 {
 		t.Error("the Discord post should still be attempted")
 	}
-	if h.announced(id) {
+	if env.announced(id) {
 		t.Fatal("a failed announcement should be released for a retry")
 	}
 
-	h.sweep()
-	if h.notifier.calls != 2 {
-		t.Errorf("notifier=%d, want the sweep to retry", h.notifier.calls)
+	env.sweep()
+	if env.notifier.calls != 2 {
+		t.Errorf("notifier=%d, want the sweep to retry", env.notifier.calls)
 	}
 
 	// Still failing past the retry window: marked without another attempt.
-	if _, err := h.tx.Exec(context.Background(),
+	if _, err := env.tx.Exec(context.Background(),
 		"UPDATE articles SET published_datetime = now() - interval '2 hours' WHERE id = $1", id,
 	); err != nil {
 		t.Fatal(err)
 	}
-	h.sweep()
-	if h.notifier.calls != 2 || !h.announced(id) {
-		t.Errorf("notifier=%d announced=%v, want given up", h.notifier.calls, h.announced(id))
+	env.sweep()
+	if env.notifier.calls != 2 || !env.announced(id) {
+		t.Errorf("notifier=%d announced=%v, want given up", env.notifier.calls, env.announced(id))
 	}
 }
 
 func TestUnpublishingNeverAnnounces(t *testing.T) {
-	h := newHarness(t)
-	id := h.article(time.Now().Add(time.Hour), true)
+	env := newHarness(t)
+	id := env.article(time.Now().Add(time.Hour), true)
 	// An update without publishedAt makes it a draft.
-	h.sync(id, ArticleInput{ShouldSendNotification: true}, previousState{})
-	h.sync(id, ArticleInput{}, previousState{})
-	if h.notifier.calls+h.webhooker.calls != 0 {
+	env.sync(id, ArticleInput{ShouldSendNotification: true}, previousState{})
+	env.sync(id, ArticleInput{}, previousState{})
+	if env.notifier.calls+env.webhooker.calls != 0 {
 		t.Errorf("notifier=%d webhooker=%d, want no announcement for a draft",
-			h.notifier.calls, h.webhooker.calls)
+			env.notifier.calls, env.webhooker.calls)
 	}
-	if h.announced(id) {
+	if env.announced(id) {
 		t.Error("a draft must stay announceable for when it is published")
 	}
 }

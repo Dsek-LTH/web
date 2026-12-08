@@ -53,18 +53,18 @@ func rotatingTokenServer(t *testing.T) (*httptest.Server, *int) {
 
 func TestRefreshReplayOfRotatedTokenGetsSameSession(t *testing.T) {
 	srv, exchanges := rotatingTokenServer(t)
-	c := &OIDCClient{oauth2Config: oauth2.Config{
+	client := &OIDCClient{oauth2Config: oauth2.Config{
 		ClientID: "client",
 		Endpoint: oauth2.Endpoint{TokenURL: srv.URL, AuthStyle: oauth2.AuthStyleInParams},
 	}}
 	stale := SessionData{StudentID: "ab1234cd-s", RefreshToken: "rt-1"}
 
-	first, err := c.Refresh(context.Background(), stale)
+	first, err := client.Refresh(context.Background(), stale)
 	if err != nil {
 		t.Fatalf("first refresh: %v", err)
 	}
 	// The same expired cookie again, after the first exchange finished.
-	second, err := c.Refresh(context.Background(), stale)
+	second, err := client.Refresh(context.Background(), stale)
 	if err != nil {
 		t.Fatalf("replayed refresh: %v", err)
 	}
@@ -80,12 +80,12 @@ func TestRefreshReplayOfRotatedTokenGetsSameSession(t *testing.T) {
 	}
 
 	// Past the grace window the spent token is Authentik's call again.
-	c.recentRefreshesMu.Lock()
-	r := c.recentRefreshes["rt-1"]
+	client.recentRefreshesMu.Lock()
+	r := client.recentRefreshes["rt-1"]
 	r.at = r.at.Add(-2 * refreshGrace)
-	c.recentRefreshes["rt-1"] = r
-	c.recentRefreshesMu.Unlock()
-	if _, err := c.Refresh(context.Background(), stale); err == nil {
+	client.recentRefreshes["rt-1"] = r
+	client.recentRefreshesMu.Unlock()
+	if _, err := client.Refresh(context.Background(), stale); err == nil {
 		t.Error("refresh with a spent token after the grace window succeeded")
 	}
 }
@@ -121,7 +121,7 @@ func TestRefreshTakesGroupsFromNewIDToken(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	c := &OIDCClient{
+	client := &OIDCClient{
 		oauth2Config: oauth2.Config{
 			ClientID: "client",
 			Endpoint: oauth2.Endpoint{TokenURL: srv.URL, AuthStyle: oauth2.AuthStyleInParams},
@@ -150,7 +150,7 @@ func TestRefreshTakesGroupsFromNewIDToken(t *testing.T) {
 		RefreshToken: "rt-1",
 		GroupList:    []string{"dsek.cpu.dwwwansv"},
 	}
-	refreshed, err := c.Refresh(context.Background(), session)
+	refreshed, err := client.Refresh(context.Background(), session)
 	if err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
@@ -160,7 +160,7 @@ func TestRefreshTakesGroupsFromNewIDToken(t *testing.T) {
 	}
 
 	idToken = ""
-	again, err := c.Refresh(context.Background(), SessionData{
+	again, err := client.Refresh(context.Background(), SessionData{
 		StudentID:    "ab1234cd-s",
 		RefreshToken: "rt-2",
 		GroupList:    want,

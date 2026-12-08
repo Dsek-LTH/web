@@ -47,11 +47,11 @@ func (s *Service) UploadPicture(
 	if len(data) == 0 || len(data) > MaxPictureSize {
 		return "", invalidf("the picture must be between 1 byte and 8 MB")
 	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	config, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return "", invalidf("not a supported image (JPEG, PNG, GIF or WebP)")
 	}
-	if cfg.Width > maxPictureSide || cfg.Height > maxPictureSide {
+	if config.Width > maxPictureSide || config.Height > maxPictureSide {
 		return "", invalidf(
 			"the picture can be at most %dx%d pixels",
 			maxPictureSide,

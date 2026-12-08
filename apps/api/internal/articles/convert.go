@@ -18,16 +18,24 @@ import (
 // them.
 func toArticleSummary(
 	row db.ListArticlesRow,
-	loc string,
+	language string,
 	staben nollning.StabenView,
 ) ArticleSummary {
 	summary := ArticleSummary{
-		ID:                     dbutil.UUIDStr(row.ID),
-		Slug:                   row.Slug,
-		Header:                 dbutil.ResolveName(row.HeaderSv, dbutil.TextPtr(row.HeaderEn), loc),
-		HeaderSv:               row.HeaderSv,
-		HeaderEn:               dbutil.TextPtr(row.HeaderEn),
-		Body:                   dbutil.ResolveName(row.BodySv, dbutil.TextPtr(row.BodyEn), loc),
+		ID:   dbutil.UUIDStr(row.ID),
+		Slug: row.Slug,
+		Header: dbutil.ResolveName(
+			row.HeaderSv,
+			dbutil.TextPtr(row.HeaderEn),
+			language,
+		),
+		HeaderSv: row.HeaderSv,
+		HeaderEn: dbutil.TextPtr(row.HeaderEn),
+		Body: dbutil.ResolveName(
+			row.BodySv,
+			dbutil.TextPtr(row.BodyEn),
+			language,
+		),
 		BodySv:                 row.BodySv,
 		BodyEn:                 dbutil.TextPtr(row.BodyEn),
 		ImageURL:               dbutil.TextPtr(row.ImageUrl),
@@ -64,7 +72,7 @@ func toArticleSummary(
 		nameEn := dbutil.TextPtr(row.PositionNameEn)
 		summary.Author.Position = &Position{
 			ID:     row.PositionID.String,
-			Name:   dbutil.ResolveName(nameSv, nameEn, loc),
+			Name:   dbutil.ResolveName(nameSv, nameEn, language),
 			NameSv: nameSv,
 			NameEn: nameEn,
 		}
@@ -75,7 +83,7 @@ func toArticleSummary(
 		nameEn := dbutil.TextPtr(row.CustomAuthorNameEn)
 		summary.Author.CustomAuthor = &CustomAuthor{
 			ID:       dbutil.UUIDStr(row.CustomAuthorID),
-			Name:     dbutil.ResolveName(nameSv, nameEn, loc),
+			Name:     dbutil.ResolveName(nameSv, nameEn, language),
 			NameSv:   nameSv,
 			NameEn:   nameEn,
 			ImageURL: dbutil.TextPtr(row.CustomAuthorImageUrl),
@@ -87,7 +95,7 @@ func toArticleSummary(
 		nameEn := dbutil.TextPtr(row.CommitteeNameEn)
 		summary.Committee = &Committee{
 			ID:        dbutil.UUIDStr(row.CommitteeID),
-			Name:      dbutil.ResolveName(nameSv, nameEn, loc),
+			Name:      dbutil.ResolveName(nameSv, nameEn, language),
 			NameSv:    nameSv,
 			NameEn:    nameEn,
 			ShortName: dbutil.TextPtr(row.CommitteeShortName),

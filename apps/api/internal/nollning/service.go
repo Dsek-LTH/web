@@ -300,30 +300,30 @@ func (s *Service) ListSeasons(ctx context.Context) ([]NollningSeason, error) {
 // short_name is "nollu" when the caller doesn't supply one.
 func (s *Service) CreateSeason(
 	ctx context.Context,
-	in NollningSeasonInput,
+	input NollningSeasonInput,
 ) (*NollningSeason, error) {
 	if err := auth.Require(ctx, apinames.NollningSeasonManage); err != nil {
 		return nil, err
 	}
 
-	if err := s.validateSeason(ctx, pgtype.UUID{}, in); err != nil {
+	if err := s.validateSeason(ctx, pgtype.UUID{}, input); err != nil {
 		return nil, err
 	}
-	committeeID, err := s.resolveOrganizingCommittee(ctx, in.OrganizingCommitteeID)
+	committeeID, err := s.resolveOrganizingCommittee(ctx, input.OrganizingCommitteeID)
 	if err != nil {
 		return nil, err
 	}
 
 	created, err := s.queries.CreateSeason(ctx, db.CreateSeasonParams{
-		Year:                  int32(in.Year),
-		NollaStartAt:          dbutil.ToTimestamptz(&in.NollaStartAt),
-		RevealAt:              dbutil.ToTimestamptz(&in.RevealAt),
-		EndAt:                 dbutil.ToTimestamptz(&in.EndAt),
+		Year:                  int32(input.Year),
+		NollaStartAt:          dbutil.ToTimestamptz(&input.NollaStartAt),
+		RevealAt:              dbutil.ToTimestamptz(&input.RevealAt),
+		EndAt:                 dbutil.ToTimestamptz(&input.EndAt),
 		OrganizingCommitteeID: committeeID,
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, fmt.Errorf("%w: %d", ErrYearTaken, in.Year)
+			return nil, fmt.Errorf("%w: %d", ErrYearTaken, input.Year)
 		}
 		return nil, fmt.Errorf("create season: %w", err)
 	}
@@ -335,7 +335,7 @@ func (s *Service) CreateSeason(
 func (s *Service) UpdateSeason(
 	ctx context.Context,
 	id string,
-	in NollningSeasonInput,
+	input NollningSeasonInput,
 ) (*NollningSeason, error) {
 	if err := auth.Require(ctx, apinames.NollningSeasonManage); err != nil {
 		return nil, err
@@ -351,21 +351,21 @@ func (s *Service) UpdateSeason(
 		}
 		return nil, fmt.Errorf("get season: %w", err)
 	}
-	if err := s.validateSeason(ctx, seasonID, in); err != nil {
+	if err := s.validateSeason(ctx, seasonID, input); err != nil {
 		return nil, err
 	}
 
-	committeeID, err := s.resolveOrganizingCommittee(ctx, in.OrganizingCommitteeID)
+	committeeID, err := s.resolveOrganizingCommittee(ctx, input.OrganizingCommitteeID)
 	if err != nil {
 		return nil, err
 	}
 
 	updated, err := s.queries.UpdateSeason(ctx, db.UpdateSeasonParams{
 		ID:                    seasonID,
-		Year:                  int32(in.Year),
-		NollaStartAt:          dbutil.ToTimestamptz(&in.NollaStartAt),
-		RevealAt:              dbutil.ToTimestamptz(&in.RevealAt),
-		EndAt:                 dbutil.ToTimestamptz(&in.EndAt),
+		Year:                  int32(input.Year),
+		NollaStartAt:          dbutil.ToTimestamptz(&input.NollaStartAt),
+		RevealAt:              dbutil.ToTimestamptz(&input.RevealAt),
+		EndAt:                 dbutil.ToTimestamptz(&input.EndAt),
 		OrganizingCommitteeID: committeeID,
 	})
 	if err != nil {
@@ -373,7 +373,7 @@ func (s *Service) UpdateSeason(
 			return nil, ErrNotFound
 		}
 		if isUniqueViolation(err) {
-			return nil, fmt.Errorf("%w: %d", ErrYearTaken, in.Year)
+			return nil, fmt.Errorf("%w: %d", ErrYearTaken, input.Year)
 		}
 		return nil, fmt.Errorf("update season: %w", err)
 	}
@@ -389,31 +389,31 @@ func (s *Service) UpdateSeason(
 func (s *Service) validateSeason(
 	ctx context.Context,
 	excludeID pgtype.UUID,
-	in NollningSeasonInput,
+	input NollningSeasonInput,
 ) error {
-	if in.RevealAt.Before(in.NollaStartAt) {
+	if input.RevealAt.Before(input.NollaStartAt) {
 		return invalidf("revealAt is before nollaStartAt")
 	}
-	if in.EndAt.Before(in.RevealAt) {
+	if input.EndAt.Before(input.RevealAt) {
 		return invalidf("endAt is before revealAt")
 	}
-	if !in.EndAt.After(in.NollaStartAt) {
+	if !input.EndAt.After(input.NollaStartAt) {
 		return invalidf("endAt must be after nollaStartAt")
 	}
 	taken, err := s.queries.SeasonYearTaken(ctx, db.SeasonYearTakenParams{
-		Year:      int32(in.Year),
+		Year:      int32(input.Year),
 		ExcludeID: excludeID,
 	})
 	if err != nil {
 		return fmt.Errorf("check season year: %w", err)
 	}
 	if taken {
-		return fmt.Errorf("%w: %d", ErrYearTaken, in.Year)
+		return fmt.Errorf("%w: %d", ErrYearTaken, input.Year)
 	}
 	year, err := s.queries.FindOverlappingSeason(ctx, db.FindOverlappingSeasonParams{
 		ExcludeID: excludeID,
-		StartAt:   dbutil.ToTimestamptz(&in.NollaStartAt),
-		EndAt:     dbutil.ToTimestamptz(&in.EndAt),
+		StartAt:   dbutil.ToTimestamptz(&input.NollaStartAt),
+		EndAt:     dbutil.ToTimestamptz(&input.EndAt),
 	})
 	switch {
 	case err == nil:
@@ -547,11 +547,11 @@ func (s *Service) GetGroup(ctx context.Context, id string) (*PhadderGroup, error
 	return &group, nil
 }
 
-func (s *Service) CreateGroup(ctx context.Context, in PhadderGroupInput) (*PhadderGroup, error) {
+func (s *Service) CreateGroup(ctx context.Context, input PhadderGroupInput) (*PhadderGroup, error) {
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return nil, err
 	}
-	seasonID, err := dbutil.ParseUUID(in.SeasonID)
+	seasonID, err := dbutil.ParseUUID(input.SeasonID)
 	if err != nil {
 		return nil, invalidf("invalid season id: %v", err)
 	}
@@ -559,9 +559,9 @@ func (s *Service) CreateGroup(ctx context.Context, in PhadderGroupInput) (*Phadd
 		return nil, err
 	}
 	created, err := s.queries.CreatePhadderGroup(ctx, db.CreatePhadderGroupParams{
-		Name:        in.Name,
-		Description: dbutil.ToText(s.sanitizeDescription(in.Description)),
-		ImageUrl:    dbutil.ToText(in.ImageURL),
+		Name:        input.Name,
+		Description: dbutil.ToText(s.sanitizeDescription(input.Description)),
+		ImageUrl:    dbutil.ToText(input.ImageURL),
 		SeasonID:    seasonID,
 	})
 	if err != nil {
@@ -574,7 +574,7 @@ func (s *Service) CreateGroup(ctx context.Context, in PhadderGroupInput) (*Phadd
 func (s *Service) UpdateGroup(
 	ctx context.Context,
 	id string,
-	in PhadderGroupInput,
+	input PhadderGroupInput,
 ) (*PhadderGroup, error) {
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return nil, err
@@ -583,7 +583,7 @@ func (s *Service) UpdateGroup(
 	if err != nil {
 		return nil, invalidf("invalid group id: %v", err)
 	}
-	seasonID, err := dbutil.ParseUUID(in.SeasonID)
+	seasonID, err := dbutil.ParseUUID(input.SeasonID)
 	if err != nil {
 		return nil, invalidf("invalid season id: %v", err)
 	}
@@ -592,9 +592,9 @@ func (s *Service) UpdateGroup(
 	}
 	updated, err := s.queries.UpdatePhadderGroup(ctx, db.UpdatePhadderGroupParams{
 		ID:          groupID,
-		Name:        in.Name,
-		Description: dbutil.ToText(s.sanitizeDescription(in.Description)),
-		ImageUrl:    dbutil.ToText(in.ImageURL),
+		Name:        input.Name,
+		Description: dbutil.ToText(s.sanitizeDescription(input.Description)),
+		ImageUrl:    dbutil.ToText(input.ImageURL),
 		SeasonID:    seasonID,
 	})
 	if err != nil {
@@ -636,11 +636,11 @@ func (s *Service) AddNollor(ctx context.Context, groupID string, studentIDs []st
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return err
 	}
-	gID, err := dbutil.ParseUUID(groupID)
+	groupUUID, err := dbutil.ParseUUID(groupID)
 	if err != nil {
 		return invalidf("invalid group id: %v", err)
 	}
-	if _, err := s.queries.GetPhadderGroup(ctx, gID); err != nil {
+	if _, err := s.queries.GetPhadderGroup(ctx, groupUUID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -653,7 +653,7 @@ func (s *Service) AddNollor(ctx context.Context, groupID string, studentIDs []st
 	return s.inTx(ctx, func(q *db.Queries) error {
 		for _, m := range members {
 			if err := q.SetMemberPhadderGroup(ctx, db.SetMemberPhadderGroupParams{
-				ID: m.ID, NollningGroupID: gID,
+				ID: m.ID, NollningGroupID: groupUUID,
 			}); err != nil {
 				return fmt.Errorf("add nolla: %w", err)
 			}
@@ -666,7 +666,7 @@ func (s *Service) RemoveNolla(ctx context.Context, groupID, studentID string) er
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return err
 	}
-	gID, err := dbutil.ParseUUID(groupID)
+	groupUUID, err := dbutil.ParseUUID(groupID)
 	if err != nil {
 		return invalidf("invalid group id: %v", err)
 	}
@@ -675,7 +675,7 @@ func (s *Service) RemoveNolla(ctx context.Context, groupID, studentID string) er
 		return err
 	}
 	if err := s.queries.ClearMemberPhadderGroup(ctx, db.ClearMemberPhadderGroupParams{
-		ID: members[0].ID, NollningGroupID: gID,
+		ID: members[0].ID, NollningGroupID: groupUUID,
 	}); err != nil {
 		return fmt.Errorf("remove nolla: %w", err)
 	}
@@ -705,13 +705,13 @@ func (s *Service) SetMemberGroup(ctx context.Context, studentID string, groupID 
 		return fmt.Errorf("get member: %w", err)
 	}
 
-	var gID pgtype.UUID
+	var groupUUID pgtype.UUID
 	if groupID != nil && *groupID != "" {
-		gID, err = dbutil.ParseUUID(*groupID)
+		groupUUID, err = dbutil.ParseUUID(*groupID)
 		if err != nil {
 			return invalidf("invalid group id: %v", err)
 		}
-		group, err := s.queries.GetPhadderGroup(ctx, gID)
+		group, err := s.queries.GetPhadderGroup(ctx, groupUUID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return invalidf("phadder group not found")
@@ -727,7 +727,7 @@ func (s *Service) SetMemberGroup(ctx context.Context, studentID string, groupID 
 		}
 	}
 	if err := s.queries.SetMemberPhadderGroup(ctx, db.SetMemberPhadderGroupParams{
-		ID: member.ID, NollningGroupID: gID,
+		ID: member.ID, NollningGroupID: groupUUID,
 	}); err != nil {
 		return fmt.Errorf("set phadder group: %w", err)
 	}
@@ -759,7 +759,7 @@ func (s *Service) AddPhaddrar(ctx context.Context, groupID string, studentIDs []
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return err
 	}
-	gID, err := dbutil.ParseUUID(groupID)
+	groupUUID, err := dbutil.ParseUUID(groupID)
 	if err != nil {
 		return invalidf("invalid group id: %v", err)
 	}
@@ -768,7 +768,7 @@ func (s *Service) AddPhaddrar(ctx context.Context, groupID string, studentIDs []
 		return err
 	}
 
-	group, err := s.queries.GetPhadderGroup(ctx, gID)
+	group, err := s.queries.GetPhadderGroup(ctx, groupUUID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
@@ -807,7 +807,7 @@ func (s *Service) AddPhaddrar(ctx context.Context, groupID string, studentIDs []
 	return s.inTx(ctx, func(q *db.Queries) error {
 		for _, id := range mandateIDs {
 			if err := q.SetMandatePhadderGroup(ctx, db.SetMandatePhadderGroupParams{
-				ID: id, PhadderInId: gID,
+				ID: id, PhadderInId: groupUUID,
 			}); err != nil {
 				return fmt.Errorf("add phadder: %w", err)
 			}
@@ -820,7 +820,7 @@ func (s *Service) RemovePhadder(ctx context.Context, groupID, studentID string) 
 	if err := auth.Require(ctx, apinames.NollningPhadderGroupsManage); err != nil {
 		return err
 	}
-	gID, err := dbutil.ParseUUID(groupID)
+	groupUUID, err := dbutil.ParseUUID(groupID)
 	if err != nil {
 		return invalidf("invalid group id: %v", err)
 	}
@@ -831,7 +831,7 @@ func (s *Service) RemovePhadder(ctx context.Context, groupID, studentID string) 
 	if err := s.queries.ClearMandatePhadderGroupForMember(
 		ctx,
 		db.ClearMandatePhadderGroupForMemberParams{
-			MemberID: members[0].ID, PhadderInId: gID,
+			MemberID: members[0].ID, PhadderInId: groupUUID,
 		},
 	); err != nil {
 		return fmt.Errorf("remove phadder: %w", err)
@@ -867,9 +867,9 @@ func (s *Service) membersByStudentID(
 }
 
 var stockholm = func() *time.Location {
-	loc, err := time.LoadLocation("Europe/Stockholm")
+	language, err := time.LoadLocation("Europe/Stockholm")
 	if err != nil {
 		panic(err)
 	}
-	return loc
+	return language
 }()

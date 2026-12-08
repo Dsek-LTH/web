@@ -33,15 +33,15 @@ type wallClock struct {
 	Hour, Min, Sec, Nsec int
 }
 
-func toWallClock(t time.Time, loc *time.Location) (civilDate, wallClock) {
-	local := t.In(loc)
+func toWallClock(t time.Time, language *time.Location) (civilDate, wallClock) {
+	local := t.In(language)
 	y, m, d := local.Date()
 	h, mi, sec := local.Clock()
 	return civilDate{y, m, d}, wallClock{h, mi, sec, local.Nanosecond()}
 }
 
-func (d civilDate) at(c wallClock, loc *time.Location) time.Time {
-	return time.Date(d.Year, d.Month, d.Day, c.Hour, c.Min, c.Sec, c.Nsec, loc)
+func (d civilDate) at(c wallClock, language *time.Location) time.Time {
+	return time.Date(d.Year, d.Month, d.Day, c.Hour, c.Min, c.Sec, c.Nsec, language)
 }
 
 func (d civilDate) before(o civilDate) bool {
@@ -78,9 +78,9 @@ type template struct {
 	endDayOffset int
 }
 
-func toTemplate(start, end time.Time, loc *time.Location) template {
-	startDate, startClock := toWallClock(start, loc)
-	endDate, endClock := toWallClock(end, loc)
+func toTemplate(start, end time.Time, language *time.Location) template {
+	startDate, startClock := toWallClock(start, language)
+	endDate, endClock := toWallClock(end, language)
 	return template{
 		startDate:    startDate,
 		start:        startClock,
@@ -89,10 +89,10 @@ func toTemplate(start, end time.Time, loc *time.Location) template {
 	}
 }
 
-func (t template) placeOn(d civilDate, loc *time.Location) occurrence {
+func (t template) placeOn(d civilDate, language *time.Location) occurrence {
 	return occurrence{
-		Start: d.at(t.start, loc),
-		End:   d.addDays(t.endDayOffset).at(t.end, loc),
+		Start: d.at(t.start, language),
+		End:   d.addDays(t.endDayOffset).at(t.end, language),
 	}
 }
 
@@ -107,18 +107,18 @@ func expandOccurrences(
 	separationCount int,
 	recurringType string,
 ) ([]occurrence, error) {
-	loc, err := time.LoadLocation(stockholmTZ)
+	language, err := time.LoadLocation(stockholmTZ)
 	if err != nil {
 		return nil, fmt.Errorf("load %s: %w", stockholmTZ, err)
 	}
 	step := max(separationCount+1, 1)
 
-	tmpl := toTemplate(templateStart, templateEnd, loc)
-	lastDate, _ := toWallClock(seriesEnd, loc)
+	template := toTemplate(templateStart, templateEnd, language)
+	lastDate, _ := toWallClock(seriesEnd, language)
 
 	var occurrences []occurrence
-	for d := tmpl.startDate; !lastDate.before(d); {
-		occurrences = append(occurrences, tmpl.placeOn(d, loc))
+	for date := template.startDate; !lastDate.before(date); {
+		occurrences = append(occurrences, template.placeOn(date, language))
 		if len(occurrences) > maxOccurrences {
 			return nil, invalidf(
 				"recurring series would generate more than %d occurrences",
@@ -128,13 +128,13 @@ func expandOccurrences(
 
 		switch recurringType {
 		case "DAILY":
-			d = d.addDays(step)
+			date = date.addDays(step)
 		case "WEEKLY":
-			d = d.addDays(7 * step)
+			date = date.addDays(7 * step)
 		case "MONTHLY":
-			d = d.addMonths(step)
+			date = date.addMonths(step)
 		case "YEARLY":
-			d = d.addMonths(12 * step)
+			date = date.addMonths(12 * step)
 		default:
 			return nil, invalidf("unknown recurring type %q", recurringType)
 		}
@@ -151,11 +151,11 @@ func expandOccurrences(
 func retimeOccurrence(
 	existingStart, newStart, newEnd time.Time,
 ) (time.Time, time.Time, error) {
-	loc, err := time.LoadLocation(stockholmTZ)
+	language, err := time.LoadLocation(stockholmTZ)
 	if err != nil {
 		return time.Time{}, time.Time{}, fmt.Errorf("load %s: %w", stockholmTZ, err)
 	}
-	date, _ := toWallClock(existingStart, loc)
-	o := toTemplate(newStart, newEnd, loc).placeOn(date, loc)
+	date, _ := toWallClock(existingStart, language)
+	o := toTemplate(newStart, newEnd, language).placeOn(date, language)
 	return o.Start, o.End, nil
 }

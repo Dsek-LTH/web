@@ -9,7 +9,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/cafe"
 )
 
-func registerCafeRoutes(api huma.API, svc *cafe.Service) {
+func registerCafeRoutes(api huma.API, service *cafe.Service) {
 	tags := []string{"Cafe"}
 
 	huma.Register(api, huma.Operation{
@@ -20,7 +20,7 @@ func registerCafeRoutes(api huma.API, svc *cafe.Service) {
 		Summary:     "List the cafe's opening hours",
 		Description: "The cafe:open* info pages, one per weekday.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []cafe.CafeOpeningHours }, error) {
-		items, err := svc.ListOpeningHours(ctx)
+		items, err := service.ListOpeningHours(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -47,7 +47,7 @@ func registerCafeRoutes(api huma.API, svc *cafe.Service) {
 		if input.Week != 0 {
 			week = &input.Week
 		}
-		schedule, err := svc.GetSchedule(ctx, year, week)
+		schedule, err := service.GetSchedule(ctx, year, week)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -64,7 +64,7 @@ func registerCafeRoutes(api huma.API, svc *cafe.Service) {
 			"cafe:edit_workers) gives someone else's slot to them. Without cafe:edit_workers, " +
 			"a shift can only be quit while it is at least two days away.",
 	}, func(ctx context.Context, input *struct{ Body cafe.CafeShiftToggleInput }) (*struct{ Body cafe.CafeShiftResult }, error) {
-		result, err := svc.SetShift(ctx, input.Body)
+		result, err := service.SetShift(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -84,7 +84,7 @@ func registerCafeRoutes(api huma.API, svc *cafe.Service) {
 		Body cafe.CiabattaInput
 	},
 	) (*struct{ Body cafe.Ciabatta }, error) {
-		c, err := svc.SetCiabatta(ctx, input.Year, input.Week, input.Body)
+		c, err := service.SetCiabatta(ctx, input.Year, input.Week, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

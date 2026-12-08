@@ -37,25 +37,25 @@ func NewService(endpoint, apiKey string) *Service {
 
 // List proxies GET /short-urls, 20 per page. Shlink wraps the list as
 // {"shortUrls": {"data": [...], "pagination": {...}}}.
-func (s *Service) List(ctx context.Context, p ListParams) (*ShortLinkList, error) {
+func (s *Service) List(ctx context.Context, params ListParams) (*ShortLinkList, error) {
 	if err := auth.Require(ctx, apinames.AdminShlinkRead); err != nil {
 		return nil, err
 	}
 	q := url.Values{}
 	q.Set("itemsPerPage", "20")
-	if p.Page > 0 {
-		q.Set("page", fmt.Sprint(p.Page))
+	if params.Page > 0 {
+		q.Set("page", fmt.Sprint(params.Page))
 	}
-	if p.OrderBy != "" && p.Dir != "" {
-		q.Set("orderBy", p.OrderBy+"-"+p.Dir)
+	if params.OrderBy != "" && params.Dir != "" {
+		q.Set("orderBy", params.OrderBy+"-"+params.Dir)
 	}
-	for _, t := range p.Tags {
+	for _, t := range params.Tags {
 		q.Add("tags[]", t)
 	}
-	if p.Search != "" {
-		q.Set("searchTerm", p.Search)
+	if params.Search != "" {
+		q.Set("searchTerm", params.Search)
 	}
-	var resp struct {
+	var response struct {
 		ShortURLs struct {
 			Data       []shlinkShortURL `json:"data"`
 			Pagination struct {
@@ -63,14 +63,14 @@ func (s *Service) List(ctx context.Context, p ListParams) (*ShortLinkList, error
 			} `json:"pagination"`
 		} `json:"shortUrls"`
 	}
-	if err := s.getJSON(ctx, "/short-urls", q, &resp); err != nil {
+	if err := s.getJSON(ctx, "/short-urls", q, &response); err != nil {
 		return nil, err
 	}
 	out := &ShortLinkList{
-		Links:     make([]ShortLink, len(resp.ShortURLs.Data)),
-		PageCount: resp.ShortURLs.Pagination.PagesCount,
+		Links:     make([]ShortLink, len(response.ShortURLs.Data)),
+		PageCount: response.ShortURLs.Pagination.PagesCount,
 	}
-	for i, u := range resp.ShortURLs.Data {
+	for i, u := range response.ShortURLs.Data {
 		out.Links[i] = u.toShortLink()
 	}
 	return out, nil
@@ -82,15 +82,15 @@ func (s *Service) ListTags(ctx context.Context) ([]string, error) {
 	if err := auth.Require(ctx, apinames.AdminShlinkRead); err != nil {
 		return nil, err
 	}
-	var resp struct {
+	var response struct {
 		Tags struct {
 			Data []string `json:"data"`
 		} `json:"tags"`
 	}
-	if err := s.getJSON(ctx, "/tags", url.Values{"withStats": {"true"}}, &resp); err != nil {
+	if err := s.getJSON(ctx, "/tags", url.Values{"withStats": {"true"}}, &response); err != nil {
 		return nil, err
 	}
-	return resp.Tags.Data, nil
+	return response.Tags.Data, nil
 }
 
 // ListDomains proxies GET /domains ({"domains": {"data": [...]}}). The
@@ -99,15 +99,15 @@ func (s *Service) ListDomains(ctx context.Context) ([]LinkDomain, error) {
 	if err := auth.Require(ctx, apinames.AdminShlinkRead); err != nil {
 		return nil, err
 	}
-	var resp struct {
+	var response struct {
 		Domains struct {
 			Data []LinkDomain `json:"data"`
 		} `json:"domains"`
 	}
-	if err := s.getJSON(ctx, "/domains", nil, &resp); err != nil {
+	if err := s.getJSON(ctx, "/domains", nil, &response); err != nil {
 		return nil, err
 	}
-	return resp.Domains.Data, nil
+	return response.Domains.Data, nil
 }
 
 func (s *Service) getJSON(ctx context.Context, path string, query url.Values, into any) error {

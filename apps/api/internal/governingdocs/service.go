@@ -76,22 +76,22 @@ func (s *Service) Get(ctx context.Context, id string) (*GoverningDocument, error
 // Create requires GoverningDocumentWrite.
 func (s *Service) Create(
 	ctx context.Context,
-	in GoverningDocumentInput,
+	input GoverningDocumentInput,
 ) (*GoverningDocument, error) {
 	if err := auth.Require(ctx, apinames.GoverningDocumentWrite); err != nil {
 		return nil, err
 	}
-	if !writableTypes[string(in.Type)] {
-		return nil, invalidf("type must be POLICY or GUIDELINE, got %q", in.Type)
+	if !writableTypes[string(input.Type)] {
+		return nil, invalidf("type must be POLICY or GUIDELINE, got %q", input.Type)
 	}
-	if in.Title == "" || in.URL == "" {
+	if input.Title == "" || input.URL == "" {
 		return nil, invalidf("title and url are required")
 	}
 
 	row, err := s.queries.CreateGoverningDocument(ctx, db.CreateGoverningDocumentParams{
-		Title: in.Title,
-		Url:   in.URL,
-		Type:  db.DocumentType(in.Type),
+		Title: input.Title,
+		Url:   input.URL,
+		Type:  db.DocumentType(input.Type),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create governing document: %w", err)
@@ -104,15 +104,15 @@ func (s *Service) Create(
 func (s *Service) Update(
 	ctx context.Context,
 	id string,
-	in GoverningDocumentInput,
+	input GoverningDocumentInput,
 ) (*GoverningDocument, error) {
 	if err := auth.Require(ctx, apinames.GoverningDocumentWrite); err != nil {
 		return nil, err
 	}
-	if !writableTypes[string(in.Type)] {
-		return nil, invalidf("type must be POLICY or GUIDELINE, got %q", in.Type)
+	if !writableTypes[string(input.Type)] {
+		return nil, invalidf("type must be POLICY or GUIDELINE, got %q", input.Type)
 	}
-	if in.Title == "" || in.URL == "" {
+	if input.Title == "" || input.URL == "" {
 		return nil, invalidf("title and url are required")
 	}
 	docID, err := dbutil.ParseUUID(id)
@@ -128,9 +128,9 @@ func (s *Service) Update(
 
 	row, err := s.queries.UpdateGoverningDocument(ctx, db.UpdateGoverningDocumentParams{
 		ID:    docID,
-		Title: in.Title,
-		Url:   in.URL,
-		Type:  db.DocumentType(in.Type),
+		Title: input.Title,
+		Url:   input.URL,
+		Type:  db.DocumentType(input.Type),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update governing document: %w", err)

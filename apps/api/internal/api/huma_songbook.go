@@ -22,7 +22,7 @@ type songBookEntryOutput struct {
 // song is on which page and number); the songs themselves are managed
 // through /songs. A position or song that's already in the book answers
 // 409, with "position" or "song" in the detail.
-func registerSongBookRoutes(api huma.API, svc *songs.Service) {
+func registerSongBookRoutes(api huma.API, service *songs.Service) {
 	tags := []string{"Songs"}
 
 	huma.Register(api, huma.Operation{
@@ -37,7 +37,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Paging
 	},
 	) (*struct{ Body songs.SongBookEntryList }, error) {
-		entries, pageCount, err := svc.ListSongBook(ctx, songs.SongBookListParams{
+		entries, pageCount, err := service.ListSongBook(ctx, songs.SongBookListParams{
 			Search:   input.Search,
 			Page:     input.Page,
 			PageSize: input.PageSize,
@@ -58,7 +58,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Summary:     "Get a songbook entry",
 		Description: "The song at a page and number. Needs song:read.",
 	}, func(ctx context.Context, input *SongBookPosition) (*songBookEntryOutput, error) {
-		entry, err := svc.GetSongBookEntry(ctx, input.Page, input.NumberOnPage)
+		entry, err := service.GetSongBookEntry(ctx, input.Page, input.NumberOnPage)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -74,7 +74,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Description:   "Needs song:create. 409 if the position is taken or the song is already in the book.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body songs.SongBookEntryInput }) (*songBookEntryOutput, error) {
-		entry, err := svc.CreateSongBookEntry(ctx, input.Body)
+		entry, err := service.CreateSongBookEntry(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -93,7 +93,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Body songs.SongBookEntryInput
 	},
 	) (*songBookEntryOutput, error) {
-		entry, err := svc.UpdateSongBookEntry(ctx, input.Page, input.NumberOnPage, input.Body)
+		entry, err := service.UpdateSongBookEntry(ctx, input.Page, input.NumberOnPage, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -109,7 +109,7 @@ func registerSongBookRoutes(api huma.API, svc *songs.Service) {
 		Description:   "The song itself stays in the archive. Needs song:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *SongBookPosition) (*struct{}, error) {
-		if err := svc.DeleteSongBookEntry(ctx, input.Page, input.NumberOnPage); err != nil {
+		if err := service.DeleteSongBookEntry(ctx, input.Page, input.NumberOnPage); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

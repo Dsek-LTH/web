@@ -36,7 +36,7 @@ type Alarm struct {
 	Active bool `json:"active" doc:"Whether an alarm-flagged event is running right now."`
 }
 
-func registerEventFeedRoutes(api huma.API, svc *events.Service, nollningSvc *nollning.Service) {
+func registerEventFeedRoutes(api huma.API, service *events.Service, nollningSvc *nollning.Service) {
 	// SvelteKit's /events/subscribe proxies here - calendar apps subscribe
 	// to that URL, so it must not change; this one may.
 	huma.Register(api, huma.Operation{
@@ -48,7 +48,7 @@ func registerEventFeedRoutes(api huma.API, svc *events.Service, nollningSvc *nol
 		Description: "Every event not tied to a nollning season.",
 		Responses:   rawResponses("text/calendar", "An iCalendar file."),
 	}, func(ctx context.Context, _ *struct{}) (*rawOutput, error) {
-		return calendar(ctx, svc, events.CalendarFeed{})
+		return calendar(ctx, service, events.CalendarFeed{})
 	})
 
 	// Proxied by SvelteKit's /nollning/events/subscribe.
@@ -79,7 +79,7 @@ func registerEventFeedRoutes(api huma.API, svc *events.Service, nollningSvc *nol
 				feed.NollningSeasonID = season.ID
 			}
 		}
-		return calendar(ctx, svc, feed)
+		return calendar(ctx, service, feed)
 	})
 
 	// Proxied by SvelteKit's /api/alarm, which answers "true"/"false".
@@ -91,7 +91,7 @@ func registerEventFeedRoutes(api huma.API, svc *events.Service, nollningSvc *nol
 		Summary:     "Whether an alarm event is running",
 		Description: "True while an event with alarmActive set is under way.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body Alarm }, error) {
-		active, err := svc.AlarmActive(ctx)
+		active, err := service.AlarmActive(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -109,7 +109,7 @@ func registerEventFeedRoutes(api huma.API, svc *events.Service, nollningSvc *nol
 		ID string `path:"id" doc:"Event id (UUID)."`
 	},
 	) (*struct{ Body EventSlug }, error) {
-		eventSlug, err := svc.SlugForID(ctx, input.ID)
+		eventSlug, err := service.SlugForID(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -124,10 +124,10 @@ type EventSlug struct {
 
 func calendar(
 	ctx context.Context,
-	svc *events.Service,
+	service *events.Service,
 	feed events.CalendarFeed,
 ) (*rawOutput, error) {
-	ics, err := svc.CalendarICS(ctx, feed)
+	ics, err := service.CalendarICS(ctx, feed)
 	if err != nil {
 		return nil, humaServiceError(err)
 	}

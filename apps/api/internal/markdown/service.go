@@ -73,14 +73,14 @@ func CanEditPage(ctx context.Context, name string) bool {
 // (pageUpdatePolicy) directly, not through accesspolicies.Service.Create,
 // which would need a policy for managing grants the creator doesn't
 // have.
-func (s *Service) Create(ctx context.Context, name string, in InfoPageInput) (*InfoPage, error) {
+func (s *Service) Create(ctx context.Context, name string, input InfoPageInput) (*InfoPage, error) {
 	if err := auth.Require(ctx, apinames.MarkdownCreate); err != nil {
 		return nil, err
 	}
 	if name == "" {
 		return nil, invalidf("name is required")
 	}
-	if in.MarkdownSv == "" {
+	if input.MarkdownSv == "" {
 		return nil, invalidf("markdownSv is required")
 	}
 	if _, err := s.queries.GetMarkdown(ctx, name); err == nil {
@@ -91,8 +91,8 @@ func (s *Service) Create(ctx context.Context, name string, in InfoPageInput) (*I
 
 	row, err := s.queries.UpsertMarkdown(ctx, db.UpsertMarkdownParams{
 		Name:       name,
-		MarkdownSv: s.sanitizer.Sanitize(in.MarkdownSv),
-		MarkdownEn: dbutil.ToText(s.sanitizer.SanitizePtr(in.MarkdownEn)),
+		MarkdownSv: s.sanitizer.Sanitize(input.MarkdownSv),
+		MarkdownEn: dbutil.ToText(s.sanitizer.SanitizePtr(input.MarkdownEn)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create markdown: %w", err)
@@ -114,14 +114,14 @@ func (s *Service) Create(ctx context.Context, name string, in InfoPageInput) (*I
 }
 
 // Update requires MarkdownUpdate or the page's own update policy.
-func (s *Service) Update(ctx context.Context, name string, in InfoPageInput) (*InfoPage, error) {
+func (s *Service) Update(ctx context.Context, name string, input InfoPageInput) (*InfoPage, error) {
 	if err := auth.Require(ctx, apinames.MarkdownUpdate); err != nil {
 		identity, ok := auth.FromContext(ctx)
 		if !ok || !identity.Has(pageUpdatePolicy(name)) {
 			return nil, err
 		}
 	}
-	if in.MarkdownSv == "" {
+	if input.MarkdownSv == "" {
 		return nil, invalidf("markdownSv is required")
 	}
 	if _, err := s.queries.GetMarkdown(ctx, name); err != nil {
@@ -133,8 +133,8 @@ func (s *Service) Update(ctx context.Context, name string, in InfoPageInput) (*I
 
 	row, err := s.queries.UpsertMarkdown(ctx, db.UpsertMarkdownParams{
 		Name:       name,
-		MarkdownSv: s.sanitizer.Sanitize(in.MarkdownSv),
-		MarkdownEn: dbutil.ToText(s.sanitizer.SanitizePtr(in.MarkdownEn)),
+		MarkdownSv: s.sanitizer.Sanitize(input.MarkdownSv),
+		MarkdownEn: dbutil.ToText(s.sanitizer.SanitizePtr(input.MarkdownEn)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update markdown: %w", err)
@@ -144,10 +144,10 @@ func (s *Service) Update(ctx context.Context, name string, in InfoPageInput) (*I
 	return page, nil
 }
 
-func toPage(row db.Markdown, loc string) *InfoPage {
+func toPage(row db.Markdown, language string) *InfoPage {
 	return &InfoPage{
 		Name:       row.Name,
-		Markdown:   dbutil.ResolveName(row.MarkdownSv, dbutil.TextPtr(row.MarkdownEn), loc),
+		Markdown:   dbutil.ResolveName(row.MarkdownSv, dbutil.TextPtr(row.MarkdownEn), language),
 		MarkdownSv: row.MarkdownSv,
 		MarkdownEn: dbutil.TextPtr(row.MarkdownEn),
 	}

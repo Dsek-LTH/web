@@ -57,7 +57,7 @@ func (noSeason) NollaYear(context.Context) (int, error) { return 0, nil }
 
 func TestSessionForMissingMemberIsAnonymous(t *testing.T) {
 	codec := NewSessionCodec("test-secret")
-	a := NewRealAuthenticator(codec, nil, db.New(noMembersDB{}), noSeason{})
+	authenticator := NewRealAuthenticator(codec, nil, db.New(noMembersDB{}), noSeason{})
 
 	value, err := codec.Encode(SessionData{
 		StudentID: "gone1234-s",
@@ -68,9 +68,9 @@ func TestSessionForMissingMemberIsAnonymous(t *testing.T) {
 	}
 	r := httptest.NewRequest(http.MethodGet, "/me", nil)
 	r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value})
-	w := httptest.NewRecorder()
+	recorder := httptest.NewRecorder()
 
-	id, err := a.Authenticate(w, r)
+	id, err := authenticator.Authenticate(recorder, r)
 	if err != nil {
 		t.Fatalf("Authenticate: %v, want an anonymous identity", err)
 	}
@@ -78,14 +78,14 @@ func TestSessionForMissingMemberIsAnonymous(t *testing.T) {
 		t.Errorf("identity = %+v, want anonymous", id)
 	}
 	cleared := false
-	for _, c := range w.Result().Cookies() {
+	for _, c := range recorder.Result().Cookies() {
 		if c.Name == SessionCookieName && c.MaxAge < 0 {
 			cleared = true
 		}
 	}
 	if !cleared {
 		t.Errorf("Set-Cookie = %q, want the session cookie cleared",
-			strings.Join(w.Result().Header.Values("Set-Cookie"), "; "))
+			strings.Join(recorder.Result().Header.Values("Set-Cookie"), "; "))
 	}
 }
 
@@ -110,7 +110,7 @@ func TestFailedRefreshKeepsSessionUnlessRejected(t *testing.T) {
 			Endpoint: oauth2.Endpoint{TokenURL: srv.URL, AuthStyle: oauth2.AuthStyleInParams},
 		}}
 		codec := NewSessionCodec("test-secret")
-		a := NewRealAuthenticator(codec, client, db.New(noMembersDB{}), noSeason{})
+		authenticator := NewRealAuthenticator(codec, client, db.New(noMembersDB{}), noSeason{})
 
 		value, err := codec.Encode(SessionData{
 			StudentID:    "ab1234cd-s",
@@ -122,9 +122,9 @@ func TestFailedRefreshKeepsSessionUnlessRejected(t *testing.T) {
 		}
 		r := httptest.NewRequest(http.MethodGet, "/me", nil)
 		r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value})
-		w := httptest.NewRecorder()
+		recorder := httptest.NewRecorder()
 
-		id, err := a.Authenticate(w, r)
+		id, err := authenticator.Authenticate(recorder, r)
 		srv.Close()
 		if err != nil {
 			t.Fatalf("status %d: Authenticate: %v", tc.status, err)
@@ -133,7 +133,7 @@ func TestFailedRefreshKeepsSessionUnlessRejected(t *testing.T) {
 			t.Errorf("status %d: identity = %+v, want anonymous", tc.status, id)
 		}
 		cleared := false
-		for _, c := range w.Result().Cookies() {
+		for _, c := range recorder.Result().Cookies() {
 			if c.Name == SessionCookieName && c.MaxAge < 0 {
 				cleared = true
 			}

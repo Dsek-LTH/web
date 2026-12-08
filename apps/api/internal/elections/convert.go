@@ -25,26 +25,26 @@ type electionRow struct {
 	CommitteeMonoImageUrl  pgtype.Text
 }
 
-func toElection(r electionRow, loc string) Election {
-	markdownEn := dbutil.TextPtr(r.MarkdownEn)
-	committeeNameEn := dbutil.TextPtr(r.CommitteeNameEn)
+func toElection(row electionRow, language string) Election {
+	markdownEn := dbutil.TextPtr(row.MarkdownEn)
+	committeeNameEn := dbutil.TextPtr(row.CommitteeNameEn)
 	return Election{
-		ID:          dbutil.UUIDStr(r.ID),
-		CommitteeID: dbutil.UUIDStr(r.CommitteeID),
+		ID:          dbutil.UUIDStr(row.ID),
+		CommitteeID: dbutil.UUIDStr(row.CommitteeID),
 		Committee: apitypes.Committee{
-			ID:            dbutil.UUIDStr(r.CommitteeID),
-			Name:          dbutil.ResolveName(r.CommitteeNameSv, committeeNameEn, loc),
-			NameSv:        r.CommitteeNameSv,
+			ID:            dbutil.UUIDStr(row.CommitteeID),
+			Name:          dbutil.ResolveName(row.CommitteeNameSv, committeeNameEn, language),
+			NameSv:        row.CommitteeNameSv,
 			NameEn:        committeeNameEn,
-			DarkImageURL:  dbutil.TextPtr(r.CommitteeDarkImageUrl),
-			LightImageURL: dbutil.TextPtr(r.CommitteeLightImageUrl),
-			MonoImageURL:  dbutil.TextPtr(r.CommitteeMonoImageUrl),
+			DarkImageURL:  dbutil.TextPtr(row.CommitteeDarkImageUrl),
+			LightImageURL: dbutil.TextPtr(row.CommitteeLightImageUrl),
+			MonoImageURL:  dbutil.TextPtr(row.CommitteeMonoImageUrl),
 		},
-		Markdown:   dbutil.ResolveName(r.MarkdownSv, markdownEn, loc),
-		MarkdownSv: r.MarkdownSv,
+		Markdown:   dbutil.ResolveName(row.MarkdownSv, markdownEn, language),
+		MarkdownSv: row.MarkdownSv,
 		MarkdownEn: markdownEn,
-		Link:       r.Link,
-		CreatedAt:  r.CreatedAt.Time,
-		ExpiresAt:  r.ExpiresAt.Time,
+		Link:       row.Link,
+		CreatedAt:  row.CreatedAt.Time,
+		ExpiresAt:  row.ExpiresAt.Time,
 	}
 }

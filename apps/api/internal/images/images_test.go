@@ -138,12 +138,12 @@ func TestProcessRotates(t *testing.T) {
 	if img.Ext != "jpg" || img.ContentType != "image/jpeg" {
 		t.Fatalf("got %s %s, want a JPEG", img.Ext, img.ContentType)
 	}
-	m := decode(t, img)
-	if b := m.Bounds(); b.Dx() != 20 || b.Dy() != 40 {
+	decoded := decode(t, img)
+	if b := decoded.Bounds(); b.Dx() != 20 || b.Dy() != 40 {
 		t.Fatalf("size %v, want 20x40", b.Size())
 	}
-	near(t, m, 10, 5, red)
-	near(t, m, 10, 35, blue)
+	near(t, decoded, 10, 5, red)
+	near(t, decoded, 10, 35, blue)
 
 	// Orientation 8 is the other way: blue on top.
 	data = withOrientation(encodeJPEG(t, halves(40, 20)), 8, binary.BigEndian)
@@ -151,9 +151,9 @@ func TestProcessRotates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m = decode(t, img)
-	near(t, m, 10, 5, blue)
-	near(t, m, 10, 35, red)
+	decoded = decode(t, img)
+	near(t, decoded, 10, 5, blue)
+	near(t, decoded, 10, 35, red)
 
 	// Orientation 3 is upside down: blue on the left.
 	data = withOrientation(encodeJPEG(t, halves(40, 20)), 3, binary.BigEndian)
@@ -161,9 +161,9 @@ func TestProcessRotates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m = decode(t, img)
-	near(t, m, 5, 10, blue)
-	near(t, m, 35, 10, red)
+	decoded = decode(t, img)
+	near(t, decoded, 5, 10, blue)
+	near(t, decoded, 35, 10, red)
 }
 
 func TestProcessScalesDown(t *testing.T) {
@@ -294,9 +294,9 @@ func TestDecodedSizeLimit(t *testing.T) {
 	binary.BigEndian.PutUint32(data[16:], 1000)
 	binary.BigEndian.PutUint32(data[20:], 30000)
 	binary.BigEndian.PutUint32(data[29:], crc32.ChecksumIEEE(data[12:29]))
-	cfg, err := png.DecodeConfig(bytes.NewReader(data))
-	if err != nil || bytesPerPixel(cfg.ColorModel) != 8 {
-		t.Fatalf("patched header: %v %v", cfg.ColorModel, err)
+	config, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil || bytesPerPixel(config.ColorModel) != 8 {
+		t.Fatalf("patched header: %v %v", config.ColorModel, err)
 	}
 	if _, err := Process(context.Background(), data, MaxWidth); !errors.Is(err, ErrInvalidImage) {
 		t.Errorf("got %v, want ErrInvalidImage", err)
@@ -352,12 +352,12 @@ func TestExtremeShapes(t *testing.T) {
 	// gigabytes. Refused from the header.
 	wide := encodeGray(400_000, 10)
 	var err error
-	n := allocated(func() { _, err = Process(context.Background(), wide, MaxWidth) })
+	allocs := allocated(func() { _, err = Process(context.Background(), wide, MaxWidth) })
 	if !errors.Is(err, ErrInvalidImage) {
 		t.Errorf("400000x10: got %v, want ErrInvalidImage", err)
 	}
-	if n > 20_000_000 {
-		t.Errorf("400000x10: allocated %d bytes", n)
+	if allocs > 20_000_000 {
+		t.Errorf("400000x10: allocated %d bytes", allocs)
 	}
 	for _, size := range [][2]int{{10, 400_000}, {MaxSide + 1, MaxSide/maxAspect + 1}} {
 		if _, err := Process(
@@ -376,15 +376,15 @@ func TestExtremeShapes(t *testing.T) {
 	// decoded size (9 MB).
 	edge := encodeGray(MaxSide, MaxSide/maxAspect)
 	var img *Image
-	n = allocated(func() { img, err = Process(context.Background(), edge, MaxWidth) })
+	allocs = allocated(func() { img, err = Process(context.Background(), edge, MaxWidth) })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if b := decode(t, img).Bounds(); b.Dx() != MaxWidth || b.Dy() != 19 {
 		t.Errorf("size %v, want 1920x19", b.Size())
 	}
-	if n > 60_000_000 {
-		t.Errorf("%dx%d: allocated %d bytes", MaxSide, MaxSide/maxAspect, n)
+	if allocs > 60_000_000 {
+		t.Errorf("%dx%d: allocated %d bytes", MaxSide, MaxSide/maxAspect, allocs)
 	}
 }
 
@@ -462,13 +462,13 @@ func TestBoxReduce(t *testing.T) {
 func TestScaleOffsetBounds(t *testing.T) {
 	// A GIF frame can start anywhere on its canvas.
 	pal := color.Palette{red, blue}
-	m := image.NewPaletted(image.Rect(5, 7, 5+4000, 7+100), pal)
-	for y := m.Rect.Min.Y; y < m.Rect.Max.Y; y++ {
-		for x := m.Rect.Min.X + 2000; x < m.Rect.Max.X; x++ {
-			m.SetColorIndex(x, y, 1)
+	paletted := image.NewPaletted(image.Rect(5, 7, 5+4000, 7+100), pal)
+	for y := paletted.Rect.Min.Y; y < paletted.Rect.Max.Y; y++ {
+		for x := paletted.Rect.Min.X + 2000; x < paletted.Rect.Max.X; x++ {
+			paletted.SetColorIndex(x, y, 1)
 		}
 	}
-	out := scale(m, MaxWidth, false)
+	out := scale(paletted, MaxWidth, false)
 	if out.Rect != image.Rect(0, 0, 1920, 48) {
 		t.Fatalf("bounds %v, want 1920x48", out.Rect)
 	}
@@ -478,7 +478,7 @@ func TestScaleOffsetBounds(t *testing.T) {
 	near(t, out, 1000, 47, blue)
 
 	var buf bytes.Buffer
-	if err := gif.Encode(&buf, m, nil); err != nil {
+	if err := gif.Encode(&buf, paletted, nil); err != nil {
 		t.Fatal(err)
 	}
 	img, err := Process(context.Background(), buf.Bytes(), MaxWidth)

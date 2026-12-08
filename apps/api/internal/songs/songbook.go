@@ -133,7 +133,7 @@ func (s *Service) GetSongBookEntry(
 // songBookEntry is GetSongBookEntry without the song:read check, for
 // returning an entry the caller just wrote.
 func (s *Service) songBookEntry(ctx context.Context, page, number int) (*SongBookEntry, error) {
-	r, err := s.queries.GetSongBookEntry(ctx, db.GetSongBookEntryParams{
+	entry, err := s.queries.GetSongBookEntry(ctx, db.GetSongBookEntryParams{
 		Page:         int32(page),
 		NumberOnPage: int32(number),
 		ShowDeleted:  canSeeDeleted(ctx),
@@ -145,52 +145,52 @@ func (s *Service) songBookEntry(ctx context.Context, page, number int) (*SongBoo
 		return nil, fmt.Errorf("get songbook entry: %w", err)
 	}
 	return &SongBookEntry{
-		Page:         int(r.Page),
-		NumberOnPage: int(r.NumberOnPage),
+		Page:         int(entry.Page),
+		NumberOnPage: int(entry.NumberOnPage),
 		Song: toSong(db.Song{
-			ID: r.ID, Title: r.Title, Lyrics: r.Lyrics, Melody: r.Melody,
-			Category: r.Category, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-			DeletedAt: r.DeletedAt, Slug: r.Slug, Video: r.Video,
+			ID: entry.ID, Title: entry.Title, Lyrics: entry.Lyrics, Melody: entry.Melody,
+			Category: entry.Category, CreatedAt: entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
+			DeletedAt: entry.DeletedAt, Slug: entry.Slug, Video: entry.Video,
 		}),
 	}, nil
 }
 
 func (s *Service) CreateSongBookEntry(
-	ctx context.Context, in SongBookEntryInput,
+	ctx context.Context, input SongBookEntryInput,
 ) (*SongBookEntry, error) {
 	if err := auth.Require(ctx, apinames.SongCreate); err != nil {
 		return nil, err
 	}
-	songID, err := s.validateEntry(ctx, in, nil)
+	songID, err := s.validateEntry(ctx, input, nil)
 	if err != nil {
 		return nil, err
 	}
 	if err := s.queries.CreateSongBookEntry(ctx, db.CreateSongBookEntryParams{
 		SongID:       songID,
-		Page:         int32(in.Page),
-		NumberOnPage: int32(in.NumberOnPage),
+		Page:         int32(input.Page),
+		NumberOnPage: int32(input.NumberOnPage),
 	}); err != nil {
 		return nil, fmt.Errorf("create songbook entry: %w", err)
 	}
-	return s.songBookEntry(ctx, in.Page, in.NumberOnPage)
+	return s.songBookEntry(ctx, input.Page, input.NumberOnPage)
 }
 
 // UpdateSongBookEntry moves the entry at (page, number) to in's position
 // and/or points it at another song.
 func (s *Service) UpdateSongBookEntry(
-	ctx context.Context, page, number int, in SongBookEntryInput,
+	ctx context.Context, page, number int, input SongBookEntryInput,
 ) (*SongBookEntry, error) {
 	if err := auth.Require(ctx, apinames.SongUpdate); err != nil {
 		return nil, err
 	}
-	songID, err := s.validateEntry(ctx, in, &[2]int{page, number})
+	songID, err := s.validateEntry(ctx, input, &[2]int{page, number})
 	if err != nil {
 		return nil, err
 	}
 	n, err := s.queries.UpdateSongBookEntry(ctx, db.UpdateSongBookEntryParams{
 		SongID:       songID,
-		Page:         int32(in.Page),
-		NumberOnPage: int32(in.NumberOnPage),
+		Page:         int32(input.Page),
+		NumberOnPage: int32(input.NumberOnPage),
 		OldPage:      int32(page),
 		OldNumber:    int32(number),
 	})
@@ -200,7 +200,7 @@ func (s *Service) UpdateSongBookEntry(
 	if n == 0 {
 		return nil, ErrNotFound
 	}
-	return s.songBookEntry(ctx, in.Page, in.NumberOnPage)
+	return s.songBookEntry(ctx, input.Page, input.NumberOnPage)
 }
 
 func (s *Service) DeleteSongBookEntry(ctx context.Context, page, number int) error {
@@ -223,12 +223,12 @@ func (s *Service) DeleteSongBookEntry(ctx context.Context, page, number int) err
 // validateEntry checks in's position and song, ignoring the entry at
 // except (the one being edited, nil for a create), and returns the song id.
 func (s *Service) validateEntry(
-	ctx context.Context, in SongBookEntryInput, except *[2]int,
+	ctx context.Context, input SongBookEntryInput, except *[2]int,
 ) (pgtype.UUID, error) {
-	if in.Page < 1 || in.NumberOnPage < 1 {
+	if input.Page < 1 || input.NumberOnPage < 1 {
 		return pgtype.UUID{}, invalidf("page and numberOnPage must be positive")
 	}
-	songID, err := dbutil.ParseUUID(in.SongID)
+	songID, err := dbutil.ParseUUID(input.SongID)
 	if err != nil {
 		return pgtype.UUID{}, invalidf("invalid song id: %v", err)
 	}
@@ -246,8 +246,8 @@ func (s *Service) validateEntry(
 		exceptNumber = pgtype.Int4{Int32: int32(except[1]), Valid: true}
 	}
 	taken, err := s.queries.SongBookPositionTaken(ctx, db.SongBookPositionTakenParams{
-		Page:         int32(in.Page),
-		NumberOnPage: int32(in.NumberOnPage),
+		Page:         int32(input.Page),
+		NumberOnPage: int32(input.NumberOnPage),
 		ExceptPage:   exceptPage,
 		ExceptNumber: exceptNumber,
 	})

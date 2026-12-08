@@ -53,27 +53,27 @@ func (s *Service) ListCommittees(ctx context.Context) ([]Committee, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list committees: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	committees := make([]Committee, len(rows))
-	for i, r := range rows {
-		mandateCount, memberCount := r.MandateCount, r.MemberCount
+	for i, row := range rows {
+		mandateCount, memberCount := row.MandateCount, row.MemberCount
 		committees[i] = toCommittee(committeeRow{
-			ID:                r.ID,
-			NameSv:            r.NameSv,
-			NameEn:            r.NameEn,
-			ShortName:         r.ShortName,
-			DescriptionSv:     r.DescriptionSv,
-			DescriptionEn:     r.DescriptionEn,
-			DarkImageUrl:      r.DarkImageUrl,
-			LightImageUrl:     r.LightImageUrl,
-			MonoImageUrl:      r.MonoImageUrl,
-			SymbolUrl:         r.SymbolUrl,
-			BannerUrl:         r.BannerUrl,
-			IsBannerTextLight: &r.IsBannerTextLight,
-			PreviewUrl:        r.PreviewUrl,
+			ID:                row.ID,
+			NameSv:            row.NameSv,
+			NameEn:            row.NameEn,
+			ShortName:         row.ShortName,
+			DescriptionSv:     row.DescriptionSv,
+			DescriptionEn:     row.DescriptionEn,
+			DarkImageUrl:      row.DarkImageUrl,
+			LightImageUrl:     row.LightImageUrl,
+			MonoImageUrl:      row.MonoImageUrl,
+			SymbolUrl:         row.SymbolUrl,
+			BannerUrl:         row.BannerUrl,
+			IsBannerTextLight: &row.IsBannerTextLight,
+			PreviewUrl:        row.PreviewUrl,
 			MandateCount:      &mandateCount,
 			MemberCount:       &memberCount,
-		}, loc)
+		}, language)
 	}
 	return committees, nil
 }
@@ -97,7 +97,7 @@ func (s *Service) GetByShortName(
 		}
 		return nil, fmt.Errorf("get committee: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 
 	positionRows, err := s.queries.ListPositions(ctx)
 	if err != nil {
@@ -105,36 +105,37 @@ func (s *Service) GetByShortName(
 	}
 
 	positions := make([]PositionDetail, 0, len(positionRows))
-	for _, p := range positionRows {
-		if !p.CommitteeID.Valid || dbutil.UUIDStr(p.CommitteeID) != dbutil.UUIDStr(row.ID) {
+	for _, position := range positionRows {
+		if !position.CommitteeID.Valid ||
+			dbutil.UUIDStr(position.CommitteeID) != dbutil.UUIDStr(row.ID) {
 			continue
 		}
-		mandates, err := s.mandatesForPosition(ctx, p.ID, year)
+		mandates, err := s.mandatesForPosition(ctx, position.ID, year)
 		if err != nil {
 			return nil, err
 		}
-		if !p.Active && len(mandates) == 0 {
+		if !position.Active && len(mandates) == 0 {
 			continue
 		}
-		aliases, err := s.emailAliasesForPosition(ctx, p.ID)
+		aliases, err := s.emailAliasesForPosition(ctx, position.ID)
 		if err != nil {
 			return nil, err
 		}
 		position := toPosition(positionRow{
-			ID:                p.ID,
-			NameSv:            p.NameSv,
-			NameEn:            p.NameEn,
-			CommitteeID:       p.CommitteeID,
-			Email:             p.Email,
-			Active:            p.Active,
-			BoardMember:       p.BoardMember,
-			DescriptionSv:     p.DescriptionSv,
-			DescriptionEn:     p.DescriptionEn,
-			LongDescriptionSv: p.LongDescriptionSv,
-			LongDescriptionEn: p.LongDescriptionEn,
-			StartMonth:        p.StartMonth,
-			EndMonth:          p.EndMonth,
-		}, loc)
+			ID:                position.ID,
+			NameSv:            position.NameSv,
+			NameEn:            position.NameEn,
+			CommitteeID:       position.CommitteeID,
+			Email:             position.Email,
+			Active:            position.Active,
+			BoardMember:       position.BoardMember,
+			DescriptionSv:     position.DescriptionSv,
+			DescriptionEn:     position.DescriptionEn,
+			LongDescriptionSv: position.LongDescriptionSv,
+			LongDescriptionEn: position.LongDescriptionEn,
+			StartMonth:        position.StartMonth,
+			EndMonth:          position.EndMonth,
+		}, language)
 		position.EmailAliases = aliases
 		positions = append(positions, PositionDetail{
 			Position: position,
@@ -172,7 +173,7 @@ func (s *Service) GetByShortName(
 			PreviewUrl:        row.PreviewUrl,
 			MandateCount:      &mandateCount,
 			MemberCount:       &memberCount,
-		}, loc),
+		}, language),
 		Year:          year,
 		Positions:     positions,
 		AboutMarkdown: about,
@@ -199,24 +200,24 @@ func (s *Service) markdown(ctx context.Context, name string) (CommitteeMarkdown,
 func (s *Service) UpdateCommittee(
 	ctx context.Context,
 	shortName string,
-	in CommitteeInput,
+	input CommitteeInput,
 ) (*Committee, error) {
 	if err := auth.Require(ctx, apinames.CommitteeUpdate); err != nil {
 		return nil, err
 	}
 	row, err := s.queries.UpdateCommittee(ctx, db.UpdateCommitteeParams{
 		ShortName:         dbutil.ToText(&shortName),
-		NameSv:            in.NameSv,
-		NameEn:            dbutil.ToText(in.NameEn),
-		DescriptionSv:     dbutil.ToText(in.DescriptionSv),
-		DescriptionEn:     dbutil.ToText(in.DescriptionEn),
-		DarkImageUrl:      dbutil.ToText(in.DarkImageURL),
-		LightImageUrl:     dbutil.ToText(in.LightImageURL),
-		MonoImageUrl:      dbutil.ToText(in.MonoImageURL),
-		SymbolUrl:         dbutil.ToText(in.SymbolURL),
-		BannerUrl:         dbutil.ToText(in.BannerURL),
-		IsBannerTextLight: in.IsBannerTextLight,
-		PreviewUrl:        dbutil.ToText(in.PreviewURL),
+		NameSv:            input.NameSv,
+		NameEn:            dbutil.ToText(input.NameEn),
+		DescriptionSv:     dbutil.ToText(input.DescriptionSv),
+		DescriptionEn:     dbutil.ToText(input.DescriptionEn),
+		DarkImageUrl:      dbutil.ToText(input.DarkImageURL),
+		LightImageUrl:     dbutil.ToText(input.LightImageURL),
+		MonoImageUrl:      dbutil.ToText(input.MonoImageURL),
+		SymbolUrl:         dbutil.ToText(input.SymbolURL),
+		BannerUrl:         dbutil.ToText(input.BannerURL),
+		IsBannerTextLight: input.IsBannerTextLight,
+		PreviewUrl:        dbutil.ToText(input.PreviewURL),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -288,31 +289,31 @@ func (s *Service) ListPositions(ctx context.Context) ([]Position, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list positions: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	positions := make([]Position, len(rows))
-	for i, p := range rows {
+	for i, row := range rows {
 		positions[i] = toPosition(positionRow{
-			ID:                p.ID,
-			NameSv:            p.NameSv,
-			NameEn:            p.NameEn,
-			CommitteeID:       p.CommitteeID,
-			Email:             p.Email,
-			Active:            p.Active,
-			BoardMember:       p.BoardMember,
-			DescriptionSv:     p.DescriptionSv,
-			DescriptionEn:     p.DescriptionEn,
-			LongDescriptionSv: p.LongDescriptionSv,
-			LongDescriptionEn: p.LongDescriptionEn,
-			StartMonth:        p.StartMonth,
-			EndMonth:          p.EndMonth,
-		}, loc)
-		if p.CommitteeID.Valid {
+			ID:                row.ID,
+			NameSv:            row.NameSv,
+			NameEn:            row.NameEn,
+			CommitteeID:       row.CommitteeID,
+			Email:             row.Email,
+			Active:            row.Active,
+			BoardMember:       row.BoardMember,
+			DescriptionSv:     row.DescriptionSv,
+			DescriptionEn:     row.DescriptionEn,
+			LongDescriptionSv: row.LongDescriptionSv,
+			LongDescriptionEn: row.LongDescriptionEn,
+			StartMonth:        row.StartMonth,
+			EndMonth:          row.EndMonth,
+		}, language)
+		if row.CommitteeID.Valid {
 			c := toCommittee(committeeRow{
-				ID:        p.CommitteeID,
-				NameSv:    p.CommitteeNameSv.String,
-				NameEn:    p.CommitteeNameEn,
-				ShortName: p.CommitteeShortName,
-			}, loc)
+				ID:        row.CommitteeID,
+				NameSv:    row.CommitteeNameSv.String,
+				NameEn:    row.CommitteeNameEn,
+				ShortName: row.CommitteeShortName,
+			}, language)
 			positions[i].Committee = &c
 		}
 	}
@@ -345,42 +346,42 @@ func (s *Service) ListBoard(ctx context.Context) ([]BoardPosition, error) {
 		canSeeStaben = identity.Has(apinames.MemberSeeStaben)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	positions := make([]BoardPosition, 0, len(rows))
-	for _, r := range rows {
+	for _, row := range rows {
 		position := toPosition(positionRow{
-			ID:            r.ID,
-			NameSv:        r.NameSv,
-			NameEn:        r.NameEn,
-			CommitteeID:   r.CommitteeID,
-			Email:         r.Email,
-			Active:        r.Active,
-			BoardMember:   r.BoardMember,
-			DescriptionSv: r.DescriptionSv,
-			DescriptionEn: r.DescriptionEn,
-			StartMonth:    r.StartMonth,
-			EndMonth:      r.EndMonth,
-		}, loc)
+			ID:            row.ID,
+			NameSv:        row.NameSv,
+			NameEn:        row.NameEn,
+			CommitteeID:   row.CommitteeID,
+			Email:         row.Email,
+			Active:        row.Active,
+			BoardMember:   row.BoardMember,
+			DescriptionSv: row.DescriptionSv,
+			DescriptionEn: row.DescriptionEn,
+			StartMonth:    row.StartMonth,
+			EndMonth:      row.EndMonth,
+		}, language)
 
 		if !canSeeStaben && organizingCommitteeID != nil &&
 			position.CommitteeID != nil && *position.CommitteeID == *organizingCommitteeID {
 			continue
 		}
 
-		bp := BoardPosition{Position: position}
-		if r.MemberID.Valid {
-			bp.Member = &Member{
-				ID:             dbutil.UUIDStr(r.MemberID),
-				StudentID:      dbutil.TextPtr(r.StudentID),
-				FirstName:      dbutil.TextPtr(r.FirstName),
-				LastName:       dbutil.TextPtr(r.LastName),
-				Nickname:       dbutil.TextPtr(r.Nickname),
-				PicturePath:    dbutil.TextPtr(r.PicturePath),
-				ClassYear:      dbutil.Int4Ptr(r.ClassYear),
-				ClassProgramme: dbutil.TextPtr(r.ClassProgramme),
+		boardPosition := BoardPosition{Position: position}
+		if row.MemberID.Valid {
+			boardPosition.Member = &Member{
+				ID:             dbutil.UUIDStr(row.MemberID),
+				StudentID:      dbutil.TextPtr(row.StudentID),
+				FirstName:      dbutil.TextPtr(row.FirstName),
+				LastName:       dbutil.TextPtr(row.LastName),
+				Nickname:       dbutil.TextPtr(row.Nickname),
+				PicturePath:    dbutil.TextPtr(row.PicturePath),
+				ClassYear:      dbutil.Int4Ptr(row.ClassYear),
+				ClassProgramme: dbutil.TextPtr(row.ClassProgramme),
 			}
 		}
-		positions = append(positions, bp)
+		positions = append(positions, boardPosition)
 	}
 
 	SortBoardPositions(positions, func(bp BoardPosition) string { return bp.Position.ID })
@@ -401,7 +402,7 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 		}
 		return nil, fmt.Errorf("get position: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 
 	mandateRows, err := s.queries.ListAllMandatesForPosition(ctx, id)
 	if err != nil {
@@ -409,23 +410,23 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 	}
 	staben := nollning.StabenViewFor(ctx)
 	mandates := make([]Mandate, 0, len(mandateRows))
-	for _, m := range mandateRows {
-		if staben.HidesMandate(id, dbutil.UUIDStr(m.MemberID)) {
+	for _, mandateRow := range mandateRows {
+		if staben.HidesMandate(id, dbutil.UUIDStr(mandateRow.MemberID)) {
 			continue
 		}
 		mandates = append(mandates, Mandate{
-			ID:        dbutil.UUIDStr(m.ID),
-			StartDate: dbutil.DatePtr(m.StartDate),
-			EndDate:   dbutil.DatePtr(m.EndDate),
+			ID:        dbutil.UUIDStr(mandateRow.ID),
+			StartDate: dbutil.DatePtr(mandateRow.StartDate),
+			EndDate:   dbutil.DatePtr(mandateRow.EndDate),
 			Member: &Member{
-				ID:             dbutil.UUIDStr(m.MemberID),
-				StudentID:      dbutil.TextPtr(m.StudentID),
-				FirstName:      dbutil.TextPtr(m.FirstName),
-				Nickname:       dbutil.TextPtr(m.Nickname),
-				LastName:       dbutil.TextPtr(m.LastName),
-				PicturePath:    dbutil.TextPtr(m.PicturePath),
-				ClassYear:      dbutil.Int4Ptr(m.ClassYear),
-				ClassProgramme: dbutil.TextPtr(m.ClassProgramme),
+				ID:             dbutil.UUIDStr(mandateRow.MemberID),
+				StudentID:      dbutil.TextPtr(mandateRow.StudentID),
+				FirstName:      dbutil.TextPtr(mandateRow.FirstName),
+				Nickname:       dbutil.TextPtr(mandateRow.Nickname),
+				LastName:       dbutil.TextPtr(mandateRow.LastName),
+				PicturePath:    dbutil.TextPtr(mandateRow.PicturePath),
+				ClassYear:      dbutil.Int4Ptr(mandateRow.ClassYear),
+				ClassProgramme: dbutil.TextPtr(mandateRow.ClassProgramme),
 			},
 		})
 	}
@@ -444,7 +445,7 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 			NameSv:    row.CommitteeNameSv.String,
 			NameEn:    row.CommitteeNameEn,
 			ShortName: row.CommitteeShortName,
-		}, loc)
+		}, language)
 		committee = &c
 	}
 
@@ -462,7 +463,7 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 		LongDescriptionEn: row.LongDescriptionEn,
 		StartMonth:        row.StartMonth,
 		EndMonth:          row.EndMonth,
-	}, loc)
+	}, language)
 	position.Committee = committee
 	position.EmailAliases = aliases
 
@@ -475,25 +476,25 @@ func (s *Service) GetPosition(ctx context.Context, id string) (*PositionDetail, 
 func (s *Service) UpdatePosition(
 	ctx context.Context,
 	id string,
-	in PositionInput,
+	input PositionInput,
 ) (*Position, error) {
 	if err := auth.Require(ctx, apinames.PositionUpdate); err != nil {
 		return nil, err
 	}
 	row, err := s.queries.UpdatePosition(ctx, db.UpdatePositionParams{
 		ID:     id,
-		NameSv: in.NameSv,
-		NameEn: dbutil.ToText(in.NameEn),
-		Email:  dbutil.ToText(in.Email),
+		NameSv: input.NameSv,
+		NameEn: dbutil.ToText(input.NameEn),
+		Email:  dbutil.ToText(input.Email),
 		// Position descriptions may contain HTML (they're rendered
 		// through MarkdownBody), so they're sanitized.
-		DescriptionSv: dbutil.ToText(s.sanitizePtr(in.DescriptionSv)),
-		DescriptionEn: dbutil.ToText(s.sanitizePtr(in.DescriptionEn)),
+		DescriptionSv: dbutil.ToText(s.sanitizePtr(input.DescriptionSv)),
+		DescriptionEn: dbutil.ToText(s.sanitizePtr(input.DescriptionEn)),
 		// Shown as markdown in an expandable section.
-		LongDescriptionSv: dbutil.ToText(s.sanitizePtr(in.LongDescriptionSv)),
-		LongDescriptionEn: dbutil.ToText(s.sanitizePtr(in.LongDescriptionEn)),
-		Active:            in.Active,
-		BoardMember:       in.BoardMember,
+		LongDescriptionSv: dbutil.ToText(s.sanitizePtr(input.LongDescriptionSv)),
+		LongDescriptionEn: dbutil.ToText(s.sanitizePtr(input.LongDescriptionEn)),
+		Active:            input.Active,
+		BoardMember:       input.BoardMember,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -533,21 +534,21 @@ func (s *Service) mandatesForPosition(
 	}
 	staben := nollning.StabenViewFor(ctx)
 	mandates := make([]Mandate, 0, len(rows))
-	for _, m := range rows {
-		if staben.HidesMandate(positionID, dbutil.UUIDStr(m.MemberID)) {
+	for _, row := range rows {
+		if staben.HidesMandate(positionID, dbutil.UUIDStr(row.MemberID)) {
 			continue
 		}
 		mandates = append(mandates, Mandate{
-			ID:        dbutil.UUIDStr(m.ID),
-			StartDate: dbutil.DatePtr(m.StartDate),
-			EndDate:   dbutil.DatePtr(m.EndDate),
+			ID:        dbutil.UUIDStr(row.ID),
+			StartDate: dbutil.DatePtr(row.StartDate),
+			EndDate:   dbutil.DatePtr(row.EndDate),
 			Member: &Member{
-				ID:          dbutil.UUIDStr(m.MemberID),
-				StudentID:   dbutil.TextPtr(m.StudentID),
-				FirstName:   dbutil.TextPtr(m.FirstName),
-				Nickname:    dbutil.TextPtr(m.Nickname),
-				LastName:    dbutil.TextPtr(m.LastName),
-				PicturePath: dbutil.TextPtr(m.PicturePath),
+				ID:          dbutil.UUIDStr(row.MemberID),
+				StudentID:   dbutil.TextPtr(row.StudentID),
+				FirstName:   dbutil.TextPtr(row.FirstName),
+				Nickname:    dbutil.TextPtr(row.Nickname),
+				LastName:    dbutil.TextPtr(row.LastName),
+				PicturePath: dbutil.TextPtr(row.PicturePath),
 			},
 		})
 	}
@@ -572,19 +573,19 @@ func (s *Service) emailAliasesForPosition(
 func (s *Service) CreateMandates(
 	ctx context.Context,
 	positionID string,
-	in MandatesInput,
+	input MandatesInput,
 ) ([]Mandate, error) {
 	if err := auth.Require(ctx, apinames.MandateCreate); err != nil {
 		return nil, err
 	}
-	startDate, endDate, err := mandateDates(in.StartDate, in.EndDate)
+	startDate, endDate, err := mandateDates(input.StartDate, input.EndDate)
 	if err != nil {
 		return nil, err
 	}
-	if len(in.MemberIDs) == 0 {
+	if len(input.MemberIDs) == 0 {
 		return nil, invalidf("memberIds is empty")
 	}
-	memberIDs, err := dbutil.ParseUUIDs(in.MemberIDs)
+	memberIDs, err := dbutil.ParseUUIDs(input.MemberIDs)
 	if err != nil {
 		return nil, invalidf("invalid member id: %v", err)
 	}

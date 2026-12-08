@@ -64,7 +64,7 @@ func registerMeRoutes(api huma.API, queries *db.Queries) {
 			Roles:     identity.Roles,
 		}
 		if identity.StudentID != "" {
-			m, err := queries.GetMemberProfile(
+			member, err := queries.GetMemberProfile(
 				ctx,
 				pgtype.Text{String: identity.StudentID, Valid: true},
 			)
@@ -72,17 +72,17 @@ func registerMeRoutes(api huma.API, queries *db.Queries) {
 				return nil, humaServiceError(err)
 			}
 			me.Member = &MeMember{
-				ID:             dbutil.UUIDStr(m.ID),
+				ID:             dbutil.UUIDStr(member.ID),
 				StudentID:      identity.StudentID,
-				FirstName:      dbutil.TextPtr(m.FirstName),
-				Nickname:       dbutil.TextPtr(m.Nickname),
-				LastName:       dbutil.TextPtr(m.LastName),
-				Email:          dbutil.TextPtr(m.Email),
-				PicturePath:    dbutil.TextPtr(m.PicturePath),
-				ClassProgramme: dbutil.TextPtr(m.ClassProgramme),
-				ClassYear:      dbutil.Int4Ptr(m.ClassYear),
-				Language:       (*apitypes.Language)(dbutil.TextPtr(m.Language)),
-				BirthdayToday:  members.BirthdayOn(m.BirthDate, time.Now()),
+				FirstName:      dbutil.TextPtr(member.FirstName),
+				Nickname:       dbutil.TextPtr(member.Nickname),
+				LastName:       dbutil.TextPtr(member.LastName),
+				Email:          dbutil.TextPtr(member.Email),
+				PicturePath:    dbutil.TextPtr(member.PicturePath),
+				ClassProgramme: dbutil.TextPtr(member.ClassProgramme),
+				ClassYear:      dbutil.Int4Ptr(member.ClassYear),
+				Language:       (*apitypes.Language)(dbutil.TextPtr(member.Language)),
+				BirthdayToday:  members.BirthdayOn(member.BirthDate, time.Now()),
 			}
 		}
 		return &struct{ Body Me }{Body: me}, nil

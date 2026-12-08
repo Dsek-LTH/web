@@ -35,7 +35,7 @@ func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool, queries: db.New(pool)}
 }
 
-func (s *Service) CreateRelease(ctx context.Context, in CreateReleaseInput) (Release, error) {
+func (s *Service) CreateRelease(ctx context.Context, input CreateReleaseInput) (Release, error) {
 	if err := auth.Require(ctx, apinames.WebshopCreate); err != nil {
 		return Release{}, err
 	}
@@ -43,10 +43,10 @@ func (s *Service) CreateRelease(ctx context.Context, in CreateReleaseInput) (Rel
 	if err != nil {
 		return Release{}, err
 	}
-	in.CreatedBy = studentID
+	input.CreatedBy = studentID
 	// The release drops out of listings once its event is over - always
 	// the real event's end, never caller-supplied.
-	eventUUID, err := parseUUID(in.EventID)
+	eventUUID, err := parseUUID(input.EventID)
 	if err != nil {
 		return Release{}, ErrInvalidInput
 	}
@@ -57,47 +57,47 @@ func (s *Service) CreateRelease(ctx context.Context, in CreateReleaseInput) (Rel
 		}
 		return Release{}, err
 	}
-	in.ExpiresAt = end.Time
-	eventID, err := parseUUID(in.EventID)
+	input.ExpiresAt = end.Time
+	eventID, err := parseUUID(input.EventID)
 	if err != nil {
 		return Release{}, ErrInvalidInput
 	}
-	if in.Title == "" || in.Quantity <= 0 || in.CreatedBy == "" {
+	if input.Title == "" || input.Quantity <= 0 || input.CreatedBy == "" {
 		return Release{}, ErrInvalidInput
 	}
-	if !in.ClosesAt.After(in.OpensAt) {
+	if !input.ClosesAt.After(input.OpensAt) {
 		return Release{}, ErrInvalidInput
 	}
-	if !in.ExpiresAt.After(in.ClosesAt) {
+	if !input.ExpiresAt.After(input.ClosesAt) {
 		return Release{}, ErrInvalidInput
 	}
 
-	grace := in.GraceWindowSeconds
+	grace := input.GraceWindowSeconds
 	if grace == 0 {
 		grace = 60
 	}
-	offer := in.OfferWindowSeconds
+	offer := input.OfferWindowSeconds
 	if offer == 0 {
 		offer = 300
 	}
 
-	r, err := s.queries.CreateRelease(ctx, db.CreateReleaseParams{
+	created, err := s.queries.CreateRelease(ctx, db.CreateReleaseParams{
 		EventID:            eventID,
-		Title:              in.Title,
-		Description:        in.Description,
-		Location:           in.Location,
-		Quantity:           int32(in.Quantity),
-		OpensAt:            pgtype.Timestamptz{Time: in.OpensAt, Valid: true},
-		ClosesAt:           pgtype.Timestamptz{Time: in.ClosesAt, Valid: true},
-		ExpiresAt:          pgtype.Timestamptz{Time: in.ExpiresAt, Valid: true},
+		Title:              input.Title,
+		Description:        input.Description,
+		Location:           input.Location,
+		Quantity:           int32(input.Quantity),
+		OpensAt:            pgtype.Timestamptz{Time: input.OpensAt, Valid: true},
+		ClosesAt:           pgtype.Timestamptz{Time: input.ClosesAt, Valid: true},
+		ExpiresAt:          pgtype.Timestamptz{Time: input.ExpiresAt, Valid: true},
 		GraceWindowSeconds: int32(grace),
 		OfferWindowSeconds: int32(offer),
-		CreatedBy:          in.CreatedBy,
+		CreatedBy:          input.CreatedBy,
 	})
 	if err != nil {
 		return Release{}, err
 	}
-	return toRelease(r), nil
+	return toRelease(created), nil
 }
 
 // UpdateRelease changes the editable fields of a release. If quantity
@@ -107,7 +107,7 @@ func (s *Service) CreateRelease(ctx context.Context, in CreateReleaseInput) (Rel
 func (s *Service) UpdateRelease(
 	ctx context.Context,
 	releaseID string,
-	in UpdateReleaseInput,
+	input UpdateReleaseInput,
 ) (Release, error) {
 	if err := auth.Require(ctx, apinames.WebshopManage); err != nil {
 		return Release{}, err
@@ -117,13 +117,13 @@ func (s *Service) UpdateRelease(
 		ctx,
 		releaseID,
 		func(ctx context.Context, q *db.Queries, release db.TicketRelease) error {
-			if in.Title == "" || in.Quantity <= 0 {
+			if input.Title == "" || input.Quantity <= 0 {
 				return ErrInvalidInput
 			}
-			if !in.ClosesAt.After(release.OpensAt.Time) {
+			if !input.ClosesAt.After(release.OpensAt.Time) {
 				return ErrInvalidInput
 			}
-			if !release.ExpiresAt.Time.After(in.ClosesAt) {
+			if !release.ExpiresAt.Time.After(input.ClosesAt) {
 				return ErrInvalidInput
 			}
 
@@ -131,17 +131,17 @@ func (s *Service) UpdateRelease(
 			if err != nil {
 				return err
 			}
-			if int64(in.Quantity) < claimed {
+			if int64(input.Quantity) < claimed {
 				return ErrInvalidInput
 			}
 
 			updated, err := q.UpdateRelease(ctx, db.UpdateReleaseParams{
 				ID:          release.ID,
-				Title:       in.Title,
-				Description: in.Description,
-				Location:    in.Location,
-				Quantity:    int32(in.Quantity),
-				ClosesAt:    pgtype.Timestamptz{Time: in.ClosesAt, Valid: true},
+				Title:       input.Title,
+				Description: input.Description,
+				Location:    input.Location,
+				Quantity:    int32(input.Quantity),
+				ClosesAt:    pgtype.Timestamptz{Time: input.ClosesAt, Valid: true},
 			})
 			if err != nil {
 				return err
@@ -220,19 +220,19 @@ func (s *Service) ListEntriesForMember(
 		return nil, err
 	}
 	out := make([]MemberEntry, len(rows))
-	for i, r := range rows {
+	for i, row := range rows {
 		out[i] = MemberEntry{
 			QueueEntry: toQueueEntry(db.TicketQueueEntry{
-				ID:             r.ID,
-				ReleaseID:      r.ReleaseID,
-				MemberID:       r.MemberID,
-				Status:         r.Status,
-				QueuePosition:  r.QueuePosition,
-				OfferExpiresAt: r.OfferExpiresAt,
-				RequestedAt:    r.RequestedAt,
-				UpdatedAt:      r.UpdatedAt,
+				ID:             row.ID,
+				ReleaseID:      row.ReleaseID,
+				MemberID:       row.MemberID,
+				Status:         row.Status,
+				QueuePosition:  row.QueuePosition,
+				OfferExpiresAt: row.OfferExpiresAt,
+				RequestedAt:    row.RequestedAt,
+				UpdatedAt:      row.UpdatedAt,
 			}),
-			ReleaseTitle: r.ReleaseTitle,
+			ReleaseTitle: row.ReleaseTitle,
 		}
 	}
 	return out, nil
@@ -380,7 +380,7 @@ func (s *Service) RequestTicket(
 				return err
 			}
 
-			e, err := q.InsertQueueEntry(
+			entry, err := q.InsertQueueEntry(
 				ctx,
 				db.InsertQueueEntryParams{ReleaseID: release.ID, MemberID: memberID},
 			)
@@ -398,15 +398,15 @@ func (s *Service) RequestTicket(
 				if err := q.GrantEntry(
 					ctx,
 					db.GrantEntryParams{
-						ID:             e.ID,
+						ID:             entry.ID,
 						ReleaseID:      release.ID,
 						OfferExpiresAt: offerExpiresAt,
 					},
 				); err != nil {
 					return err
 				}
-				e.Status = EntryStatusGranted
-				e.OfferExpiresAt = offerExpiresAt
+				entry.Status = EntryStatusGranted
+				entry.OfferExpiresAt = offerExpiresAt
 			} else {
 				waitlisted, err := q.CountWaitlisted(ctx, release.ID)
 				if err != nil {
@@ -416,17 +416,17 @@ func (s *Service) RequestTicket(
 				if err := q.WaitlistEntry(
 					ctx,
 					db.WaitlistEntryParams{
-						ID:            e.ID,
+						ID:            entry.ID,
 						ReleaseID:     release.ID,
 						QueuePosition: position,
 					},
 				); err != nil {
 					return err
 				}
-				e.Status = EntryStatusWaitlisted
-				e.QueuePosition = position
+				entry.Status = EntryStatusWaitlisted
+				entry.QueuePosition = position
 			}
-			result = e
+			result = entry
 			return nil
 		},
 	)
@@ -703,40 +703,40 @@ func parseUUID(s string) (pgtype.UUID, error) {
 	return u, nil
 }
 
-func toRelease(r db.TicketRelease) Release {
+func toRelease(release db.TicketRelease) Release {
 	return Release{
-		ID:                 r.ID.String(),
-		EventID:            r.EventID.String(),
-		Title:              r.Title,
-		Description:        r.Description,
-		Location:           r.Location,
-		Quantity:           int(r.Quantity),
-		OpensAt:            r.OpensAt.Time,
-		ClosesAt:           r.ClosesAt.Time,
-		ExpiresAt:          r.ExpiresAt.Time,
-		GraceWindowSeconds: int(r.GraceWindowSeconds),
-		OfferWindowSeconds: int(r.OfferWindowSeconds),
-		Status:             r.Status,
-		CreatedBy:          r.CreatedBy,
-		CreatedAt:          r.CreatedAt.Time,
+		ID:                 release.ID.String(),
+		EventID:            release.EventID.String(),
+		Title:              release.Title,
+		Description:        release.Description,
+		Location:           release.Location,
+		Quantity:           int(release.Quantity),
+		OpensAt:            release.OpensAt.Time,
+		ClosesAt:           release.ClosesAt.Time,
+		ExpiresAt:          release.ExpiresAt.Time,
+		GraceWindowSeconds: int(release.GraceWindowSeconds),
+		OfferWindowSeconds: int(release.OfferWindowSeconds),
+		Status:             release.Status,
+		CreatedBy:          release.CreatedBy,
+		CreatedAt:          release.CreatedAt.Time,
 	}
 }
 
-func toQueueEntry(e db.TicketQueueEntry) QueueEntry {
+func toQueueEntry(entry db.TicketQueueEntry) QueueEntry {
 	out := QueueEntry{
-		ID:          e.ID.String(),
-		ReleaseID:   e.ReleaseID.String(),
-		MemberID:    e.MemberID,
-		Status:      e.Status,
-		RequestedAt: e.RequestedAt.Time,
-		UpdatedAt:   e.UpdatedAt.Time,
+		ID:          entry.ID.String(),
+		ReleaseID:   entry.ReleaseID.String(),
+		MemberID:    entry.MemberID,
+		Status:      entry.Status,
+		RequestedAt: entry.RequestedAt.Time,
+		UpdatedAt:   entry.UpdatedAt.Time,
 	}
-	if e.QueuePosition.Valid {
-		pos := int(e.QueuePosition.Int32)
+	if entry.QueuePosition.Valid {
+		pos := int(entry.QueuePosition.Int32)
 		out.QueuePosition = &pos
 	}
-	if e.OfferExpiresAt.Valid {
-		t := e.OfferExpiresAt.Time
+	if entry.OfferExpiresAt.Valid {
+		t := entry.OfferExpiresAt.Time
 		out.OfferExpiresAt = &t
 	}
 	return out

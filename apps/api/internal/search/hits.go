@@ -165,31 +165,31 @@ var hitSchemas = []struct {
 }
 
 // Schema describes a Hit as one of the per-index hits, told apart by type.
-func (Hit) Schema(r huma.Registry) *huma.Schema {
+func (Hit) Schema(registry huma.Registry) *huma.Schema {
 	const prefix = "#/components/schemas/"
-	if _, ok := r.Map()["SearchHit"]; !ok {
+	if _, ok := registry.Map()["SearchHit"]; !ok {
 		union := &huma.Schema{
 			Description:   "A search result: the index it's from, and the stored document.",
 			Discriminator: &huma.Discriminator{PropertyName: "type", Mapping: map[string]string{}},
 		}
-		for _, h := range hitSchemas {
-			r.Map()[h.name] = &huma.Schema{
+		for _, schema := range hitSchemas {
+			registry.Map()[schema.name] = &huma.Schema{
 				Type:     huma.TypeObject,
 				Required: []string{"type", "data"},
 				Properties: map[string]*huma.Schema{
 					"type": {
 						Type:        huma.TypeString,
-						Enum:        []any{h.index},
+						Enum:        []any{schema.index},
 						Description: "The index the hit is from.",
 					},
-					"data": r.Schema(reflect.TypeOf(h.doc), true, h.name+"Data"),
+					"data": registry.Schema(reflect.TypeOf(schema.doc), true, schema.name+"Data"),
 				},
 				AdditionalProperties: false,
 			}
-			union.OneOf = append(union.OneOf, &huma.Schema{Ref: prefix + h.name})
-			union.Discriminator.Mapping[h.index] = prefix + h.name
+			union.OneOf = append(union.OneOf, &huma.Schema{Ref: prefix + schema.name})
+			union.Discriminator.Mapping[schema.index] = prefix + schema.name
 		}
-		r.Map()["SearchHit"] = union
+		registry.Map()["SearchHit"] = union
 	}
 	return &huma.Schema{Ref: prefix + "SearchHit"}
 }

@@ -18,7 +18,7 @@ type infoPageWriteInput struct {
 	Body markdown.InfoPageInput
 }
 
-func registerMarkdownRoutes(api huma.API, svc *markdown.Service) {
+func registerMarkdownRoutes(api huma.API, service *markdown.Service) {
 	tags := []string{"Info pages"}
 
 	huma.Register(api, huma.Operation{
@@ -29,7 +29,7 @@ func registerMarkdownRoutes(api huma.API, svc *markdown.Service) {
 		Summary:     "Get an info page",
 		Description: "Public. 404 if no page has this name.",
 	}, func(ctx context.Context, input *InfoPageSlug) (*struct{ Body markdown.InfoPage }, error) {
-		page, err := svc.Get(ctx, input.Slug)
+		page, err := service.Get(ctx, input.Slug)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -45,7 +45,7 @@ func registerMarkdownRoutes(api huma.API, svc *markdown.Service) {
 		Description:   "Needs markdown:create. The creator is granted markdowns:<slug>:update for it.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *infoPageWriteInput) (*struct{ Body markdown.InfoPage }, error) {
-		page, err := svc.Create(ctx, input.Slug, input.Body)
+		page, err := service.Create(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -60,7 +60,7 @@ func registerMarkdownRoutes(api huma.API, svc *markdown.Service) {
 		Summary:     "Replace an info page",
 		Description: "Needs markdown:update, or markdowns:<slug>:update for this page.",
 	}, func(ctx context.Context, input *infoPageWriteInput) (*struct{ Body markdown.InfoPage }, error) {
-		page, err := svc.Update(ctx, input.Slug, input.Body)
+		page, err := service.Update(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

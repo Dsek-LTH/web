@@ -19,7 +19,7 @@ type phadderGroupMembersInput struct {
 	Body nollning.PhadderGroupMembersInput
 }
 
-func registerNollningRoutes(api huma.API, svc *nollning.Service) {
+func registerNollningRoutes(api huma.API, service *nollning.Service) {
 	tags := []string{"Nollning"}
 
 	huma.Register(api, huma.Operation{
@@ -30,7 +30,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Summary:     "Get the nollning phase",
 		Description: "The current phase and active season, which the frontend uses for theming and routing.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body nollning.NollningStatus }, error) {
-		current, err := svc.GetCurrent(ctx)
+		current, err := service.GetCurrent(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -45,7 +45,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Summary:     "List nollning seasons",
 		Description: "Every season, newest first.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []nollning.NollningSeason }, error) {
-		items, err := svc.ListSeasons(ctx)
+		items, err := service.ListSeasons(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -61,7 +61,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:season:manage.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body nollning.NollningSeasonInput }) (*struct{ Body nollning.NollningSeason }, error) {
-		season, err := svc.CreateSeason(ctx, input.Body)
+		season, err := service.CreateSeason(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -80,7 +80,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Body nollning.NollningSeasonInput
 	},
 	) (*struct{ Body nollning.NollningSeason }, error) {
-		season, err := svc.UpdateSeason(ctx, input.ID, input.Body)
+		season, err := service.UpdateSeason(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -102,7 +102,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		if input.SeasonID != "" {
 			seasonID = &input.SeasonID
 		}
-		items, err := svc.ListGroups(ctx, seasonID)
+		items, err := service.ListGroups(ctx, seasonID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -117,7 +117,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Summary:     "Get a phadder group",
 		Description: "With its nollor and phaddrar. Needs a signed-in member.",
 	}, func(ctx context.Context, input *IDPath) (*struct{ Body nollning.PhadderGroup }, error) {
-		group, err := svc.GetGroup(ctx, input.ID)
+		group, err := service.GetGroup(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -133,7 +133,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body nollning.PhadderGroupInput }) (*struct{ Body nollning.PhadderGroup }, error) {
-		group, err := svc.CreateGroup(ctx, input.Body)
+		group, err := service.CreateGroup(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -152,7 +152,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Body nollning.PhadderGroupInput
 	},
 	) (*struct{ Body nollning.PhadderGroup }, error) {
-		group, err := svc.UpdateGroup(ctx, input.ID, input.Body)
+		group, err := service.UpdateGroup(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -168,7 +168,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.DeleteGroup(ctx, input.ID); err != nil {
+		if err := service.DeleteGroup(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -183,7 +183,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *phadderGroupMembersInput) (*struct{}, error) {
-		if err := svc.AddNollor(ctx, input.ID, input.Body.StudentIDs); err != nil {
+		if err := service.AddNollor(ctx, input.ID, input.Body.StudentIDs); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -198,7 +198,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *phadderGroupMemberPath) (*struct{}, error) {
-		if err := svc.RemoveNolla(ctx, input.ID, input.StudentID); err != nil {
+		if err := service.RemoveNolla(ctx, input.ID, input.StudentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -213,7 +213,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Ties each member's active phadder or uppdrag mandate for the group's season to the group; 422 naming anyone without one. Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *phadderGroupMembersInput) (*struct{}, error) {
-		if err := svc.AddPhaddrar(ctx, input.ID, input.Body.StudentIDs); err != nil {
+		if err := service.AddPhaddrar(ctx, input.ID, input.Body.StudentIDs); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -228,7 +228,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Description:   "Needs nollning:phaddrar:groups:manage.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *phadderGroupMemberPath) (*struct{}, error) {
-		if err := svc.RemovePhadder(ctx, input.ID, input.StudentID); err != nil {
+		if err := service.RemovePhadder(ctx, input.ID, input.StudentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -247,7 +247,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Body nollning.MemberPhadderGroupInput
 	},
 	) (*struct{}, error) {
-		if err := svc.SetMemberGroup(ctx, input.StudentID, input.Body.GroupID); err != nil {
+		if err := service.SetMemberGroup(ctx, input.StudentID, input.Body.GroupID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -261,7 +261,7 @@ func registerNollningRoutes(api huma.API, svc *nollning.Service) {
 		Summary:     "Get a member's phadder role",
 		Description: "Whether the member is a nolla or phadder this season, and in which group. Needs a signed-in member.",
 	}, func(ctx context.Context, input *StudentIDPath) (*struct{ Body nollning.MemberPhadderRole }, error) {
-		role, groupID, err := svc.PhadderRoleFor(ctx, input.StudentID)
+		role, groupID, err := service.PhadderRoleFor(ctx, input.StudentID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

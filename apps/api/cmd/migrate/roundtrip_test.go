@@ -85,21 +85,21 @@ func TestMigrationsRoundTrip(t *testing.T) {
 			diffLines(want[newest], got),
 		)
 	}
-	for v := newest; v != baselineVersion; {
+	for version := newest; version != baselineVersion; {
 		if err := descending.m.Steps(-1); err != nil {
-			t.Fatalf("down from %d: %v", v, err)
+			t.Fatalf("down from %d: %v", version, err)
 		}
 		next := descending.version(t)
 		// Fatal: every later step would repeat the same difference.
 		if got := descending.snapshot(ctx, t); got != want[next] {
 			t.Fatalf(
 				"%d's down migration doesn't restore the schema of %d (- expected, + after the down):\n%s",
-				v,
+				version,
 				next,
 				diffLines(want[next], got),
 			)
 		}
-		v = next
+		version = next
 	}
 
 	// And up again.
@@ -133,18 +133,18 @@ func newTestDatabase(
 		_, _ = admin.Exec(context.Background(), "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
 	})
 
-	u, err := url.Parse(dsn)
+	dsnURL, err := url.Parse(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.Path = "/" + name
-	pool, err := pgxpool.New(ctx, u.String())
+	dsnURL.Path = "/" + name
+	pool, err := pgxpool.New(ctx, dsnURL.String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
 
-	migrateDSN, err := defaultSSLMode(u.String())
+	migrateDSN, err := defaultSSLMode(dsnURL.String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,19 +228,19 @@ func (d *testDatabase) snapshot(ctx context.Context, t *testing.T) string {
 		t.Fatalf("describe schema: %v", err)
 	}
 	defer rows.Close()
-	var b strings.Builder
+	var builder strings.Builder
 	for rows.Next() {
 		var line string
 		if err := rows.Scan(&line); err != nil {
 			t.Fatalf("describe schema: %v", err)
 		}
-		b.WriteString(line)
-		b.WriteByte('\n')
+		builder.WriteString(line)
+		builder.WriteByte('\n')
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("describe schema: %v", err)
 	}
-	return b.String()
+	return builder.String()
 }
 
 // diffLines lists the lines only in want (-) and only in got (+).
@@ -252,21 +252,21 @@ func diffLines(want, got string) string {
 		}
 		return m
 	}
-	w, g := count(want), count(got)
-	var b strings.Builder
+	wantCounts, gotCounts := count(want), count(got)
+	var builder strings.Builder
 	for _, l := range strings.Split(strings.TrimSuffix(want, "\n"), "\n") {
-		if g[l] > 0 {
-			g[l]--
+		if gotCounts[l] > 0 {
+			gotCounts[l]--
 			continue
 		}
-		b.WriteString("- " + l + "\n")
+		builder.WriteString("- " + l + "\n")
 	}
 	for _, l := range strings.Split(strings.TrimSuffix(got, "\n"), "\n") {
-		if w[l] > 0 {
-			w[l]--
+		if wantCounts[l] > 0 {
+			wantCounts[l]--
 			continue
 		}
-		b.WriteString("+ " + l + "\n")
+		builder.WriteString("+ " + l + "\n")
 	}
-	return b.String()
+	return builder.String()
 }

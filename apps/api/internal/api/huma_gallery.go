@@ -11,7 +11,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/gallery"
 )
 
-func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
+func registerGalleryRoutes(api huma.API, service *gallery.Service) {
 	tags := []string{"Gallery"}
 
 	huma.Register(api, huma.Operation{
@@ -24,7 +24,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 			"season, albums from before it started are hidden unless the caller has member:see_staben. " +
 			"Needs fileHandler:albums:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []gallery.Album }, error) {
-		albums, err := svc.ListAlbums(ctx)
+		albums, err := service.ListAlbums(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -43,7 +43,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 		Slug string `path:"slug" doc:"The album's slug."`
 	},
 	) (*struct{ Body gallery.AlbumDetail }, error) {
-		album, err := svc.GetAlbum(ctx, input.Slug)
+		album, err := service.GetAlbum(ctx, input.Slug)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -90,7 +90,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 			Photographers: data.Photographers,
 			Editors:       data.Editors,
 		}
-		album, err := svc.Create(ctx, in, files, cover)
+		album, err := service.Create(ctx, in, files, cover)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -110,7 +110,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 		Body gallery.AlbumInput
 	},
 	) (*struct{ Body gallery.AlbumDetail }, error) {
-		album, err := svc.Update(ctx, input.Slug, input.Body)
+		album, err := service.Update(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -129,7 +129,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 		Slug string `path:"slug" doc:"The album's slug."`
 	},
 	) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Slug); err != nil {
+		if err := service.Delete(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -148,7 +148,7 @@ func registerGalleryRoutes(api huma.API, svc *gallery.Service) {
 		Slug string `path:"slug" doc:"The album's slug."`
 	},
 	) (*huma.StreamResponse, error) {
-		download, err := svc.Download(ctx, input.Slug)
+		download, err := service.Download(ctx, input.Slug)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

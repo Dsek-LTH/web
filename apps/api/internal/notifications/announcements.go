@@ -14,25 +14,25 @@ import (
 
 // SendAnnouncement sends a notification without an article (from
 // /news/notify) to every member who gets announcements, or only to those
-// following one of in.TagIDs. It comes from no one, so the sender gets it
+// following one of input.TagIDs. It comes from no one, so the sender gets it
 // too. Needs notification:send.
-func (s *Service) SendAnnouncement(ctx context.Context, in AnnouncementInput) error {
+func (s *Service) SendAnnouncement(ctx context.Context, input AnnouncementInput) error {
 	if err := auth.Require(ctx, apinames.NotificationSend); err != nil {
 		return err
 	}
-	title := strings.TrimSpace(in.Title)
+	title := strings.TrimSpace(input.Title)
 	if title == "" {
 		return invalidf("title is required")
 	}
-	if !validAnnouncementLink(in.Link) {
+	if !validAnnouncementLink(input.Link) {
 		return invalidf("link must be a site path or an http(s) URL")
 	}
 	return s.Send(ctx, SendParams{
 		Title:   title,
-		Message: in.Message,
+		Message: input.Message,
 		Type:    TypeAnnouncement,
-		Link:    in.Link,
-		TagIDs:  in.TagIDs,
+		Link:    input.Link,
+		TagIDs:  input.TagIDs,
 	})
 }
 

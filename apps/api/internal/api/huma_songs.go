@@ -21,7 +21,7 @@ type songMetaInput struct {
 	IncludeDeleted bool `query:"includeDeleted" doc:"Also count deleted songs. Needs song:delete; ignored otherwise."`
 }
 
-func registerSongRoutes(api huma.API, svc *songs.Service) {
+func registerSongRoutes(api huma.API, service *songs.Service) {
 	tags := []string{"Songs"}
 
 	huma.Register(api, huma.Operation{
@@ -49,7 +49,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		if input.Search != "" {
 			params.Search = &input.Search
 		}
-		items, pageCount, err := svc.List(ctx, params)
+		items, pageCount, err := service.List(ctx, params)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -66,7 +66,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Summary:     "List song categories",
 		Description: "Every category in use, as stored - for the song form's autocomplete. Needs song:read.",
 	}, func(ctx context.Context, input *songMetaInput) (*struct{ Body []string }, error) {
-		items, err := svc.Categories(ctx, input.IncludeDeleted)
+		items, err := service.Categories(ctx, input.IncludeDeleted)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -81,7 +81,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Summary:     "List grouped song categories",
 		Description: "Categories grouped for the filter chips: a map from category id to display name. Needs song:read.",
 	}, func(ctx context.Context, input *songMetaInput) (*struct{ Body map[string]string }, error) {
-		items, err := svc.GroupedCategories(ctx, input.IncludeDeleted)
+		items, err := service.GroupedCategories(ctx, input.IncludeDeleted)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -96,7 +96,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Summary:     "List song melodies",
 		Description: "Every melody in use - for the song form's autocomplete. Needs song:read.",
 	}, func(ctx context.Context, input *songMetaInput) (*struct{ Body []string }, error) {
-		items, err := svc.Melodies(ctx, input.IncludeDeleted)
+		items, err := service.Melodies(ctx, input.IncludeDeleted)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -112,7 +112,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Description: "Needs song:read. A deleted song is returned too to someone with song:delete; " +
 			"the stored text before the typographic replacements (rawTitle, rawLyrics) to someone with song:update.",
 	}, func(ctx context.Context, input *songSlugInput) (*songOutput, error) {
-		song, err := svc.Get(ctx, input.Slug)
+		song, err := service.Get(ctx, input.Slug)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -128,7 +128,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Description:   "Needs song:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body songs.SongInput }) (*songOutput, error) {
-		song, err := svc.Create(ctx, input.Body)
+		song, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -147,7 +147,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Body songs.SongInput
 	},
 	) (*songOutput, error) {
-		song, err := svc.Update(ctx, input.Slug, input.Body)
+		song, err := service.Update(ctx, input.Slug, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -163,7 +163,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Description:   "Soft delete; see restore. Needs song:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *songSlugInput) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Slug); err != nil {
+		if err := service.Delete(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -178,7 +178,7 @@ func registerSongRoutes(api huma.API, svc *songs.Service) {
 		Description:   "Needs song:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *songSlugInput) (*struct{}, error) {
-		if err := svc.Restore(ctx, input.Slug); err != nil {
+		if err := service.Restore(ctx, input.Slug); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

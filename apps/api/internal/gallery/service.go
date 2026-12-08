@@ -141,25 +141,25 @@ func (s *Service) withMembers(ctx context.Context, albums []*Album) error {
 	if err != nil {
 		return fmt.Errorf("gallery: list album members: %w", err)
 	}
-	for _, r := range rows {
-		a := byID[dbutil.UUIDStr(r.AlbumID)]
-		if a == nil {
+	for _, row := range rows {
+		album := byID[dbutil.UUIDStr(row.AlbumID)]
+		if album == nil {
 			continue
 		}
-		m := apitypes.Member{
-			ID:             dbutil.UUIDStr(r.ID),
-			StudentID:      dbutil.TextPtr(r.StudentID),
-			FirstName:      dbutil.TextPtr(r.FirstName),
-			LastName:       dbutil.TextPtr(r.LastName),
-			Nickname:       dbutil.TextPtr(r.Nickname),
-			PicturePath:    dbutil.TextPtr(r.PicturePath),
-			ClassYear:      dbutil.Int4Ptr(r.ClassYear),
-			ClassProgramme: dbutil.TextPtr(r.ClassProgramme),
+		member := apitypes.Member{
+			ID:             dbutil.UUIDStr(row.ID),
+			StudentID:      dbutil.TextPtr(row.StudentID),
+			FirstName:      dbutil.TextPtr(row.FirstName),
+			LastName:       dbutil.TextPtr(row.LastName),
+			Nickname:       dbutil.TextPtr(row.Nickname),
+			PicturePath:    dbutil.TextPtr(row.PicturePath),
+			ClassYear:      dbutil.Int4Ptr(row.ClassYear),
+			ClassProgramme: dbutil.TextPtr(row.ClassProgramme),
 		}
-		if r.Role == "photographer" {
-			a.Photographers = append(a.Photographers, m)
+		if row.Role == "photographer" {
+			album.Photographers = append(album.Photographers, member)
 		} else {
-			a.Editors = append(a.Editors, m)
+			album.Editors = append(album.Editors, member)
 		}
 	}
 	return nil
@@ -185,9 +185,9 @@ func (s *Service) ListAlbums(ctx context.Context) ([]Album, error) {
 	}
 	counts := map[string]int{}
 	covers := map[string]string{}
-	for _, o := range objects {
+	for _, object := range objects {
 		// public/<album id>/<album|cover>/<file>
-		parts := strings.Split(o.Key, "/")
+		parts := strings.Split(object.Key, "/")
 		if len(parts) != 4 {
 			continue
 		}
@@ -196,7 +196,7 @@ func (s *Service) ListAlbums(ctx context.Context) ([]Album, error) {
 			counts[parts[1]]++
 		case "cover":
 			if _, ok := covers[parts[1]]; !ok {
-				covers[parts[1]] = o.URL
+				covers[parts[1]] = object.URL
 			}
 		}
 	}
@@ -225,7 +225,7 @@ func (s *Service) ListAlbums(ctx context.Context) ([]Album, error) {
 
 // getRow finds an album the caller may see.
 func (s *Service) getRow(ctx context.Context, albumSlug string) (albumRow, error) {
-	r, err := s.queries.GetAlbumBySlug(ctx, albumSlug)
+	row, err := s.queries.GetAlbumBySlug(ctx, albumSlug)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return albumRow{}, ErrNotFound
 	}
@@ -236,10 +236,10 @@ func (s *Service) getRow(ctx context.Context, albumSlug string) (albumRow, error
 	if err != nil {
 		return albumRow{}, err
 	}
-	if hidden(r.Date, before) {
+	if hidden(row.Date, before) {
 		return albumRow{}, ErrNotFound
 	}
-	return albumRow(r), nil
+	return albumRow(row), nil
 }
 
 // GetAlbum returns an album with its pictures.
@@ -291,27 +291,30 @@ type details struct {
 	editors       []pgtype.UUID
 }
 
-func (s *Service) validate(ctx context.Context, in AlbumInput) (details, error) {
-	var d details
-	d.title = strings.TrimSpace(in.Title)
-	if d.title == "" {
-		return d, invalidf("the title is empty")
+func (s *Service) validate(ctx context.Context, input AlbumInput) (details, error) {
+	var albumDetails details
+	albumDetails.title = strings.TrimSpace(input.Title)
+	if albumDetails.title == "" {
+		return albumDetails, invalidf("the title is empty")
 	}
-	date, err := dbutil.ParseDate(in.Date)
+	date, err := dbutil.ParseDate(input.Date)
 	if err != nil {
-		return d, invalidf("invalid date %q, want YYYY-MM-DD", in.Date)
+		return albumDetails, invalidf("invalid date %q, want YYYY-MM-DD", input.Date)
 	}
-	d.date = date
-	if in.Description != nil && strings.TrimSpace(*in.Description) != "" {
-		d.description = pgtype.Text{String: strings.TrimSpace(*in.Description), Valid: true}
+	albumDetails.date = date
+	if input.Description != nil && strings.TrimSpace(*input.Description) != "" {
+		albumDetails.description = pgtype.Text{
+			String: strings.TrimSpace(*input.Description),
+			Valid:  true,
+		}
 	}
-	if d.photographers, err = s.memberIDs(ctx, in.Photographers); err != nil {
-		return d, err
+	if albumDetails.photographers, err = s.memberIDs(ctx, input.Photographers); err != nil {
+		return albumDetails, err
 	}
-	if d.editors, err = s.memberIDs(ctx, in.Editors); err != nil {
-		return d, err
+	if albumDetails.editors, err = s.memberIDs(ctx, input.Editors); err != nil {
+		return albumDetails, err
 	}
-	return d, nil
+	return albumDetails, nil
 }
 
 // memberIDs looks up members by student id; an unknown one is invalid.
@@ -357,7 +360,12 @@ func freeSlug(ctx context.Context, q *db.Queries, d details, exclude pgtype.UUID
 	}
 }
 
-func setMembers(ctx context.Context, q *db.Queries, albumID pgtype.UUID, d details) error {
+func setMembers(
+	ctx context.Context,
+	q *db.Queries,
+	albumID pgtype.UUID,
+	albumDetails details,
+) error {
 	if err := q.ClearAlbumPhotographers(ctx, albumID); err != nil {
 		return err
 	}
@@ -366,13 +374,13 @@ func setMembers(ctx context.Context, q *db.Queries, albumID pgtype.UUID, d detai
 	}
 	if err := q.AddAlbumPhotographers(ctx, db.AddAlbumPhotographersParams{
 		AlbumID:   albumID,
-		MemberIds: d.photographers,
+		MemberIds: albumDetails.photographers,
 	}); err != nil {
 		return err
 	}
 	return q.AddAlbumEditors(ctx, db.AddAlbumEditorsParams{
 		AlbumID:   albumID,
-		MemberIds: d.editors,
+		MemberIds: albumDetails.editors,
 	})
 }
 
@@ -398,7 +406,7 @@ func (s *Service) Create(
 	if err := auth.Require(ctx, apinames.FileAlbumsCreate); err != nil {
 		return nil, err
 	}
-	d, err := s.validate(ctx, in)
+	albumDetails, err := s.validate(ctx, in)
 	if err != nil {
 		return nil, err
 	}
@@ -411,10 +419,10 @@ func (s *Service) Create(
 		all = append(append([]UploadFile{}, files...), *cover)
 	}
 	processed := make([]*images.Image, len(all))
-	pg, pctx := errgroup.WithContext(ctx)
+	processGroup, processCtx := errgroup.WithContext(ctx)
 	for i, f := range all {
-		pg.Go(func() error {
-			img, err := images.Read(pctx, f.Data, MaxPictureSize, images.MaxWidth)
+		processGroup.Go(func() error {
+			img, err := images.Read(processCtx, f.Data, MaxPictureSize, images.MaxWidth)
 			if err != nil {
 				return fmt.Errorf("%s: %w", f.Filename, err)
 			}
@@ -422,7 +430,7 @@ func (s *Service) Create(
 			return nil
 		})
 	}
-	if err := pg.Wait(); err != nil {
+	if err := processGroup.Wait(); err != nil {
 		return nil, err
 	}
 
@@ -463,11 +471,11 @@ func (s *Service) Create(
 		img: coverImg,
 	})
 
-	g, gctx := errgroup.WithContext(ctx)
+	uploadGroup, uploadCtx := errgroup.WithContext(ctx)
 	for _, u := range uploads {
-		g.Go(func() error {
+		uploadGroup.Go(func() error {
 			_, err := s.store.Put(
-				gctx,
+				uploadCtx,
 				s.bucket,
 				u.key,
 				bytes.NewReader(u.img.Data),
@@ -476,7 +484,7 @@ func (s *Service) Create(
 			return err
 		})
 	}
-	if err := g.Wait(); err != nil {
+	if err := uploadGroup.Wait(); err != nil {
 		s.removePrefix(albumID)
 		return nil, fmt.Errorf("gallery: upload album %s: %w", albumID, err)
 	}
@@ -484,19 +492,19 @@ func (s *Service) Create(
 	var albumSlug string
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		var err error
-		if albumSlug, err = freeSlug(ctx, q, d, pgtype.UUID{}); err != nil {
+		if albumSlug, err = freeSlug(ctx, q, albumDetails, pgtype.UUID{}); err != nil {
 			return err
 		}
 		if err := q.CreateAlbum(ctx, db.CreateAlbumParams{
 			ID:          id,
-			Title:       d.title,
-			Description: d.description,
-			Date:        d.date,
+			Title:       albumDetails.title,
+			Description: albumDetails.description,
+			Date:        albumDetails.date,
 			Slug:        albumSlug,
 		}); err != nil {
 			return fmt.Errorf("gallery: create album: %w", err)
 		}
-		return setMembers(ctx, q, id, d)
+		return setMembers(ctx, q, id, albumDetails)
 	})
 	if err != nil {
 		s.removePrefix(albumID)
@@ -504,9 +512,9 @@ func (s *Service) Create(
 	}
 	return s.detail(ctx, albumRow{
 		ID:          id,
-		Title:       d.title,
-		Description: d.description,
-		Date:        d.date,
+		Title:       albumDetails.title,
+		Description: albumDetails.description,
+		Date:        albumDetails.date,
 		Slug:        albumSlug,
 	})
 }
@@ -521,25 +529,25 @@ func (s *Service) Update(
 	if err := auth.Require(ctx, apinames.GalleryUpdate); err != nil {
 		return nil, err
 	}
-	r, err := s.getRow(ctx, albumSlug)
+	row, err := s.getRow(ctx, albumSlug)
 	if err != nil {
 		return nil, err
 	}
-	d, err := s.validate(ctx, in)
+	albumDetails, err := s.validate(ctx, in)
 	if err != nil {
 		return nil, err
 	}
 	var newSlug string
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		var err error
-		if newSlug, err = freeSlug(ctx, q, d, r.ID); err != nil {
+		if newSlug, err = freeSlug(ctx, q, albumDetails, row.ID); err != nil {
 			return err
 		}
 		n, err := q.UpdateAlbum(ctx, db.UpdateAlbumParams{
-			ID:          r.ID,
-			Title:       d.title,
-			Description: d.description,
-			Date:        d.date,
+			ID:          row.ID,
+			Title:       albumDetails.title,
+			Description: albumDetails.description,
+			Date:        albumDetails.date,
 			Slug:        newSlug,
 		})
 		if err != nil {
@@ -548,16 +556,16 @@ func (s *Service) Update(
 		if n == 0 {
 			return ErrNotFound
 		}
-		return setMembers(ctx, q, r.ID, d)
+		return setMembers(ctx, q, row.ID, albumDetails)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.detail(ctx, albumRow{
-		ID:          r.ID,
-		Title:       d.title,
-		Description: d.description,
-		Date:        d.date,
+		ID:          row.ID,
+		Title:       albumDetails.title,
+		Description: albumDetails.description,
+		Date:        albumDetails.date,
 		Slug:        newSlug,
 	})
 }
@@ -568,11 +576,11 @@ func (s *Service) Delete(ctx context.Context, albumSlug string) error {
 	if err := auth.Require(ctx, apinames.GalleryDelete); err != nil {
 		return err
 	}
-	r, err := s.getRow(ctx, albumSlug)
+	row, err := s.getRow(ctx, albumSlug)
 	if err != nil {
 		return err
 	}
-	albumID := dbutil.UUIDStr(r.ID)
+	albumID := dbutil.UUIDStr(row.ID)
 	objects, err := s.store.List(ctx, s.bucket, albumPrefix(albumID), true)
 	if err != nil {
 		return fmt.Errorf("gallery: list album %q: %w", albumSlug, err)
@@ -586,7 +594,7 @@ func (s *Service) Delete(ctx context.Context, albumSlug string) error {
 			return fmt.Errorf("gallery: remove album %q's pictures: %w", albumSlug, err)
 		}
 	}
-	if err := s.queries.DeleteAlbum(ctx, r.ID); err != nil {
+	if err := s.queries.DeleteAlbum(ctx, row.ID); err != nil {
 		return fmt.Errorf("gallery: delete album: %w", err)
 	}
 	return nil
@@ -629,14 +637,14 @@ func (s *Service) Download(ctx context.Context, albumSlug string) (*AlbumDownloa
 	return &AlbumDownload{
 		Slug: album.Slug,
 		Write: func(w io.Writer) error {
-			zw := zip.NewWriter(w)
+			zipWriter := zip.NewWriter(w)
 			for _, e := range entries {
 				data, err := s.store.Get(ctx, s.bucket, e.key)
 				if err != nil {
 					return err
 				}
 				// Pictures are already compressed.
-				f, err := zw.CreateHeader(&zip.FileHeader{Name: e.name, Method: zip.Store})
+				f, err := zipWriter.CreateHeader(&zip.FileHeader{Name: e.name, Method: zip.Store})
 				if err != nil {
 					return err
 				}
@@ -644,7 +652,7 @@ func (s *Service) Download(ctx context.Context, albumSlug string) (*AlbumDownloa
 					return err
 				}
 			}
-			return zw.Close()
+			return zipWriter.Close()
 		},
 	}, nil
 }

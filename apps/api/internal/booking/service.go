@@ -140,22 +140,22 @@ func (s *Service) CreateBookableCategory(
 func (s *Service) UpdateBookableCategory(
 	ctx context.Context,
 	id string,
-	in BookableCategoryInput,
+	input BookableCategoryInput,
 ) (*BookableCategory, error) {
 	if err := auth.Require(ctx, apinames.BookableUpdate); err != nil {
 		return nil, err
 	}
-	if in.NameSv == "" {
+	if input.NameSv == "" {
 		return nil, invalidf("nameSv is required")
 	}
-	uid, err := dbutil.ParseUUID(id)
+	categoryID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, invalidf("invalid id: %v", err)
 	}
 	row, err := s.queries.UpdateBookableCategory(ctx, db.UpdateBookableCategoryParams{
-		ID:     uid,
-		NameSv: in.NameSv,
-		NameEn: dbutil.ToText(in.NameEn),
+		ID:     categoryID,
+		NameSv: input.NameSv,
+		NameEn: dbutil.ToText(input.NameEn),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -198,18 +198,18 @@ func (s *Service) GetBookable(ctx context.Context, id string) (*Bookable, error)
 	if err := auth.Require(ctx, apinames.BookableRead); err != nil {
 		return nil, err
 	}
-	uid, err := dbutil.ParseUUID(id)
+	bookableID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, invalidf("invalid id: %v", err)
 	}
-	row, err := s.queries.GetBookableByID(ctx, uid)
+	row, err := s.queries.GetBookableByID(ctx, bookableID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
 		return nil, fmt.Errorf("get bookable: %w", err)
 	}
-	b := toBookable(bookableRow{
+	bookable := toBookable(bookableRow{
 		ID:               row.ID,
 		NameSv:           row.NameSv,
 		NameEn:           row.NameEn,
@@ -220,28 +220,28 @@ func (s *Service) GetBookable(ctx context.Context, id string) (*Bookable, error)
 		CategoryNameSv:   row.CategoryNameSv,
 		CategoryNameEn:   row.CategoryNameEn,
 	})
-	return &b, nil
+	return &bookable, nil
 }
 
-func (s *Service) CreateBookable(ctx context.Context, in BookableInput) (*Bookable, error) {
+func (s *Service) CreateBookable(ctx context.Context, input BookableInput) (*Bookable, error) {
 	if err := auth.Require(ctx, apinames.BookableCreate); err != nil {
 		return nil, err
 	}
-	if in.NameSv == "" {
+	if input.NameSv == "" {
 		return nil, invalidf("nameSv is required")
 	}
-	categoryID, err := dbutil.ParseUUIDPtr(in.CategoryID)
+	categoryID, err := dbutil.ParseUUIDPtr(input.CategoryID)
 	if err != nil {
 		return nil, invalidf("invalid categoryId: %v", err)
 	}
-	if err := s.validateBookableDoor(ctx, &in); err != nil {
+	if err := s.validateBookableDoor(ctx, &input); err != nil {
 		return nil, err
 	}
 	row, err := s.queries.CreateBookable(ctx, db.CreateBookableParams{
-		NameSv:     in.NameSv,
-		NameEn:     dbutil.ToText(in.NameEn),
-		IsDisabled: in.IsDisabled,
-		Door:       dbutil.ToText(in.Door),
+		NameSv:     input.NameSv,
+		NameEn:     dbutil.ToText(input.NameEn),
+		IsDisabled: input.IsDisabled,
+		Door:       dbutil.ToText(input.Door),
 		CategoryID: categoryID,
 	})
 	if err != nil {
@@ -261,31 +261,31 @@ func (s *Service) CreateBookable(ctx context.Context, in BookableInput) (*Bookab
 func (s *Service) UpdateBookable(
 	ctx context.Context,
 	id string,
-	in BookableInput,
+	input BookableInput,
 ) (*Bookable, error) {
 	if err := auth.Require(ctx, apinames.BookableUpdate); err != nil {
 		return nil, err
 	}
-	if in.NameSv == "" {
+	if input.NameSv == "" {
 		return nil, invalidf("nameSv is required")
 	}
-	uid, err := dbutil.ParseUUID(id)
+	bookableID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, invalidf("invalid id: %v", err)
 	}
-	categoryID, err := dbutil.ParseUUIDPtr(in.CategoryID)
+	categoryID, err := dbutil.ParseUUIDPtr(input.CategoryID)
 	if err != nil {
 		return nil, invalidf("invalid categoryId: %v", err)
 	}
-	if err := s.validateBookableDoor(ctx, &in); err != nil {
+	if err := s.validateBookableDoor(ctx, &input); err != nil {
 		return nil, err
 	}
 	row, err := s.queries.UpdateBookable(ctx, db.UpdateBookableParams{
-		ID:         uid,
-		NameSv:     in.NameSv,
-		NameEn:     dbutil.ToText(in.NameEn),
-		IsDisabled: in.IsDisabled,
-		Door:       dbutil.ToText(in.Door),
+		ID:         bookableID,
+		NameSv:     input.NameSv,
+		NameEn:     dbutil.ToText(input.NameEn),
+		IsDisabled: input.IsDisabled,
+		Door:       dbutil.ToText(input.Door),
 		CategoryID: categoryID,
 	})
 	if err != nil {
@@ -368,18 +368,24 @@ func (s *Service) ReviewQueue(ctx context.Context) ([]BookingReviewItem, error) 
 		return nil, err
 	}
 	items := make([]BookingReviewItem, 0, len(requests))
-	for i, br := range requests {
-		item := BookingReviewItem{BookingRequest: br, Conflicts: []BookingRequest{}}
-		if br.Start != nil && br.End != nil {
-			bookableIDs := make([]pgtype.UUID, 0, len(br.Bookables))
-			for _, b := range br.Bookables {
+	for i, request := range requests {
+		item := BookingReviewItem{BookingRequest: request, Conflicts: []BookingRequest{}}
+		if request.Start != nil && request.End != nil {
+			bookableIDs := make([]pgtype.UUID, 0, len(request.Bookables))
+			for _, b := range request.Bookables {
 				bid, err := dbutil.ParseUUID(b.ID)
 				if err != nil {
 					return nil, fmt.Errorf("parse bookable id: %w", err)
 				}
 				bookableIDs = append(bookableIDs, bid)
 			}
-			conflicts, err := s.conflicts(ctx, bookableIDs, *br.Start, *br.End, &rows[i].ID)
+			conflicts, err := s.conflicts(
+				ctx,
+				bookableIDs,
+				*request.Start,
+				*request.End,
+				&rows[i].ID,
+			)
 			if err != nil {
 				return nil, err
 			}
@@ -394,11 +400,11 @@ func (s *Service) Get(ctx context.Context, id string) (*BookingRequest, error) {
 	if err := auth.Require(ctx, apinames.BookingRequestRead); err != nil {
 		return nil, err
 	}
-	uid, err := dbutil.ParseUUID(id)
+	requestID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, invalidf("invalid id: %v", err)
 	}
-	return s.getFull(ctx, uid)
+	return s.getFull(ctx, requestID)
 }
 
 // Create requires BookingRequestCreate; the caller becomes the booker.
@@ -407,13 +413,13 @@ func (s *Service) Get(ctx context.Context, id string) (*BookingRequest, error) {
 // overlap it on a shared bookable, as a warning: overlaps are allowed.
 func (s *Service) Create(
 	ctx context.Context,
-	in BookingRequestInput,
+	input BookingRequestInput,
 ) (*BookingRequest, []BookingRequest, error) {
 	if err := auth.Require(ctx, apinames.BookingRequestCreate); err != nil {
 		return nil, nil, err
 	}
 	identity, _ := auth.FromContext(ctx) // Require above guarantees this is present
-	if err := validateBookingRequestInput(in); err != nil {
+	if err := validateBookingRequestInput(input); err != nil {
 		return nil, nil, err
 	}
 
@@ -430,19 +436,19 @@ func (s *Service) Create(
 	var bookableIDs []pgtype.UUID
 	err := s.inTx(ctx, func(q *db.Queries) error {
 		var err error
-		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs, pgtype.UUID{})
+		bookableIDs, err = checkBookables(ctx, q, input.BookableIDs, pgtype.UUID{})
 		if err != nil {
 			return err
 		}
-		access, err := checkAccess(ctx, q, in.BookingAccessInput)
+		access, err := checkAccess(ctx, q, input.BookingAccessInput)
 		if err != nil {
 			return err
 		}
 		row, err := q.CreateBookingRequest(ctx, db.CreateBookingRequestParams{
 			BookerID: bookerID,
-			Start:    dbutil.ToTimestamptz(&in.Start),
-			End:      dbutil.ToTimestamptz(&in.End),
-			Event:    dbutil.ToText(&in.Event),
+			Start:    dbutil.ToTimestamptz(&input.Start),
+			End:      dbutil.ToTimestamptz(&input.End),
+			Event:    dbutil.ToText(&input.Event),
 			Status:   db.BookingRequestStatusPENDING,
 		})
 		if err != nil {
@@ -461,7 +467,7 @@ func (s *Service) Create(
 		return nil, nil, err
 	}
 
-	conflicts, err := s.conflicts(ctx, bookableIDs, in.Start, in.End, &id)
+	conflicts, err := s.conflicts(ctx, bookableIDs, input.Start, input.End, &id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -483,20 +489,20 @@ func (s *Service) Create(
 func (s *Service) Update(
 	ctx context.Context,
 	id string,
-	in BookingRequestInput,
+	input BookingRequestInput,
 ) (*BookingRequest, []BookingRequest, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
 		return nil, nil, auth.ErrUnauthenticated
 	}
-	uid, err := dbutil.ParseUUID(id)
+	requestID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, nil, invalidf("invalid id: %v", err)
 	}
 
 	var bookableIDs []pgtype.UUID
 	err = s.inTx(ctx, func(q *db.Queries) error {
-		existing, err := lockBookingRequest(ctx, q, uid)
+		existing, err := lockBookingRequest(ctx, q, requestID)
 		if err != nil {
 			return err
 		}
@@ -506,14 +512,14 @@ func (s *Service) Update(
 		if !isAdmin && !isOwner {
 			return auth.ErrForbidden
 		}
-		if err := validateBookingRequestInput(in); err != nil {
+		if err := validateBookingRequestInput(input); err != nil {
 			return err
 		}
-		bookableIDs, err = checkBookables(ctx, q, in.BookableIDs, uid)
+		bookableIDs, err = checkBookables(ctx, q, input.BookableIDs, requestID)
 		if err != nil {
 			return err
 		}
-		access, err := checkAccess(ctx, q, in.BookingAccessInput)
+		access, err := checkAccess(ctx, q, input.BookingAccessInput)
 		if err != nil {
 			return err
 		}
@@ -524,33 +530,33 @@ func (s *Service) Update(
 		}
 
 		if _, err := q.UpdateBookingRequest(ctx, db.UpdateBookingRequestParams{
-			ID:     uid,
-			Start:  dbutil.ToTimestamptz(&in.Start),
-			End:    dbutil.ToTimestamptz(&in.End),
-			Event:  dbutil.ToText(&in.Event),
+			ID:     requestID,
+			Start:  dbutil.ToTimestamptz(&input.Start),
+			End:    dbutil.ToTimestamptz(&input.End),
+			Event:  dbutil.ToText(&input.Event),
 			Status: status,
 		}); err != nil {
 			return fmt.Errorf("update booking request: %w", err)
 		}
-		if err := q.ClearBookingRequestBookables(ctx, uid); err != nil {
+		if err := q.ClearBookingRequestBookables(ctx, requestID); err != nil {
 			return fmt.Errorf("clear bookables: %w", err)
 		}
 		if err := q.AddBookingRequestBookables(ctx, db.AddBookingRequestBookablesParams{
 			BookableIds:      bookableIDs,
-			BookingRequestID: uid,
+			BookingRequestID: requestID,
 		}); err != nil {
 			return fmt.Errorf("link bookables: %w", err)
 		}
-		if err := setAccess(ctx, q, uid, access); err != nil {
+		if err := setAccess(ctx, q, requestID, access); err != nil {
 			return err
 		}
 		// A still-accepted request (an admin edit keeps the status) gets its
 		// door access re-granted for the new time/doors/members; any other
 		// status loses whatever an earlier acceptance granted.
 		if status == db.BookingRequestStatusACCEPTED {
-			return grantDoorAccess(ctx, q, uid)
+			return grantDoorAccess(ctx, q, requestID)
 		}
-		if err := q.ClearBookingDoorAccess(ctx, uid); err != nil {
+		if err := q.ClearBookingDoorAccess(ctx, requestID); err != nil {
 			return fmt.Errorf("clear booking door access: %w", err)
 		}
 		return nil
@@ -559,12 +565,12 @@ func (s *Service) Update(
 		return nil, nil, err
 	}
 
-	conflicts, err := s.conflicts(ctx, bookableIDs, in.Start, in.End, &uid)
+	conflicts, err := s.conflicts(ctx, bookableIDs, input.Start, input.End, &requestID)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	result, err := s.getFull(ctx, uid)
+	result, err := s.getFull(ctx, requestID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -578,12 +584,12 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	if !ok {
 		return auth.ErrUnauthenticated
 	}
-	uid, err := dbutil.ParseUUID(id)
+	requestID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return invalidf("invalid id: %v", err)
 	}
 	return s.inTx(ctx, func(q *db.Queries) error {
-		existing, err := lockBookingRequest(ctx, q, uid)
+		existing, err := lockBookingRequest(ctx, q, requestID)
 		if err != nil {
 			return err
 		}
@@ -592,7 +598,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 		if !identity.Has(apinames.BookingRequestDelete) && !isOwner {
 			return auth.ErrForbidden
 		}
-		if err := q.DeleteBookingRequest(ctx, uid); err != nil {
+		if err := q.DeleteBookingRequest(ctx, requestID); err != nil {
 			return fmt.Errorf("delete booking request: %w", err)
 		}
 		return nil
@@ -615,7 +621,7 @@ func (s *Service) SetStatus(
 		return nil, err
 	}
 	identity, _ := auth.FromContext(ctx) // Require above guarantees this is present
-	uid, err := dbutil.ParseUUID(id)
+	requestID, err := dbutil.ParseUUID(id)
 	if err != nil {
 		return nil, invalidf("invalid id: %v", err)
 	}
@@ -629,7 +635,7 @@ func (s *Service) SetStatus(
 	var existing db.LockBookingRequestRow
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		var err error
-		existing, err = lockBookingRequest(ctx, q, uid)
+		existing, err = lockBookingRequest(ctx, q, requestID)
 		if err != nil {
 			return err
 		}
@@ -638,20 +644,20 @@ func (s *Service) SetStatus(
 			if err != nil {
 				return err
 			}
-			if err := setAccess(ctx, q, uid, checked); err != nil {
+			if err := setAccess(ctx, q, requestID, checked); err != nil {
 				return err
 			}
 		}
 		if _, err := q.UpdateBookingRequestStatus(ctx, db.UpdateBookingRequestStatusParams{
-			ID:     uid,
+			ID:     requestID,
 			Status: status,
 		}); err != nil {
 			return fmt.Errorf("update booking request status: %w", err)
 		}
 		if accepted {
-			return grantDoorAccess(ctx, q, uid)
+			return grantDoorAccess(ctx, q, requestID)
 		}
-		if err := q.ClearBookingDoorAccess(ctx, uid); err != nil {
+		if err := q.ClearBookingDoorAccess(ctx, requestID); err != nil {
 			return fmt.Errorf("clear booking door access: %w", err)
 		}
 		return nil
@@ -660,7 +666,7 @@ func (s *Service) SetStatus(
 		return nil, err
 	}
 
-	result, err := s.getFull(ctx, uid)
+	result, err := s.getFull(ctx, requestID)
 	if err != nil {
 		return nil, err
 	}
@@ -712,10 +718,10 @@ func validateBookingRequestInput(in BookingRequestInput) error {
 // request. Best-effort: a failure is logged and doesn't fail the create.
 func (s *Service) notifyNewBookingRequest(
 	ctx context.Context,
-	br *BookingRequest,
+	request *BookingRequest,
 	requesterMemberID string,
 ) {
-	km, err := s.queries.GetCurrentKarhusmastare(ctx)
+	manager, err := s.queries.GetCurrentKarhusmastare(ctx)
 	if err != nil {
 		slog.Warn(
 			"booking: no active karhusmastare, not notifying about the new request",
@@ -724,25 +730,25 @@ func (s *Service) notifyNewBookingRequest(
 		)
 		return
 	}
-	names := make([]string, len(br.Bookables))
-	for i, b := range br.Bookables {
+	names := make([]string, len(request.Bookables))
+	for i, b := range request.Bookables {
 		names[i] = b.Name
 	}
 	var start, end time.Time
-	if br.Start != nil {
-		start = *br.Start
+	if request.Start != nil {
+		start = *request.Start
 	}
-	if br.End != nil {
-		end = *br.End
+	if request.End != nil {
+		end = *request.End
 	}
 	n := integrations.BookingRequestNotification{
-		BookingRequestID:  br.ID,
-		Event:             dbutil.StringOr(br.Event, ""),
+		BookingRequestID:  request.ID,
+		Event:             dbutil.StringOr(request.Event, ""),
 		Start:             start,
 		End:               end,
 		BookableNames:     names,
 		RequesterMemberID: requesterMemberID,
-		RecipientMemberID: dbutil.UUIDStr(km.ID),
+		RecipientMemberID: dbutil.UUIDStr(manager.ID),
 	}
 	if err := s.notifier.NotifyNewBookingRequest(ctx, n); err != nil {
 		slog.Error("booking: notify new booking request", "err", err)
@@ -788,7 +794,7 @@ func (s *Service) conflicts(
 
 	out := make([]BookingRequest, len(rows))
 	for i, row := range rows {
-		br := toBookingRequest(bookingRequestRow{
+		request := toBookingRequest(bookingRequestRow{
 			ID: row.ID, BookerID: row.BookerID, Start: row.Start, End: row.End,
 			Created: row.Created, Event: row.Event, Status: row.Status,
 			bookerRow: bookerRow{
@@ -800,8 +806,8 @@ func (s *Service) conflicts(
 				BookerPicturePath: row.BookerPicturePath,
 			},
 		})
-		br.Bookables = orEmptyBookables(bookablesByRequest[dbutil.UUIDStr(row.ID)])
-		out[i] = br
+		request.Bookables = orEmptyBookables(bookablesByRequest[dbutil.UUIDStr(row.ID)])
+		out[i] = request
 	}
 	return out, nil
 }
@@ -845,7 +851,7 @@ func (s *Service) getFull(ctx context.Context, id pgtype.UUID) (*BookingRequest,
 	if err != nil {
 		return nil, err
 	}
-	br := toBookingRequest(bookingRequestRow{
+	request := toBookingRequest(bookingRequestRow{
 		ID: row.ID, BookerID: row.BookerID, Start: row.Start, End: row.End,
 		Created: row.Created, Event: row.Event, Status: row.Status,
 		bookerRow: bookerRow{
@@ -857,11 +863,11 @@ func (s *Service) getFull(ctx context.Context, id pgtype.UUID) (*BookingRequest,
 			BookerPicturePath: row.BookerPicturePath,
 		},
 	})
-	br.Bookables = orEmptyBookables(bookablesByRequest[dbutil.UUIDStr(id)])
-	if err := s.attachAccess(ctx, []*BookingRequest{&br}); err != nil {
+	request.Bookables = orEmptyBookables(bookablesByRequest[dbutil.UUIDStr(id)])
+	if err := s.attachAccess(ctx, []*BookingRequest{&request}); err != nil {
 		return nil, err
 	}
-	return &br, nil
+	return &request, nil
 }
 
 func (s *Service) bookablesForRequests(

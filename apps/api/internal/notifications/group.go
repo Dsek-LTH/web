@@ -15,19 +15,19 @@ type rawNotification struct {
 // groupAuthorNames is the "John Smith, Jane Doe och 3 andra" text for a
 // merged group.
 func groupAuthorNames(authors []NotificationAuthor) string {
-	n := len(authors)
-	if n == 0 {
+	count := len(authors)
+	if count == 0 {
 		return "Någon"
 	}
 	first := authors[0].Name
-	if n == 1 {
+	if count == 1 {
 		return first
 	}
-	if n == 2 {
+	if count == 2 {
 		return fmt.Sprintf("%s och %s", first, authors[1].Name)
 	}
-	if n > 3 {
-		return fmt.Sprintf("%s, %s och %d andra", first, authors[1].Name, n-2)
+	if count > 3 {
+		return fmt.Sprintf("%s, %s och %d andra", first, authors[1].Name, count-2)
 	}
 	// exactly 3
 	return fmt.Sprintf("%s, %s och %s", first, authors[1].Name, authors[2].Name)
@@ -36,25 +36,25 @@ func groupAuthorNames(authors []NotificationAuthor) string {
 // getGroupTexts writes a merged group's title and message. It's only
 // called for types where shouldMergeNotifications is true (see
 // mergeNotifications below), and handles each of them.
-func getGroupTexts(g NotificationGroup) (title, message string) {
-	names := groupAuthorNames(g.Authors)
-	switch NotificationType(g.Type) {
+func getGroupTexts(group NotificationGroup) (title, message string) {
+	names := groupAuthorNames(group.Authors)
+	switch NotificationType(group.Type) {
 	case TypeNewsLike:
-		return g.Title, fmt.Sprintf("%s har gillat din nyhet", names)
+		return group.Title, fmt.Sprintf("%s har gillat din nyhet", names)
 	case TypeEventLike:
-		return g.Title, fmt.Sprintf("%s har gillat ditt evenemang", names)
+		return group.Title, fmt.Sprintf("%s har gillat ditt evenemang", names)
 	case TypeMention:
-		return fmt.Sprintf("%s har nämnt dig i kommentarer", names), g.Message
+		return fmt.Sprintf("%s har nämnt dig i kommentarer", names), group.Message
 	case TypeEventGoing:
-		return g.Title, fmt.Sprintf("%s kommer", names)
+		return group.Title, fmt.Sprintf("%s kommer", names)
 	case TypeEventInterested:
-		return g.Title, fmt.Sprintf("%s är intresserade", names)
+		return group.Title, fmt.Sprintf("%s är intresserade", names)
 	case TypePing:
-		return g.Title, fmt.Sprintf("%s har pingat dig", names)
+		return group.Title, fmt.Sprintf("%s har pingat dig", names)
 	default:
 		// Unreachable: mergeNotifications only calls this for the types
 		// handled above.
-		return g.Title, g.Message
+		return group.Title, group.Message
 	}
 }
 
@@ -97,21 +97,21 @@ func mergeGroup(notifications []rawNotification) NotificationGroup {
 	return group
 }
 
-func toGroup(n rawNotification) NotificationGroup {
+func toGroup(raw rawNotification) NotificationGroup {
 	var authors []NotificationAuthor
-	if n.fromAuthor != nil {
-		authors = []NotificationAuthor{*n.fromAuthor}
+	if raw.fromAuthor != nil {
+		authors = []NotificationAuthor{*raw.fromAuthor}
 	}
 	return NotificationGroup{
-		ID:            n.ID,
-		Title:         n.Title,
-		Message:       n.Message,
-		Type:          n.Type,
-		Link:          n.Link,
-		ReadAt:        n.ReadAt,
-		CreatedAt:     n.CreatedAt,
+		ID:            raw.ID,
+		Title:         raw.Title,
+		Message:       raw.Message,
+		Type:          raw.Type,
+		Link:          raw.Link,
+		ReadAt:        raw.ReadAt,
+		CreatedAt:     raw.CreatedAt,
 		Authors:       authors,
-		IndividualIDs: []int32{n.ID},
+		IndividualIDs: []int32{raw.ID},
 	}
 }
 

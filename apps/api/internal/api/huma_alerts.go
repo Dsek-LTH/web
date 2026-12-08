@@ -9,7 +9,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/alerts"
 )
 
-func registerAlertRoutes(api huma.API, svc *alerts.Service) {
+func registerAlertRoutes(api huma.API, service *alerts.Service) {
 	tags := []string{"Alerts"}
 
 	huma.Register(api, huma.Operation{
@@ -20,7 +20,7 @@ func registerAlertRoutes(api huma.API, svc *alerts.Service) {
 		Summary:     "List alerts",
 		Description: "Every active alert banner, each saying whether the signed-in member dismissed it.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []alerts.Alert }, error) {
-		items, err := svc.List(ctx)
+		items, err := service.List(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -36,7 +36,7 @@ func registerAlertRoutes(api huma.API, svc *alerts.Service) {
 		Description:   "Needs alert.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body alerts.AlertInput }) (*struct{ Body alerts.Alert }, error) {
-		alert, err := svc.Create(ctx, input.Body)
+		alert, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -52,7 +52,7 @@ func registerAlertRoutes(api huma.API, svc *alerts.Service) {
 		Description:   "Soft delete. Needs alert.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.ID); err != nil {
+		if err := service.Delete(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -67,7 +67,7 @@ func registerAlertRoutes(api huma.API, svc *alerts.Service) {
 		Description:   "Hides it for the signed-in member only.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Close(ctx, input.ID); err != nil {
+		if err := service.Close(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

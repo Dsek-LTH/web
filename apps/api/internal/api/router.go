@@ -93,13 +93,13 @@ func OpenAPI() *huma.OpenAPI {
 // request body. oidcClient is nil with AUTH_MOCK, and then /auth/* isn't
 // registered.
 func NewRouter(
-	s Services,
+	services Services,
 	authenticator auth.Authenticator,
 	oidcClient *auth.OIDCClient,
 	frontendOrigin string,
 ) http.Handler {
 	mux := http.NewServeMux()
-	registerRoutes(mux, s)
+	registerRoutes(mux, services)
 	if oidcClient != nil {
 		handlePlain(mux, "GET /auth/login", oidcClient.LoginHandler)
 		handlePlain(mux, "GET /auth/callback", oidcClient.CallbackHandler)
@@ -114,51 +114,51 @@ func NewRouter(
 	// The scraper's requests skip the API's middleware: no identity, log
 	// line or metrics of their own.
 	top := http.NewServeMux()
-	top.Handle("GET /metrics", metrics.Handler(s.MetricsToken))
+	top.Handle("GET /metrics", metrics.Handler(services.MetricsToken))
 	top.Handle("/", api)
 	return top
 }
 
 // registerRoutes registers every endpoint except /auth/* on mux, and
 // returns the huma API (for tests, which read its OpenAPI document).
-func registerRoutes(mux *http.ServeMux, s Services) huma.API {
+func registerRoutes(mux *http.ServeMux, services Services) huma.API {
 	api := newHumaAPI(mux)
-	registerMeRoutes(api, s.Queries)
-	registerArticleRoutes(api, s.Articles)
-	registerEventRoutes(api, s.Events)
-	registerEventFeedRoutes(api, s.Events, s.Nollning)
-	registerMemberRoutes(api, s.Members)
-	registerCommitteeRoutes(api, s.Committees)
-	registerAccessPolicyRoutes(api, s.AccessPolicies)
-	registerNollningRoutes(api, s.Nollning)
-	registerSongRoutes(api, s.Songs)
-	registerSongBookRoutes(api, s.Songs)
-	registerTicketRoutes(api, s.Tickets, s.TicketScheduler)
-	registerAlertRoutes(api, s.Alerts)
-	registerMarkdownRoutes(api, s.Markdown)
-	registerInfoPageRoutes(api, s.InfoPages)
-	registerGoverningDocumentRoutes(api, s.GoverningDocs)
-	registerMedalRoutes(api, s.Medals)
-	registerGalleryRoutes(api, s.Gallery)
-	registerDocumentRoutes(api, s.Documents)
-	registerDoorRoutes(api, s.Doors)
-	registerBookingRoutes(api, s.Booking)
-	registerElectionRoutes(api, s.Elections)
-	registerCafeRoutes(api, s.Cafe)
-	registerNotificationRoutes(api, s.Notifications)
-	registerAdminSettingsRoutes(api, s.AdminSettings)
-	registerLinksRoutes(api, s.Links)
-	registerPingRoutes(api, s.Pings)
-	registerReadmeRoutes(api, s.Readme)
-	registerSearchRoutes(api, s.Search)
+	registerMeRoutes(api, services.Queries)
+	registerArticleRoutes(api, services.Articles)
+	registerEventRoutes(api, services.Events)
+	registerEventFeedRoutes(api, services.Events, services.Nollning)
+	registerMemberRoutes(api, services.Members)
+	registerCommitteeRoutes(api, services.Committees)
+	registerAccessPolicyRoutes(api, services.AccessPolicies)
+	registerNollningRoutes(api, services.Nollning)
+	registerSongRoutes(api, services.Songs)
+	registerSongBookRoutes(api, services.Songs)
+	registerTicketRoutes(api, services.Tickets, services.TicketScheduler)
+	registerAlertRoutes(api, services.Alerts)
+	registerMarkdownRoutes(api, services.Markdown)
+	registerInfoPageRoutes(api, services.InfoPages)
+	registerGoverningDocumentRoutes(api, services.GoverningDocs)
+	registerMedalRoutes(api, services.Medals)
+	registerGalleryRoutes(api, services.Gallery)
+	registerDocumentRoutes(api, services.Documents)
+	registerDoorRoutes(api, services.Doors)
+	registerBookingRoutes(api, services.Booking)
+	registerElectionRoutes(api, services.Elections)
+	registerCafeRoutes(api, services.Cafe)
+	registerNotificationRoutes(api, services.Notifications)
+	registerAdminSettingsRoutes(api, services.AdminSettings)
+	registerLinksRoutes(api, services.Links)
+	registerPingRoutes(api, services.Pings)
+	registerReadmeRoutes(api, services.Readme)
+	registerSearchRoutes(api, services.Search)
 
 	// Plain handlers, for Salto's plain-text list and the password sync's raw
 	// body. They're still behind the same middleware.
-	handlePlain(mux, "GET /salto/{door}", SaltoHandler(s.Doors))
+	handlePlain(mux, "GET /salto/{door}", SaltoHandler(services.Doors))
 	handlePlain(
 		mux,
 		"POST /search/sync/password",
-		SearchSyncPasswordHandler(s.Search, s.SyncPassword),
+		SearchSyncPasswordHandler(services.Search, services.SyncPassword),
 	)
 	return api
 }

@@ -33,7 +33,7 @@ func level(s string) slog.Level {
 }
 
 // Fatal logs msg at error level and exits - for startup failures.
-func Fatal(msg string, args ...any) {
-	slog.Error(msg, args...)
+func Fatal(message string, args ...any) {
+	slog.Error(message, args...)
 	os.Exit(1)
 }

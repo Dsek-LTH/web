@@ -72,23 +72,23 @@ type Config struct {
 // is).
 type Store struct {
 	client *minio.Client
-	cfg    Config
+	config Config
 }
 
-func New(cfg Config) (*Store, error) {
-	transport, err := minio.DefaultTransport(cfg.UseSSL)
+func New(config Config) (*Store, error) {
+	transport, err := minio.DefaultTransport(config.UseSSL)
 	if err != nil {
 		return nil, fmt.Errorf("storage: minio transport: %w", err)
 	}
-	client, err := minio.New(cfg.Endpoint, &minio.Options{
-		Creds:     credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
-		Secure:    cfg.UseSSL,
+	client, err := minio.New(config.Endpoint, &minio.Options{
+		Creds:     credentials.NewStaticV4(config.AccessKey, config.SecretKey, ""),
+		Secure:    config.UseSSL,
 		Transport: tracing.Transport(transport),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("storage: connect to minio: %w", err)
 	}
-	return &Store{client: client, cfg: cfg}, nil
+	return &Store{client: client, config: config}, nil
 }
 
 // Object is one listed file or (non-recursive) folder prefix.
@@ -111,7 +111,7 @@ func (s *Store) objectURL(bucket, key string) string {
 	for i, segment := range segments {
 		segments[i] = url.PathEscape(segment)
 	}
-	return s.cfg.BaseURL + "/" + url.PathEscape(bucket) + "/" + strings.Join(segments, "/")
+	return s.config.BaseURL + "/" + url.PathEscape(bucket) + "/" + strings.Join(segments, "/")
 }
 
 // List lists the objects under prefix (recursive or not), without the
@@ -151,12 +151,12 @@ func (s *Store) List(ctx context.Context, bucket, prefix string, recursive bool)
 
 // Get fetches one object's whole content.
 func (s *Store) Get(ctx context.Context, bucket, key string) ([]byte, error) {
-	obj, err := s.client.GetObject(ctx, bucket, key, minio.GetObjectOptions{})
+	object, err := s.client.GetObject(ctx, bucket, key, minio.GetObjectOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("storage: get %s/%s: %w", bucket, key, err)
 	}
-	defer obj.Close()
-	data, err := io.ReadAll(obj)
+	defer object.Close()
+	data, err := io.ReadAll(object)
 	if err != nil {
 		if minio.ToErrorResponse(err).Code == "NoSuchKey" {
 			return nil, fmt.Errorf("storage: %s/%s: %w", bucket, key, ErrNotFound)
@@ -235,7 +235,7 @@ func (s *Store) Remove(ctx context.Context, bucket string, keys []string) error 
 // own bucket and key and call Put directly.
 func (s *Store) Upload(ctx context.Context, filename string, data io.Reader) (string, error) {
 	key := "public/news/" + uuid.NewString() + "-" + SanitizeFilename(filename)
-	return s.Put(ctx, s.cfg.ArticleImageBucket, key, data, -1)
+	return s.Put(ctx, s.config.ArticleImageBucket, key, data, -1)
 }
 
 var unsafeFullFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9_åäöÅÄÖ.]`)

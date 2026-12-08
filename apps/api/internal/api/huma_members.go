@@ -18,7 +18,7 @@ type memberOutput struct {
 	Body members.MemberProfile
 }
 
-func registerMemberRoutes(api huma.API, svc *members.Service) {
+func registerMemberRoutes(api huma.API, service *members.Service) {
 	tags := []string{"Members"}
 
 	huma.Register(api, huma.Operation{
@@ -42,7 +42,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		if input.ClassProgramme != "" {
 			params.ClassProgramme = &input.ClassProgramme
 		}
-		items, err := svc.List(ctx, params)
+		items, err := service.List(ctx, params)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -57,7 +57,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		Summary:     "Get a member",
 		Description: "The full profile with mandate history. Signed-in members only.",
 	}, func(ctx context.Context, input *StudentIDPath) (*memberOutput, error) {
-		member, err := svc.Profile(ctx, input.StudentID)
+		member, err := service.Profile(ctx, input.StudentID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -77,7 +77,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		Body members.ProfileInput
 	},
 	) (*memberOutput, error) {
-		member, err := svc.UpdateProfile(ctx, input.StudentID, input.Body)
+		member, err := service.UpdateProfile(ctx, input.StudentID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -96,7 +96,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		Body members.FoodPreferenceInput
 	},
 	) (*memberOutput, error) {
-		member, err := svc.UpdateFoodPreference(ctx, input.StudentID, input.Body.FoodPreference)
+		member, err := service.UpdateFoodPreference(ctx, input.StudentID, input.Body.FoodPreference)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -116,7 +116,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		Body members.LanguageInput
 	},
 	) (*struct{}, error) {
-		if err := svc.UpdateLanguage(
+		if err := service.UpdateLanguage(
 			ctx,
 			input.StudentID,
 			string(input.Body.Language),
@@ -147,7 +147,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		if err != nil {
 			return nil, huma.Error400BadRequest("could not read the picture")
 		}
-		url, err := svc.UploadPicture(ctx, input.StudentID, data)
+		url, err := service.UploadPicture(ctx, input.StudentID, data)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -165,7 +165,7 @@ func registerMemberRoutes(api huma.API, svc *members.Service) {
 		Description:   "The member themselves, or core:member:update.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *StudentIDPath) (*struct{}, error) {
-		if err := svc.RemovePicture(ctx, input.StudentID); err != nil {
+		if err := service.RemovePicture(ctx, input.StudentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

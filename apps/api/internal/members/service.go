@@ -111,19 +111,19 @@ func (s *Service) listBirthdays(
 	}
 	now := time.Now()
 	members := []MemberProfile{}
-	for _, r := range rows {
-		if !BirthdayOn(r.BirthDate, now) {
+	for _, row := range rows {
+		if !BirthdayOn(row.BirthDate, now) {
 			continue
 		}
 		members = append(members, MemberProfile{
-			ID:            dbutil.UUIDStr(r.ID),
-			StudentID:     dbutil.TextPtr(r.StudentID),
-			FirstName:     dbutil.TextPtr(r.FirstName),
-			Nickname:      dbutil.TextPtr(r.Nickname),
-			LastName:      dbutil.TextPtr(r.LastName),
-			PicturePath:   dbutil.TextPtr(r.PicturePath),
+			ID:            dbutil.UUIDStr(row.ID),
+			StudentID:     dbutil.TextPtr(row.StudentID),
+			FirstName:     dbutil.TextPtr(row.FirstName),
+			Nickname:      dbutil.TextPtr(row.Nickname),
+			LastName:      dbutil.TextPtr(row.LastName),
+			PicturePath:   dbutil.TextPtr(row.PicturePath),
 			Visible:       true,
-			BirthDate:     dbutil.DatePtr(r.BirthDate),
+			BirthDate:     dbutil.DatePtr(row.BirthDate),
 			BirthdayToday: true,
 		})
 	}
@@ -156,53 +156,61 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 	if err != nil {
 		return nil, fmt.Errorf("list mandates: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	staben := nollning.StabenViewFor(ctx)
 	memberID := dbutil.UUIDStr(row.ID)
 	isStaben := false
 	mandates := make([]Mandate, 0, len(mandateRows))
-	for _, m := range mandateRows {
-		if nollning.IsCurrentStabenMandate(m.PositionID, m.StartDate.Time, m.EndDate.Time) {
+	for _, mandate := range mandateRows {
+		if nollning.IsCurrentStabenMandate(
+			mandate.PositionID,
+			mandate.StartDate.Time,
+			mandate.EndDate.Time,
+		) {
 			isStaben = true
 		}
-		if staben.HidesMandate(m.PositionID, memberID) {
+		if staben.HidesMandate(mandate.PositionID, memberID) {
 			continue
 		}
 		var committee *apitypes.Committee
-		if m.CommitteeID.Valid {
-			committeeNameEn := dbutil.TextPtr(m.CommitteeNameEn)
+		if mandate.CommitteeID.Valid {
+			committeeNameEn := dbutil.TextPtr(mandate.CommitteeNameEn)
 			committee = &apitypes.Committee{
-				ID:        dbutil.UUIDStr(m.CommitteeID),
-				Name:      dbutil.ResolveName(m.CommitteeNameSv.String, committeeNameEn, loc),
-				NameSv:    m.CommitteeNameSv.String,
+				ID: dbutil.UUIDStr(mandate.CommitteeID),
+				Name: dbutil.ResolveName(
+					mandate.CommitteeNameSv.String,
+					committeeNameEn,
+					language,
+				),
+				NameSv:    mandate.CommitteeNameSv.String,
 				NameEn:    committeeNameEn,
-				ShortName: dbutil.TextPtr(m.CommitteeShortName),
-				SymbolURL: dbutil.TextPtr(m.CommitteeSymbolUrl),
+				ShortName: dbutil.TextPtr(mandate.CommitteeShortName),
+				SymbolURL: dbutil.TextPtr(mandate.CommitteeSymbolUrl),
 			}
 		}
 		var phadderIn *apitypes.MandatePhadderGroup
-		if m.PhadderGroupID.Valid {
+		if mandate.PhadderGroupID.Valid {
 			phadderIn = &apitypes.MandatePhadderGroup{
-				ID:       dbutil.UUIDStr(m.PhadderGroupID),
-				Name:     m.PhadderGroupName.String,
-				ImageURL: dbutil.TextPtr(m.PhadderGroupImageUrl),
+				ID:       dbutil.UUIDStr(mandate.PhadderGroupID),
+				Name:     mandate.PhadderGroupName.String,
+				ImageURL: dbutil.TextPtr(mandate.PhadderGroupImageUrl),
 			}
 		}
 		mandates = append(mandates, Mandate{
 			PhadderIn: phadderIn,
-			ID:        dbutil.UUIDStr(m.ID),
-			StartDate: dbutil.DatePtr(m.StartDate),
-			EndDate:   dbutil.DatePtr(m.EndDate),
+			ID:        dbutil.UUIDStr(mandate.ID),
+			StartDate: dbutil.DatePtr(mandate.StartDate),
+			EndDate:   dbutil.DatePtr(mandate.EndDate),
 			Position: &apitypes.Position{
-				ID: m.PositionID,
+				ID: mandate.PositionID,
 				Name: dbutil.ResolveName(
-					m.PositionNameSv,
-					dbutil.TextPtr(m.PositionNameEn),
-					loc,
+					mandate.PositionNameSv,
+					dbutil.TextPtr(mandate.PositionNameEn),
+					language,
 				),
-				NameSv:      m.PositionNameSv,
-				NameEn:      dbutil.TextPtr(m.PositionNameEn),
-				CommitteeID: dbutil.UUIDStrPtr(m.CommitteeID),
+				NameSv:      mandate.PositionNameSv,
+				NameEn:      dbutil.TextPtr(mandate.PositionNameEn),
+				CommitteeID: dbutil.UUIDStrPtr(mandate.CommitteeID),
 				Committee:   committee,
 			},
 		})
@@ -265,14 +273,14 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 func (s *Service) UpdateProfile(
 	ctx context.Context,
 	studentID string,
-	in ProfileInput,
+	input ProfileInput,
 ) (*MemberProfile, error) {
 	if err := s.authorizeSelfOrUpdate(ctx, studentID); err != nil {
 		return nil, err
 	}
 	var birthDate pgtype.Date
-	if in.BirthDate != nil && *in.BirthDate != "" {
-		d, err := dbutil.ParseDate(*in.BirthDate)
+	if input.BirthDate != nil && *input.BirthDate != "" {
+		d, err := dbutil.ParseDate(*input.BirthDate)
 		if err != nil {
 			return nil, invalidf("birthDate must be YYYY-MM-DD")
 		}
@@ -284,14 +292,14 @@ func (s *Service) UpdateProfile(
 
 	row, err := s.queries.UpdateMemberProfile(ctx, db.UpdateMemberProfileParams{
 		StudentID:      dbutil.ToText(&studentID),
-		FirstName:      dbutil.ToText(&in.FirstName),
-		LastName:       dbutil.ToText(&in.LastName),
-		Nickname:       dbutil.ToText(in.Nickname),
-		ClassProgramme: dbutil.ToText(in.ClassProgramme),
-		ClassYear:      dbutil.ToInt4(in.ClassYear),
-		GraduationYear: dbutil.ToInt4(in.GraduationYear),
-		Language:       dbutil.ToText((*string)(in.Language)),
-		Bio:            dbutil.ToText(s.sanitizer.SanitizePtr(in.Bio)),
+		FirstName:      dbutil.ToText(&input.FirstName),
+		LastName:       dbutil.ToText(&input.LastName),
+		Nickname:       dbutil.ToText(input.Nickname),
+		ClassProgramme: dbutil.ToText(input.ClassProgramme),
+		ClassYear:      dbutil.ToInt4(input.ClassYear),
+		GraduationYear: dbutil.ToInt4(input.GraduationYear),
+		Language:       dbutil.ToText((*string)(input.Language)),
+		Bio:            dbutil.ToText(s.sanitizer.SanitizePtr(input.Bio)),
 		BirthDate:      birthDate,
 	})
 	if err != nil {

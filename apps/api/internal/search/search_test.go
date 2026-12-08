@@ -49,26 +49,26 @@ func TestToHit(t *testing.T) {
 		"author":               map[string]any{"firstName": "A"},
 	}
 
-	sv := toHit(raw, "sv")
-	if sv.Type != "articles" {
-		t.Fatalf("type = %q", sv.Type)
+	swedish := toHit(raw, "sv")
+	if swedish.Type != "articles" {
+		t.Fatalf("type = %q", swedish.Type)
 	}
-	if _, ok := sv.Data["_federation"]; ok {
+	if _, ok := swedish.Data["_federation"]; ok {
 		t.Error("underscore fields should be dropped")
 	}
-	if _, ok := sv.Data["header"]; ok {
+	if _, ok := swedish.Data["header"]; ok {
 		t.Error("sv should not get resolved fields")
 	}
-	if got := sv.Data["bodySv"].(string); len([]rune(got)) != truncateAt {
+	if got := swedish.Data["bodySv"].(string); len([]rune(got)) != truncateAt {
 		t.Errorf("bodySv has %d runes, want %d", len([]rune(got)), truncateAt)
 	}
-	if sv.Data["slug"] != long {
+	if swedish.Data["slug"] != long {
 		t.Error("link attributes must not be truncated")
 	}
 
-	en := toHit(raw, "en")
-	if en.Data["header"] != "Header" {
-		t.Errorf("header = %v, want the English value", en.Data["header"])
+	english := toHit(raw, "en")
+	if english.Data["header"] != "Header" {
+		t.Errorf("header = %v, want the English value", english.Data["header"])
 	}
 }
 
@@ -80,14 +80,14 @@ func TestToHitDropsNulls(t *testing.T) {
 		"header":      "Rubrik",
 		"author":      map[string]any{"firstName": "A", "nickname": nil},
 	}
-	en := toHit(raw, "en")
-	if _, ok := en.Data["headerEn"]; ok {
+	english := toHit(raw, "en")
+	if _, ok := english.Data["headerEn"]; ok {
 		t.Error("null fields should be dropped")
 	}
-	if en.Data["header"] != "Rubrik" {
-		t.Errorf("header = %v; an unset English value must not replace it", en.Data["header"])
+	if english.Data["header"] != "Rubrik" {
+		t.Errorf("header = %v; an unset English value must not replace it", english.Data["header"])
 	}
-	if _, ok := en.Data["author"].(map[string]any)["nickname"]; ok {
+	if _, ok := english.Data["author"].(map[string]any)["nickname"]; ok {
 		t.Error("null fields in nested objects should be dropped")
 	}
 }
@@ -108,10 +108,13 @@ func fakeMeili(t *testing.T, got *multiSearchRequest) *httptest.Server {
 
 func TestSearchLeavesOutMembersWhenSignedOut(t *testing.T) {
 	var got multiSearchRequest
-	s := &Service{meili: newMeiliClient(fakeMeili(t, &got).URL, "key")}
+	service := &Service{meili: newMeiliClient(fakeMeili(t, &got).URL, "key")}
 
 	// Signed out: only members was asked for, so Meilisearch isn't called.
-	hits, err := s.Search(context.Background(), Query{Query: "x", Indexes: []string{IndexMembers}})
+	hits, err := service.Search(
+		context.Background(),
+		Query{Query: "x", Indexes: []string{IndexMembers}},
+	)
 	if err != nil || len(hits) != 0 || got.Queries != nil {
 		t.Fatalf(
 			"signed-out members-only search: hits=%v err=%v queries=%v",
@@ -121,7 +124,7 @@ func TestSearchLeavesOutMembersWhenSignedOut(t *testing.T) {
 		)
 	}
 
-	_, err = s.Search(context.Background(), Query{
+	_, err = service.Search(context.Background(), Query{
 		Query:   "x",
 		Indexes: []string{IndexMembers, IndexSongs, IndexSongs},
 	})
@@ -133,7 +136,10 @@ func TestSearchLeavesOutMembersWhenSignedOut(t *testing.T) {
 	}
 
 	ctx := auth.ContextWithIdentity(context.Background(), &auth.Identity{MemberID: "m"})
-	if _, err := s.Search(ctx, Query{Query: "x", Indexes: []string{IndexMembers}}); err != nil {
+	if _, err := service.Search(
+		ctx,
+		Query{Query: "x", Indexes: []string{IndexMembers}},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if len(got.Queries) != 1 || got.Queries[0].IndexUID != IndexMembers {
@@ -170,7 +176,7 @@ func TestSearchPerIndex(t *testing.T) {
 	t.Cleanup(srv.Close)
 	s := &Service{meili: newMeiliClient(srv.URL, "key")}
 
-	res, err := s.SearchPerIndex(context.Background(), Query{
+	response, err := s.SearchPerIndex(context.Background(), Query{
 		Query: "x", Indexes: []string{IndexMembers, IndexSongs, IndexArticles}, Limit: 3, Offset: 6,
 	})
 	if err != nil {
@@ -183,9 +189,10 @@ func TestSearchPerIndex(t *testing.T) {
 			got.Queries,
 		)
 	}
-	if len(res.Results) != 1 || res.Results[0].Type != IndexSongs || res.Results[0].Data["slug"] != "a" ||
-		res.Totals[IndexSongs] != 7 ||
-		res.Totals[IndexArticles] != 0 {
-		t.Errorf("results = %+v", res)
+	if len(response.Results) != 1 || response.Results[0].Type != IndexSongs ||
+		response.Results[0].Data["slug"] != "a" ||
+		response.Totals[IndexSongs] != 7 ||
+		response.Totals[IndexArticles] != 0 {
+		t.Errorf("results = %+v", response)
 	}
 }

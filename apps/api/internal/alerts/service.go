@@ -59,14 +59,14 @@ func (s *Service) List(ctx context.Context) ([]Alert, error) {
 		}
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	out := make([]Alert, len(rows))
 	for i, row := range rows {
 		id := dbutil.UUIDStr(row.ID)
 		out[i] = Alert{
 			ID:         id,
 			Severity:   Severity(row.Severity),
-			Message:    dbutil.ResolveName(row.MessageSv, &row.MessageEn, loc),
+			Message:    dbutil.ResolveName(row.MessageSv, &row.MessageEn, language),
 			MessageSv:  row.MessageSv,
 			MessageEn:  row.MessageEn,
 			CreatedAt:  row.CreatedAt.Time,
@@ -76,31 +76,31 @@ func (s *Service) List(ctx context.Context) ([]Alert, error) {
 	return out, nil
 }
 
-func (s *Service) Create(ctx context.Context, in AlertInput) (*Alert, error) {
+func (s *Service) Create(ctx context.Context, input AlertInput) (*Alert, error) {
 	if err := auth.Require(ctx, apinames.AlertManage); err != nil {
 		return nil, err
 	}
-	if !validSeverities[string(in.Severity)] {
-		return nil, invalidf("invalid severity %q", in.Severity)
+	if !validSeverities[string(input.Severity)] {
+		return nil, invalidf("invalid severity %q", input.Severity)
 	}
-	if in.MessageSv == "" || in.MessageEn == "" {
+	if input.MessageSv == "" || input.MessageEn == "" {
 		return nil, invalidf("messageSv and messageEn are required")
 	}
 
 	row, err := s.queries.CreateAlert(ctx, db.CreateAlertParams{
-		Severity:  string(in.Severity),
-		MessageSv: in.MessageSv,
-		MessageEn: in.MessageEn,
+		Severity:  string(input.Severity),
+		MessageSv: input.MessageSv,
+		MessageEn: input.MessageEn,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create alert: %w", err)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	return &Alert{
 		ID:        dbutil.UUIDStr(row.ID),
 		Severity:  Severity(row.Severity),
-		Message:   dbutil.ResolveName(row.MessageSv, &row.MessageEn, loc),
+		Message:   dbutil.ResolveName(row.MessageSv, &row.MessageEn, language),
 		MessageSv: row.MessageSv,
 		MessageEn: row.MessageEn,
 		CreatedAt: row.CreatedAt.Time,

@@ -52,10 +52,10 @@ func TestSendAsAuthorSkipsTheAuthorsMember(t *testing.T) {
 		}
 	}
 
-	svc := &Service{queries: db.New(tx), pushMock: true}
+	service := &Service{queries: db.New(tx), pushMock: true}
 	link := "/news/self-notify-test"
 	author := dbutil.UUIDStr(authorID)
-	if err := svc.Send(ctx, SendParams{
+	if err := service.Send(ctx, SendParams{
 		Title:        "Test",
 		Message:      "Test",
 		Type:         TypeNewArticle,

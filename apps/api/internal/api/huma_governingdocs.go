@@ -13,7 +13,7 @@ type governingDocumentOutput struct {
 	Body governingdocs.GoverningDocument
 }
 
-func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
+func registerGoverningDocumentRoutes(api huma.API, service *governingdocs.Service) {
 	tags := []string{"Governing documents"}
 
 	huma.Register(api, huma.Operation{
@@ -27,7 +27,7 @@ func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
 		Body []governingdocs.GoverningDocument
 	}, error,
 	) {
-		items, err := svc.List(ctx)
+		items, err := service.List(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -44,7 +44,7 @@ func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
 		Summary:     "Get a governing document",
 		Description: "Only POLICY and GUIDELINE documents, the editable kinds. Needs governing_document:read.",
 	}, func(ctx context.Context, input *IDPath) (*governingDocumentOutput, error) {
-		doc, err := svc.Get(ctx, input.ID)
+		doc, err := service.Get(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -63,7 +63,7 @@ func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
 		Body governingdocs.GoverningDocumentInput
 	},
 	) (*governingDocumentOutput, error) {
-		doc, err := svc.Create(ctx, input.Body)
+		doc, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -82,7 +82,7 @@ func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
 		Body governingdocs.GoverningDocumentInput
 	},
 	) (*governingDocumentOutput, error) {
-		doc, err := svc.Update(ctx, input.ID, input.Body)
+		doc, err := service.Update(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -98,7 +98,7 @@ func registerGoverningDocumentRoutes(api huma.API, svc *governingdocs.Service) {
 		Description:   "Soft delete, of any type. Needs governing_document:write.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.ID); err != nil {
+		if err := service.Delete(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

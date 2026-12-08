@@ -416,29 +416,29 @@ func TestUpdateRejects(t *testing.T) {
 	store := newMemStore()
 	store.put("documents", "public/2026/HTM1/Motion.pdf", "x")
 	store.put("documents", "public/2026/HTM1/Taken.pdf", "x")
-	s := NewService(store, "documents", "files")
+	service := NewService(store, "documents", "files")
 	key := "public/2026/HTM1/Motion.pdf"
 
-	for _, in := range []MeetingDocumentInput{
+	for _, input := range []MeetingDocumentInput{
 		{Name: groupsFile},
 		{Name: ""},
 		{Name: "../Motion.pdf"},
 		{Name: "Motion.pdf", Group: "a/b"},
 		{Name: "Motion.pdf", Group: strings.Repeat("x", 81)},
 	} {
-		if _, err := s.Update(
+		if _, err := service.Update(
 			asAdmin(),
 			TypeGuildMeeting,
 			key,
-			in,
+			input,
 		); !errors.Is(
 			err,
 			ErrInvalidInput,
 		) {
-			t.Errorf("Update(%+v) = %v, want invalid input", in, err)
+			t.Errorf("Update(%+v) = %v, want invalid input", input, err)
 		}
 	}
-	if _, err := s.Update(
+	if _, err := service.Update(
 		asAdmin(),
 		TypeGuildMeeting,
 		key,
@@ -449,11 +449,11 @@ func TestUpdateRejects(t *testing.T) {
 	) {
 		t.Errorf("renaming onto another file: %v", err)
 	}
-	if _, err := s.Update(asAdmin(), TypeGuildMeeting, "public/2026/HTM1/"+groupsFile,
+	if _, err := service.Update(asAdmin(), TypeGuildMeeting, "public/2026/HTM1/"+groupsFile,
 		MeetingDocumentInput{Name: "x.json"}); !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("editing the sidecar: %v", err)
 	}
-	if _, err := s.Update(
+	if _, err := service.Update(
 		with(apinames.FileDocumentsRead, apinames.FileFilesUpdate),
 		TypeGuildMeeting,
 		key,
@@ -471,13 +471,17 @@ func TestDeleteRemovesTheSidecarEntry(t *testing.T) {
 	store.put("files", "public/srd/2026/SRD1/Motion.pdf", "x")
 	store.put("files", "public/srd/2026/SRD1/"+groupsFile,
 		sidecarJSON(map[string]string{"Motion.pdf": "Motion", "Other.pdf": "Other"}))
-	s := NewService(store, "documents", "files")
+	service := NewService(store, "documents", "files")
 
-	if err := s.Delete(with(apinames.FileDocumentsDelete), TypeSRDMeeting,
+	if err := service.Delete(with(apinames.FileDocumentsDelete), TypeSRDMeeting,
 		"public/srd/2026/SRD1/Motion.pdf"); !errors.Is(err, auth.ErrForbidden) {
 		t.Errorf("an SRD file needs the files bucket's delete policy: %v", err)
 	}
-	if err := s.Delete(asAdmin(), TypeSRDMeeting, "public/srd/2026/SRD1/Motion.pdf"); err != nil {
+	if err := service.Delete(
+		asAdmin(),
+		TypeSRDMeeting,
+		"public/srd/2026/SRD1/Motion.pdf",
+	); err != nil {
 		t.Fatal(err)
 	}
 	if got := store.groups(
@@ -488,7 +492,7 @@ func TestDeleteRemovesTheSidecarEntry(t *testing.T) {
 		got["Other.pdf"] != "Other" {
 		t.Errorf("sidecar = %v", got)
 	}
-	if err := s.Delete(
+	if err := service.Delete(
 		asAdmin(),
 		TypeSRDMeeting,
 		"public/srd/2026/SRD1/"+groupsFile,
@@ -502,10 +506,18 @@ func TestDeleteRemovesTheSidecarEntry(t *testing.T) {
 
 func TestUploadWritesTheGroup(t *testing.T) {
 	store := newMemStore()
-	s := NewService(store, "documents", "files")
+	service := NewService(store, "documents", "files")
 	file := func() UploadFile { return UploadFile{Filename: "Motion.pdf", Data: bytes.NewReader([]byte("x"))} }
 
-	stored, err := s.Upload(asAdmin(), UploadMeeting, 2026, " HTM1 ", " Fika ", "Motion", file())
+	stored, err := service.Upload(
+		asAdmin(),
+		UploadMeeting,
+		2026,
+		" HTM1 ",
+		" Fika ",
+		"Motion",
+		file(),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -516,7 +528,7 @@ func TestUploadWritesTheGroup(t *testing.T) {
 		t.Errorf("sidecar = %v", got)
 	}
 
-	if _, err := s.Upload(
+	if _, err := service.Upload(
 		asAdmin(),
 		UploadRequirement,
 		2026,
@@ -532,7 +544,7 @@ func TestUploadWritesTheGroup(t *testing.T) {
 	}
 
 	for _, folder := range []string{"", "HTM1/Fika", "../HTM1"} {
-		if _, err := s.Upload(
+		if _, err := service.Upload(
 			asAdmin(),
 			UploadMeeting,
 			2026,
@@ -547,7 +559,7 @@ func TestUploadWritesTheGroup(t *testing.T) {
 			t.Errorf("folder %q: %v", folder, err)
 		}
 	}
-	if _, err := s.Upload(
+	if _, err := service.Upload(
 		asAdmin(),
 		UploadMeeting,
 		2026,
@@ -564,7 +576,7 @@ func TestUploadWritesTheGroup(t *testing.T) {
 }
 
 func TestMeetingFolder(t *testing.T) {
-	s := NewService(nil, "documents", "files")
+	service := NewService(nil, "documents", "files")
 	cases := []struct {
 		bucket, key, folder string
 		ok                  bool
@@ -576,7 +588,7 @@ func TestMeetingFolder(t *testing.T) {
 		{"documents", "public/2026/HTM2/", "", false},
 	}
 	for _, c := range cases {
-		folder, ok := s.meetingFolder(c.bucket, c.key)
+		folder, ok := service.meetingFolder(c.bucket, c.key)
 		if folder != c.folder || ok != c.ok {
 			t.Errorf("meetingFolder(%q, %q) = %q, %v", c.bucket, c.key, folder, ok)
 		}
@@ -584,7 +596,7 @@ func TestMeetingFolder(t *testing.T) {
 }
 
 func TestBucketOf(t *testing.T) {
-	s := NewService(nil, "documents", "files")
+	service := NewService(nil, "documents", "files")
 	cases := []struct{ docType, key, bucket string }{
 		{TypeGuildMeeting, "public/2026/HTM1/protokoll.pdf", "documents"},
 		{TypeBoardMeeting, "public/2026/S01/protokoll.pdf", "documents"},
@@ -594,11 +606,11 @@ func TestBucketOf(t *testing.T) {
 		{TypeSRDMeeting, "public/2026/Möte 1/protokoll.pdf", "documents"},
 	}
 	for _, c := range cases {
-		if bucket, err := s.bucketOf(c.docType, c.key); err != nil || bucket != c.bucket {
+		if bucket, err := service.bucketOf(c.docType, c.key); err != nil || bucket != c.bucket {
 			t.Errorf("bucketOf(%q, %q) = %q, %v", c.docType, c.key, bucket, err)
 		}
 	}
-	if _, err := s.bucketOf("members", "x"); err == nil {
+	if _, err := service.bucketOf("members", "x"); err == nil {
 		t.Error("bucketOf accepted an unknown document type")
 	}
 }

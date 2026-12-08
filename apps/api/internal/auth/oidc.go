@@ -321,11 +321,11 @@ func (c *OIDCClient) Refresh(ctx context.Context, session SessionData) (SessionD
 	})
 
 	select {
-	case res := <-done:
-		if res.Err != nil {
-			return SessionData{}, res.Err
+	case result := <-done:
+		if result.Err != nil {
+			return SessionData{}, result.Err
 		}
-		return res.Val.(SessionData), nil
+		return result.Val.(SessionData), nil
 	case <-ctx.Done():
 		return SessionData{}, ctx.Err()
 	}

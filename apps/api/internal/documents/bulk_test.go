@@ -22,7 +22,7 @@ func bulkFiles(contents ...string) []BulkUploadFile {
 
 // How a bulk upload's paths are checked and placed.
 func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
-	s := NewService(newMemStore(), "documents", "files")
+	service := NewService(newMemStore(), "documents", "files")
 	year := time.Now().Year()
 	for name, paths := range map[string][]string{
 		"no files":         {"S01/.DS_Store"},
@@ -35,11 +35,18 @@ func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
 		"absolute path":    {"/S01/a.pdf"},
 		"backslashed path": {`S01\a.pdf`},
 	} {
-		if _, err := s.planBulk(UploadMeeting, year, paths); !errors.Is(err, ErrInvalidInput) {
+		if _, err := service.planBulk(
+			UploadMeeting,
+			year,
+			paths,
+		); !errors.Is(
+			err,
+			ErrInvalidInput,
+		) {
 			t.Errorf("%s: %v, want invalid input", name, err)
 		}
 	}
-	if _, err := s.planBulk(
+	if _, err := service.planBulk(
 		UploadRequirement,
 		year,
 		[]string{"S01/a.pdf"},
@@ -53,7 +60,7 @@ func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
 
 func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 	store := newMemStore()
-	s := NewService(store, "documents", "files")
+	service := NewService(store, "documents", "files")
 	year := time.Now().Year()
 	base := "public/" + strconv.Itoa(year) + "/S01/"
 	store.put("documents", base+"Taken.pdf", "old")
@@ -67,7 +74,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 		"S01/Skipped.pdf",
 		"S01/.DS_Store",
 	}
-	conflicts, err := s.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
+	conflicts, err := service.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
 		Type: UploadMeeting, Year: year, Paths: paths,
 	})
 	if err != nil {
@@ -78,7 +85,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 		t.Fatalf("conflicts = %+v", conflicts)
 	}
 
-	if _, err := s.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
+	if _, err := service.BulkConflicts(asAdmin(), MeetingBulkConflictsInput{
 		Type:  UploadMeeting,
 		Year:  year,
 		Paths: []string{"S01/big.pdf"},
@@ -87,7 +94,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 		t.Errorf("too large a folder: %v, want invalid input", err)
 	}
 
-	result, err := s.BulkUpload(asAdmin(), UploadMeeting, year, paths,
+	result, err := service.BulkUpload(asAdmin(), UploadMeeting, year, paths,
 		bulkFiles("a", "b", "new", "new", "e", "junk"),
 		[]string{"S01/Taken.pdf"}, []string{"S01/Skipped.pdf"})
 	if err != nil {
@@ -113,7 +120,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 	if _, ok := store.objects["documents"][base+".DS_Store"]; ok {
 		t.Error(".DS_Store was uploaded")
 	}
-	groups, err := s.loadGroupMap(asAdmin(), "documents", strings.TrimSuffix(base, "/"))
+	groups, err := service.loadGroupMap(asAdmin(), "documents", strings.TrimSuffix(base, "/"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +129,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 	}
 
 	// Without the create policy nothing is stored.
-	if _, err := s.BulkUpload(with(), UploadMeeting, year, []string{"S01/x.pdf"},
+	if _, err := service.BulkUpload(with(), UploadMeeting, year, []string{"S01/x.pdf"},
 		bulkFiles("x"), nil, nil); err == nil {
 		t.Error("upload without fileHandler:documents:create succeeded")
 	}
@@ -132,7 +139,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 // upload form is offered every one-level folder.
 func TestRequirementFolders(t *testing.T) {
 	store := newMemStore()
-	s := NewService(store, "documents", "files")
+	service := NewService(store, "documents", "files")
 	for _, key := range []string{
 		"public/kravprofiler/2025/cpu/a.pdf",
 		"public/kravprofiler/2026/HTM1/b.pdf",
@@ -141,14 +148,14 @@ func TestRequirementFolders(t *testing.T) {
 	} {
 		store.put("files", key, "x")
 	}
-	folders, err := s.ListRequirementFolders(asAdmin())
+	folders, err := service.ListRequirementFolders(asAdmin())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(folders, []string{"HTM1", "cpu"}) {
 		t.Errorf("folders = %v, want [HTM1 cpu]", folders)
 	}
-	listed, err := s.ListRequirements(asAdmin(), 2026)
+	listed, err := service.ListRequirements(asAdmin(), 2026)
 	if err != nil {
 		t.Fatal(err)
 	}

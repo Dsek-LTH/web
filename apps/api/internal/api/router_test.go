@@ -28,21 +28,23 @@ func TestOperationsAreDocumented(t *testing.T) {
 		known[tag.Name] = true
 	}
 	for path, item := range openAPI(t).Paths {
-		for method, op := range map[string]*huma.Operation{
+		for method, operation := range map[string]*huma.Operation{
 			"GET": item.Get, "POST": item.Post, "PUT": item.Put, "PATCH": item.Patch, "DELETE": item.Delete,
 		} {
-			if op == nil {
+			if operation == nil {
 				continue
 			}
 			name := method + " " + path
-			if op.OperationID == "" || op.Summary == "" || op.Description == "" {
+			if operation.OperationID == "" || operation.Summary == "" ||
+				operation.Description == "" {
 				t.Errorf("%s: needs an OperationID, Summary and Description", name)
 			}
-			if len(op.Tags) != 1 || !known[op.Tags[0]] {
-				t.Errorf("%s: needs exactly one tag from apiTags, has %v", name, op.Tags)
+			if len(operation.Tags) != 1 || !known[operation.Tags[0]] {
+				t.Errorf("%s: needs exactly one tag from apiTags, has %v", name, operation.Tags)
 			}
-			if op.RequestBody != nil && op.RequestBody.Content["multipart/form-data"] != nil &&
-				op.MaxBodyBytes <= 0 {
+			if operation.RequestBody != nil &&
+				operation.RequestBody.Content["multipart/form-data"] != nil &&
+				operation.MaxBodyBytes <= 0 {
 				t.Errorf("%s: an upload needs a MaxBodyBytes", name)
 			}
 		}
@@ -181,13 +183,13 @@ func TestMultipartBodyLimit(t *testing.T) {
 		}
 		_, _ = part.Write(bytes.Repeat([]byte("a"), size))
 		_ = w.Close()
-		req := httptest.NewRequest(http.MethodPost, "/upload", &body)
-		req.Header.Set("Content-Type", w.FormDataContentType())
+		request := httptest.NewRequest(http.MethodPost, "/upload", &body)
+		request.Header.Set("Content-Type", w.FormDataContentType())
 		if chunked {
-			req.ContentLength = -1
+			request.ContentLength = -1
 		}
 		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, req)
+		mux.ServeHTTP(rec, request)
 		return rec.Code
 	}
 	if got := upload(100, false); got != http.StatusNoContent {

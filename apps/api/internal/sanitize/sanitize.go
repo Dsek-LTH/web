@@ -39,30 +39,30 @@ func (p *Policy) SanitizePtr(s *string) *string {
 // In bluemonday's output every raw < starts a tag and every raw > ends one
 // (text and attribute values have them escaped), so this is a plain scan.
 // Inside a tag the entities stay: they keep attribute values quoted.
-func unescapeQuotesInText(s string) string {
-	if !strings.Contains(s, "&#") {
-		return s
+func unescapeQuotesInText(text string) string {
+	if !strings.Contains(text, "&#") {
+		return text
 	}
-	var b strings.Builder
-	b.Grow(len(s))
+	var builder strings.Builder
+	builder.Grow(len(text))
 	inTag := false
-	for i := 0; i < len(s); i++ {
-		c := s[i]
+	for i := 0; i < len(text); i++ {
+		character := text[i]
 		switch {
-		case c == '<':
+		case character == '<':
 			inTag = true
-		case c == '>':
+		case character == '>':
 			inTag = false
-		case !inTag && strings.HasPrefix(s[i:], "&#39;"):
-			b.WriteByte('\'')
+		case !inTag && strings.HasPrefix(text[i:], "&#39;"):
+			builder.WriteByte('\'')
 			i += len("&#39;") - 1
 			continue
-		case !inTag && strings.HasPrefix(s[i:], "&#34;"):
-			b.WriteByte('"')
+		case !inTag && strings.HasPrefix(text[i:], "&#34;"):
+			builder.WriteByte('"')
 			i += len("&#34;") - 1
 			continue
 		}
-		b.WriteByte(c)
+		builder.WriteByte(character)
 	}
-	return b.String()
+	return builder.String()
 }

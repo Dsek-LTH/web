@@ -151,12 +151,12 @@ func (s *Service) groupDocuments(
 	groupMaps := s.readGroupMaps(ctx, bucket, base, folders)
 
 	meetings := map[string]*meetingFiles{}
-	for i, f := range files {
+	for i, file := range files {
 		meeting, group := meetingNames[i], ""
 		if meeting != "" {
-			group = groupMaps[meeting][meetingFileKey(f.Key, base+meeting)]
+			group = groupMaps[meeting][meetingFileKey(file.Key, base+meeting)]
 		} else if opts.oldSRDFormat {
-			meeting = strings.TrimSuffix(f.Name, path.Ext(f.Name))
+			meeting = strings.TrimSuffix(file.Name, path.Ext(file.Name))
 		} else {
 			continue
 		}
@@ -165,8 +165,8 @@ func (s *Service) groupDocuments(
 			m = &meetingFiles{groups: map[string][]bucketFile{}}
 			meetings[meeting] = m
 		}
-		m.files = append(m.files, f)
-		m.groups[group] = append(m.groups[group], f)
+		m.files = append(m.files, file)
+		m.groups[group] = append(m.groups[group], file)
 	}
 	return meetings
 }
@@ -256,9 +256,9 @@ func (s *Service) meetingList(ctx context.Context, meetings map[string]*meetingF
 
 	list := make([]Meeting, 0, len(names))
 	for _, name := range names {
-		m := meetings[name]
-		groupNames := make([]string, 0, len(m.groups))
-		for g := range m.groups {
+		meeting := meetings[name]
+		groupNames := make([]string, 0, len(meeting.groups))
+		for g := range meeting.groups {
 			groupNames = append(groupNames, g)
 		}
 		slices.SortFunc(groupNames, func(a, b string) int {
@@ -272,7 +272,7 @@ func (s *Service) meetingList(ctx context.Context, meetings map[string]*meetingF
 		})
 		groups := make([]MeetingDocumentGroup, 0, len(groupNames))
 		for _, g := range groupNames {
-			files := slices.Clone(m.groups[g])
+			files := slices.Clone(meeting.groups[g])
 			slices.SortStableFunc(
 				files,
 				func(a, b bucketFile) int { return byName(a.Name, b.Name) },
@@ -285,9 +285,9 @@ func (s *Service) meetingList(ctx context.Context, meetings map[string]*meetingF
 		}
 		list = append(list, Meeting{
 			Name:    name,
-			Notice:  latest(m.files, noticeWords),
-			Agenda:  latest(m.files, agendaWords),
-			Minutes: latest(m.files, minutesWords),
+			Notice:  latest(meeting.files, noticeWords),
+			Agenda:  latest(meeting.files, agendaWords),
+			Minutes: latest(meeting.files, minutesWords),
 			Groups:  groups,
 		})
 	}

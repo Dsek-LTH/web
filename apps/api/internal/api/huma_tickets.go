@@ -144,7 +144,7 @@ type UpdateTicketReleaseInput struct {
 	ClosesAt    time.Time `json:"closesAt"              doc:"When requests close."`
 }
 
-func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets.Scheduler) {
+func registerTicketRoutes(api huma.API, service *tickets.Service, scheduler *tickets.Scheduler) {
 	tags := []string{"Tickets"}
 
 	huma.Register(api, huma.Operation{
@@ -156,7 +156,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Description:   "Free tickets for an event. Needs webshop:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, in *struct{ Body CreateTicketReleaseInput }) (*struct{ Body TicketRelease }, error) {
-		r, err := svc.CreateRelease(ctx, tickets.CreateReleaseInput{
+		r, err := service.CreateRelease(ctx, tickets.CreateReleaseInput{
 			EventID: in.Body.EventID, Title: in.Body.Title, Description: in.Body.Description,
 			Location: in.Body.Location, Quantity: in.Body.Quantity, OpensAt: in.Body.OpensAt,
 			ClosesAt: in.Body.ClosesAt,
@@ -179,7 +179,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		IncludeExpired bool `query:"includeExpired" doc:"Also list releases whose event is over. Needs webshop:create."`
 	},
 	) (*struct{ Body []TicketReleaseSummary }, error) {
-		all, err := svc.ListReleases(ctx, in.IncludeExpired)
+		all, err := service.ListReleases(ctx, in.IncludeExpired)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -187,7 +187,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		for i, r := range all {
 			ids[i] = r.ID
 		}
-		counts, err := svc.GetCountsForReleases(ctx, ids)
+		counts, err := service.GetCountsForReleases(ctx, ids)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -206,11 +206,11 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Summary:     "Get a ticket release",
 		Description: "With its counts.",
 	}, func(ctx context.Context, in *IDPath) (*struct{ Body TicketReleaseSummary }, error) {
-		r, err := svc.GetRelease(ctx, in.ID)
+		r, err := service.GetRelease(ctx, in.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
-		c, err := svc.GetCounts(ctx, r.ID)
+		c, err := service.GetCounts(ctx, r.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -229,7 +229,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Body UpdateTicketReleaseInput
 	},
 	) (*struct{ Body TicketRelease }, error) {
-		r, err := svc.UpdateRelease(ctx, in.ID, tickets.UpdateReleaseInput{
+		r, err := service.UpdateRelease(ctx, in.ID, tickets.UpdateReleaseInput{
 			Title: in.Body.Title, Description: in.Body.Description, Location: in.Body.Location,
 			Quantity: in.Body.Quantity, ClosesAt: in.Body.ClosesAt,
 		})
@@ -247,7 +247,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Summary:     "List a release's ticket holders",
 		Description: "Everyone with a confirmed ticket, with their food preferences. Needs webshop:manage.",
 	}, func(ctx context.Context, in *IDPath) (*struct{ Body []TicketRosterEntry }, error) {
-		roster, err := svc.ListRoster(ctx, in.ID)
+		roster, err := service.ListRoster(ctx, in.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -285,7 +285,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Path:        "/ticket-releases/{id}/request",
 		Summary:     "Get your ticket request",
 		Description: "The signed-in member's place in the release's queue. 404 if they haven't requested.",
-	}, svc.Status)
+	}, service.Status)
 	memberAction(huma.Operation{
 		OperationID:   "request-ticket",
 		Method:        http.MethodPost,
@@ -293,7 +293,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Summary:       "Request a ticket",
 		Description:   "As the signed-in member. 409 before the release opens or after it closes.",
 		DefaultStatus: http.StatusCreated,
-	}, svc.RequestTicket)
+	}, service.RequestTicket)
 	memberAction(huma.Operation{
 		OperationID: "accept-ticket-offer",
 		Method:      http.MethodPost,
@@ -301,10 +301,10 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		Summary:     "Accept a ticket offer",
 		Description: "The signed-in member's granted offer. 409 if there's no active offer.",
 	}, func(ctx context.Context, id, sid string) (tickets.QueueEntry, error) {
-		if err := svc.Accept(ctx, id, sid); err != nil {
+		if err := service.Accept(ctx, id, sid); err != nil {
 			return tickets.QueueEntry{}, err
 		}
-		return svc.Status(ctx, id, sid)
+		return service.Status(ctx, id, sid)
 	})
 
 	huma.Register(api, huma.Operation{
@@ -320,7 +320,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
-		if err := svc.Cancel(ctx, in.ID, studentID); err != nil {
+		if err := service.Cancel(ctx, in.ID, studentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -338,7 +338,7 @@ func registerTicketRoutes(api huma.API, svc *tickets.Service, scheduler *tickets
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
-		entries, err := svc.ListEntriesForMember(ctx, studentID)
+		entries, err := service.ListEntriesForMember(ctx, studentID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

@@ -171,20 +171,20 @@ func (s *Service) loadArticles(ctx context.Context) ([]map[string]any, error) {
 		return nil, err
 	}
 	docs := make([]map[string]any, 0, len(rows))
-	for _, r := range rows {
+	for _, row := range rows {
 		docs = append(docs, map[string]any{
-			"id":          meiliID(dbutil.UUIDStr(r.ID)),
-			"headerSv":    r.HeaderSv,
-			"headerEn":    dbutil.TextPtr(r.HeaderEn),
-			"bodySv":      r.BodySv,
-			"bodyEn":      dbutil.TextPtr(r.BodyEn),
-			"slug":        r.Slug,
-			"publishedAt": dbutil.TimePtr(r.PublishedDatetime),
+			"id":          meiliID(dbutil.UUIDStr(row.ID)),
+			"headerSv":    row.HeaderSv,
+			"headerEn":    dbutil.TextPtr(row.HeaderEn),
+			"bodySv":      row.BodySv,
+			"bodyEn":      dbutil.TextPtr(row.BodyEn),
+			"slug":        row.Slug,
+			"publishedAt": dbutil.TimePtr(row.PublishedDatetime),
 			"author": map[string]any{
-				"firstName":   dbutil.TextPtr(r.AuthorFirstName),
-				"lastName":    dbutil.TextPtr(r.AuthorLastName),
-				"nickname":    dbutil.TextPtr(r.AuthorNickname),
-				"picturePath": dbutil.TextPtr(r.AuthorPicturePath),
+				"firstName":   dbutil.TextPtr(row.AuthorFirstName),
+				"lastName":    dbutil.TextPtr(row.AuthorLastName),
+				"nickname":    dbutil.TextPtr(row.AuthorNickname),
+				"picturePath": dbutil.TextPtr(row.AuthorPicturePath),
 			},
 		})
 	}
@@ -219,30 +219,30 @@ func (s *Service) loadPositions(ctx context.Context) ([]map[string]any, error) {
 		return nil, err
 	}
 	docs := make([]map[string]any, 0, len(rows))
-	for _, r := range rows {
+	for _, row := range rows {
 		var committee map[string]any
-		if r.CommitteeID.Valid {
+		if row.CommitteeID.Valid {
 			committee = map[string]any{
-				"id":            dbutil.UUIDStr(r.CommitteeID),
-				"shortName":     dbutil.TextPtr(r.CommitteeShortName),
-				"nameSv":        dbutil.TextPtr(r.CommitteeNameSv),
-				"nameEn":        dbutil.TextPtr(r.CommitteeNameEn),
-				"darkImageUrl":  dbutil.TextPtr(r.CommitteeDarkImageUrl),
-				"lightImageUrl": dbutil.TextPtr(r.CommitteeLightImageUrl),
-				"monoImageUrl":  dbutil.TextPtr(r.CommitteeMonoImageUrl),
+				"id":            dbutil.UUIDStr(row.CommitteeID),
+				"shortName":     dbutil.TextPtr(row.CommitteeShortName),
+				"nameSv":        dbutil.TextPtr(row.CommitteeNameSv),
+				"nameEn":        dbutil.TextPtr(row.CommitteeNameEn),
+				"darkImageUrl":  dbutil.TextPtr(row.CommitteeDarkImageUrl),
+				"lightImageUrl": dbutil.TextPtr(row.CommitteeLightImageUrl),
+				"monoImageUrl":  dbutil.TextPtr(row.CommitteeMonoImageUrl),
 			}
 		}
 		docs = append(docs, map[string]any{
-			"id":              meiliID(r.ID),
-			"dsekId":          r.ID,
-			"nameSv":          r.NameSv,
-			"nameEn":          dbutil.TextPtr(r.NameEn),
-			"descriptionSv":   dbutil.TextPtr(r.DescriptionSv),
-			"descriptionEn":   dbutil.TextPtr(r.DescriptionEn),
-			"committeeId":     dbutil.UUIDStrPtr(r.CommitteeID),
+			"id":              meiliID(row.ID),
+			"dsekId":          row.ID,
+			"nameSv":          row.NameSv,
+			"nameEn":          dbutil.TextPtr(row.NameEn),
+			"descriptionSv":   dbutil.TextPtr(row.DescriptionSv),
+			"descriptionEn":   dbutil.TextPtr(row.DescriptionEn),
+			"committeeId":     dbutil.UUIDStrPtr(row.CommitteeID),
 			"committee":       committee,
-			"committeeNameSv": r.CommitteeNameSv.String,
-			"committeeNameEn": r.CommitteeNameEn.String,
+			"committeeNameSv": row.CommitteeNameSv.String,
+			"committeeNameEn": row.CommitteeNameEn.String,
 		})
 	}
 	return docs, nil
@@ -277,22 +277,22 @@ func (s *Service) loadGoverningDocuments(ctx context.Context) ([]map[string]any,
 	}
 	client := s.httpClient()
 	return extractAll(ctx, len(rows), func(i int) map[string]any {
-		r := rows[i]
-		pdf, err := fetchPDF(ctx, client, r.Url)
+		row := rows[i]
+		pdf, err := fetchPDF(ctx, client, row.Url)
 		if err != nil {
-			slog.Warn("search: skipping governing document", "title", r.Title, "err", err)
+			slog.Warn("search: skipping governing document", "title", row.Title, "err", err)
 			return nil
 		}
-		content, err := s.poppler.toText(ctx, pdf, r.Title)
+		content, err := s.poppler.toText(ctx, pdf, row.Title)
 		if err != nil {
-			slog.Warn("search: skipping governing document", "title", r.Title, "err", err)
+			slog.Warn("search: skipping governing document", "title", row.Title, "err", err)
 			return nil
 		}
 		return map[string]any{
-			"id":      meiliID(dbutil.UUIDStr(r.ID)),
-			"title":   r.Title,
-			"type":    string(r.Type),
-			"url":     r.Url,
+			"id":      meiliID(dbutil.UUIDStr(row.ID)),
+			"title":   row.Title,
+			"type":    string(row.Type),
+			"url":     row.Url,
 			"content": content,
 		}
 	}), nil
@@ -306,27 +306,27 @@ func (s *Service) loadMeetingDocuments(ctx context.Context) ([]map[string]any, e
 		return nil, err
 	}
 	var pdfs []int
-	for i, obj := range objects {
-		if !obj.IsDir && strings.EqualFold(path.Ext(obj.Key), ".pdf") {
+	for i, object := range objects {
+		if !object.IsDir && strings.EqualFold(path.Ext(object.Key), ".pdf") {
 			pdfs = append(pdfs, i)
 		}
 	}
 	return extractAll(ctx, len(pdfs), func(i int) map[string]any {
-		obj := objects[pdfs[i]]
-		pdf, err := s.store.Get(ctx, s.documentBucket, obj.Key)
+		object := objects[pdfs[i]]
+		pdf, err := s.store.Get(ctx, s.documentBucket, object.Key)
 		if err != nil {
-			slog.Warn("search: skipping meeting document", "key", obj.Key, "err", err)
+			slog.Warn("search: skipping meeting document", "key", object.Key, "err", err)
 			return nil
 		}
-		content, err := s.poppler.toText(ctx, pdf, obj.Name)
+		content, err := s.poppler.toText(ctx, pdf, object.Name)
 		if err != nil {
-			slog.Warn("search: skipping meeting document", "key", obj.Key, "err", err)
+			slog.Warn("search: skipping meeting document", "key", object.Key, "err", err)
 			return nil
 		}
 		return map[string]any{
-			"id":      meiliID(obj.Key),
-			"title":   obj.Name,
-			"url":     obj.URL,
+			"id":      meiliID(object.Key),
+			"title":   object.Name,
+			"url":     object.URL,
 			"content": content,
 		}
 	}), nil
@@ -334,11 +334,11 @@ func (s *Service) loadMeetingDocuments(ctx context.Context) ([]map[string]any, e
 
 // extractAll runs build for 0..n-1, pdfConcurrency at a time, keeping
 // input order and dropping nil results (skipped documents).
-func extractAll(ctx context.Context, n int, build func(int) map[string]any) []map[string]any {
-	results := make([]map[string]any, n)
+func extractAll(ctx context.Context, count int, build func(int) map[string]any) []map[string]any {
+	results := make([]map[string]any, count)
 	sem := make(chan struct{}, pdfConcurrency)
 	var wg sync.WaitGroup
-	for i := range n {
+	for i := range count {
 		if ctx.Err() != nil {
 			break
 		}
@@ -351,7 +351,7 @@ func extractAll(ctx context.Context, n int, build func(int) map[string]any) []ma
 		}()
 	}
 	wg.Wait()
-	docs := make([]map[string]any, 0, n)
+	docs := make([]map[string]any, 0, count)
 	for _, doc := range results {
 		if doc != nil {
 			docs = append(docs, doc)

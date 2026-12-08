@@ -42,8 +42,8 @@ type previousState struct {
 func (s *Service) syncNotifications(
 	ctx context.Context,
 	slug, articleID, authorMemberID, authorID string,
-	in ArticleInput,
-	prev previousState,
+	input ArticleInput,
+	previous previousState,
 ) (announced bool, err error) {
 	id, err := dbutil.ParseUUID(articleID)
 	if err != nil {
@@ -51,11 +51,11 @@ func (s *Service) syncNotifications(
 	}
 
 	now := time.Now()
-	wasAlreadyLive := prev.publishedAt != nil && !prev.publishedAt.After(now)
+	wasAlreadyLive := previous.publishedAt != nil && !previous.publishedAt.After(now)
 	// No publish time (on update) leaves it a draft.
-	publishesNow := in.PublishedAt != nil && !in.PublishedAt.After(now)
+	publishesNow := input.PublishedAt != nil && !input.PublishedAt.After(now)
 
-	if wasAlreadyLive || (publishesNow && !in.ShouldSendNotification) {
+	if wasAlreadyLive || (publishesNow && !input.ShouldSendNotification) {
 		// Its moment to be announced has passed (or it doesn't want one);
 		// make sure the sweep never picks it up later.
 		if _, err := s.queries.ClaimArticleAnnouncement(ctx, id); err != nil {
@@ -70,15 +70,15 @@ func (s *Service) syncNotifications(
 	notification := integrations.ArticleNotification{
 		ArticleID:      articleID,
 		Slug:           slug,
-		HeaderSv:       in.HeaderSv,
-		BodySv:         in.BodySv,
+		HeaderSv:       input.HeaderSv,
+		BodySv:         input.BodySv,
 		AuthorMemberID: authorMemberID,
 		AuthorID:       authorID,
-		TagIDs:         in.TagIDs,
-		Nollning:       in.NollningSeasonID != nil,
+		TagIDs:         input.TagIDs,
+		Nollning:       input.NollningSeasonID != nil,
 	}
-	if in.NotificationText != nil {
-		notification.NotificationText = *in.NotificationText
+	if input.NotificationText != nil {
+		notification.NotificationText = *input.NotificationText
 	}
 	return s.announce(ctx, id, notification), nil
 }
@@ -154,28 +154,28 @@ func (s *Service) AnnounceDue(ctx context.Context) error {
 	}
 
 	cutoff := time.Now().Add(-announceRetryWindow)
-	for _, r := range rows {
-		articleID := dbutil.UUIDStr(r.ID)
-		if !r.ShouldSendNotification.Bool || r.PublishedDatetime.Time.Before(cutoff) {
-			if r.ShouldSendNotification.Bool {
+	for _, row := range rows {
+		articleID := dbutil.UUIDStr(row.ID)
+		if !row.ShouldSendNotification.Bool || row.PublishedDatetime.Time.Before(cutoff) {
+			if row.ShouldSendNotification.Bool {
 				slog.Warn("articles: giving up on announcing",
-					"slug", r.Slug, "live_since", r.PublishedDatetime.Time)
+					"slug", row.Slug, "live_since", row.PublishedDatetime.Time)
 			}
-			if _, err := s.queries.ClaimArticleAnnouncement(ctx, r.ID); err != nil {
-				return fmt.Errorf("mark %s announced: %w", r.Slug, err)
+			if _, err := s.queries.ClaimArticleAnnouncement(ctx, row.ID); err != nil {
+				return fmt.Errorf("mark %s announced: %w", row.Slug, err)
 			}
 			continue
 		}
-		s.announce(ctx, r.ID, integrations.ArticleNotification{
+		s.announce(ctx, row.ID, integrations.ArticleNotification{
 			ArticleID:        articleID,
-			Slug:             r.Slug,
-			HeaderSv:         r.HeaderSv,
-			BodySv:           r.BodySv,
-			NotificationText: r.NotificationText.String,
-			AuthorMemberID:   dbutil.UUIDStr(r.AuthorMemberID),
-			AuthorID:         dbutil.UUIDStr(r.AuthorID),
+			Slug:             row.Slug,
+			HeaderSv:         row.HeaderSv,
+			BodySv:           row.BodySv,
+			NotificationText: row.NotificationText.String,
+			AuthorMemberID:   dbutil.UUIDStr(row.AuthorMemberID),
+			AuthorID:         dbutil.UUIDStr(row.AuthorID),
 			TagIDs:           tagIDs[articleID],
-			Nollning:         r.NollningSeasonID.Valid,
+			Nollning:         row.NollningSeasonID.Valid,
 		})
 	}
 	return nil

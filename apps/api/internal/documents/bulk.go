@@ -103,31 +103,31 @@ func (s *Service) planBulk(uploadType string, year int, paths []string) (*bulkPl
 		fileName                     string
 	}
 	var parsed []parsedPath
-	for i, p := range paths {
-		if IsIgnoredBulkPath(p) {
+	for i, path := range paths {
+		if IsIgnoredBulkPath(path) {
 			continue
 		}
-		if p == "" || strings.HasPrefix(p, "/") || strings.Contains(p, `\`) {
-			return nil, invalidf("invalid path %q", p)
+		if path == "" || strings.HasPrefix(path, "/") || strings.Contains(path, `\`) {
+			return nil, invalidf("invalid path %q", path)
 		}
-		parts := strings.Split(p, "/")
+		parts := strings.Split(path, "/")
 		for _, part := range parts {
 			if part == "" || part == "." || part == ".." {
-				return nil, invalidf("invalid path %q", p)
+				return nil, invalidf("invalid path %q", path)
 			}
 		}
 		if len(parts) < 2 {
-			return nil, invalidf("invalid path %q", p)
+			return nil, invalidf("invalid path %q", path)
 		}
 		if len(parts) > 3 {
 			return nil, invalidf(
 				"%q is nested too deep: files may only be in the folder or one subfolder",
-				p,
+				path,
 			)
 		}
 		pp := parsedPath{
 			index:        i,
-			relativePath: p,
+			relativePath: path,
 			meeting:      parts[0],
 			fileName:     parts[len(parts)-1],
 		}
@@ -158,19 +158,19 @@ func (s *Service) planBulk(uploadType string, year int, paths []string) (*bulkPl
 
 	plan := &bulkPlan{meeting: meeting, folder: folder, bucket: bucket, createPolicy: createPolicy}
 	keys := make(map[string]bool, len(parsed))
-	for _, p := range parsed {
-		group := strings.TrimSpace(p.group)
-		if p.group != "" && group == "" {
-			return nil, invalidf("invalid group name %q", p.group)
+	for _, entry := range parsed {
+		group := strings.TrimSpace(entry.group)
+		if entry.group != "" && group == "" {
+			return nil, invalidf("invalid group name %q", entry.group)
 		}
 		if group != "" && (utf8.RuneCountInString(group) > 80 || !isSafePathSegment(group) ||
 			reservedBulkNames[group]) {
 			return nil, invalidf("invalid group name %q", group)
 		}
-		name := strings.TrimSuffix(p.fileName, path.Ext(p.fileName))
-		filename := storage.PreparedFilename(name, p.fileName)
-		if reservedBulkNames[p.fileName] || reservedBulkNames[filename] {
-			return nil, invalidf("%q is a reserved file name", p.fileName)
+		name := strings.TrimSuffix(entry.fileName, path.Ext(entry.fileName))
+		filename := storage.PreparedFilename(name, entry.fileName)
+		if reservedBulkNames[entry.fileName] || reservedBulkNames[filename] {
+			return nil, invalidf("%q is a reserved file name", entry.fileName)
 		}
 		prefix := folder
 		if group != "" {
@@ -178,11 +178,18 @@ func (s *Service) planBulk(uploadType string, year int, paths []string) (*bulkPl
 		}
 		key := prefix + "/" + filename
 		if keys[key] {
-			return nil, invalidf("%q would overwrite another file in the folder", p.relativePath)
+			return nil, invalidf(
+				"%q would overwrite another file in the folder",
+				entry.relativePath,
+			)
 		}
 		keys[key] = true
 		plan.targets = append(plan.targets, bulkTarget{
-			index: p.index, relativePath: p.relativePath, group: group, key: key, name: filename,
+			index:        entry.index,
+			relativePath: entry.relativePath,
+			group:        group,
+			key:          key,
+			name:         filename,
 		})
 	}
 	return plan, nil
@@ -210,22 +217,22 @@ type MeetingBulkConflicts struct {
 // choose to overwrite or skip each. Needs the bucket's create policy.
 func (s *Service) BulkConflicts(
 	ctx context.Context,
-	in MeetingBulkConflictsInput,
+	input MeetingBulkConflictsInput,
 ) (*MeetingBulkConflicts, error) {
-	plan, err := s.planBulk(string(in.Type), in.Year, in.Paths)
+	plan, err := s.planBulk(string(input.Type), input.Year, input.Paths)
 	if err != nil {
 		return nil, err
 	}
 	if err := auth.Require(ctx, plan.createPolicy); err != nil {
 		return nil, err
 	}
-	if len(in.Sizes) > 0 {
-		if len(in.Sizes) != len(in.Paths) {
-			return nil, invalidf("%d sizes for %d paths", len(in.Sizes), len(in.Paths))
+	if len(input.Sizes) > 0 {
+		if len(input.Sizes) != len(input.Paths) {
+			return nil, invalidf("%d sizes for %d paths", len(input.Sizes), len(input.Paths))
 		}
 		var total int64
 		for _, t := range plan.targets {
-			total += in.Sizes[t.index]
+			total += input.Sizes[t.index]
 		}
 		if total > MaxBulkBytes {
 			return nil, errBulkTooLarge
@@ -331,23 +338,30 @@ func (s *Service) BulkUpload(
 		Meeting: plan.meeting, Skipped: []string{}, Failed: []MeetingBulkFailure{},
 	}
 	groups := map[string]string{}
-	for _, t := range plan.targets {
-		if toSkip[t.relativePath] {
-			result.Skipped = append(result.Skipped, t.relativePath)
+	for _, target := range plan.targets {
+		if toSkip[target.relativePath] {
+			result.Skipped = append(result.Skipped, target.relativePath)
 			continue
 		}
 		fail := func(reason BulkFailureReason) {
 			result.Failed = append(
 				result.Failed,
-				MeetingBulkFailure{Path: t.relativePath, Reason: reason},
+				MeetingBulkFailure{Path: target.relativePath, Reason: reason},
 			)
 		}
-		if !toOverwrite[t.relativePath] {
+		if !toOverwrite[target.relativePath] {
 			// Checked and then written, not atomically: a file created in
 			// between is overwritten.
-			exists, err := s.store.Exists(ctx, plan.bucket, t.key)
+			exists, err := s.store.Exists(ctx, plan.bucket, target.key)
 			if err != nil {
-				slog.ErrorContext(ctx, "documents: bulk upload check", "key", t.key, "err", err)
+				slog.ErrorContext(
+					ctx,
+					"documents: bulk upload check",
+					"key",
+					target.key,
+					"err",
+					err,
+				)
 				fail(BulkFailureError)
 				continue
 			}
@@ -356,15 +370,15 @@ func (s *Service) BulkUpload(
 				continue
 			}
 		}
-		file := files[t.index]
-		if _, err := s.store.Put(ctx, plan.bucket, t.key, file.Data, file.Size); err != nil {
-			slog.ErrorContext(ctx, "documents: bulk upload", "key", t.key, "err", err)
+		file := files[target.index]
+		if _, err := s.store.Put(ctx, plan.bucket, target.key, file.Data, file.Size); err != nil {
+			slog.ErrorContext(ctx, "documents: bulk upload", "key", target.key, "err", err)
 			fail(BulkFailureError)
 			continue
 		}
 		result.Uploaded++
-		if t.group != "" {
-			groups[meetingFileKey(t.key, plan.folder)] = t.group
+		if target.group != "" {
+			groups[meetingFileKey(target.key, plan.folder)] = target.group
 		}
 	}
 	if len(groups) > 0 {

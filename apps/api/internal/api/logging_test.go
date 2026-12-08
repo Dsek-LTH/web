@@ -10,17 +10,17 @@ import (
 )
 
 func TestRequestLog(t *testing.T) {
-	e := requireDB(t)
+	env := requireDB(t)
 	var buf bytes.Buffer
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
 	defer slog.SetDefault(slog.New(slog.DiscardHandler))
 
-	slug := e.one(
+	slug := env.one(
 		t,
 		`SELECT slug FROM articles WHERE removed_at IS NULL AND published_datetime <= now() LIMIT 1`,
 	)
-	e.mustCall(t, e.as(2), http.MethodGet, "/articles/"+slug, nil)
-	e.call(t, anonymous, http.MethodGet, "/articles/no-such-article", nil)
+	env.mustCall(t, env.as(2), http.MethodGet, "/articles/"+slug, nil)
+	env.call(t, anonymous, http.MethodGet, "/articles/no-such-article", nil)
 
 	var lines []map[string]any
 	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
@@ -36,7 +36,7 @@ func TestRequestLog(t *testing.T) {
 		t.Fatalf("got %d request lines, want 2: %s", len(lines), buf.String())
 	}
 	for i, want := range []map[string]any{
-		{"method": "GET", "route": "/articles/{slug}", "status": float64(200), "member_id": e.members[2].ID},
+		{"method": "GET", "route": "/articles/{slug}", "status": float64(200), "member_id": env.members[2].ID},
 		{"method": "GET", "route": "/articles/{slug}", "status": float64(404)},
 	} {
 		for k, v := range want {

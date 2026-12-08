@@ -44,7 +44,7 @@ func editScope(scope events.EditScope) events.EditScope {
 	return scope
 }
 
-func registerEventRoutes(api huma.API, svc *events.Service) {
+func registerEventRoutes(api huma.API, service *events.Service) {
 	tags := []string{"Events"}
 
 	huma.Register(api, huma.Operation{
@@ -76,7 +76,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		}
 		params.IncludeNollning = input.IncludeNollning
 
-		items, pageCount, err := svc.List(ctx, params)
+		items, pageCount, err := service.List(ctx, params)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -98,9 +98,9 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 			err   error
 		)
 		if input.IncludeDeleted {
-			event, err = svc.GetDeleted(ctx, input.Slug)
+			event, err = service.GetDeleted(ctx, input.Slug)
 		} else {
-			event, err = svc.Get(ctx, input.Slug)
+			event, err = service.Get(ctx, input.Slug)
 		}
 		if err != nil {
 			return nil, humaServiceError(err)
@@ -117,7 +117,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		Description:   "Needs event:create. With recurring set, creates every occurrence of the series as its own event and returns the first.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body events.EventInput }) (*eventOutput, error) {
-		event, err := svc.Create(ctx, input.Body)
+		event, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -138,7 +138,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		Body events.EventInput
 	},
 	) (*eventOutput, error) {
-		event, err := svc.Update(ctx, input.Slug, input.Body, editScope(input.Scope))
+		event, err := service.Update(ctx, input.Slug, input.Body, editScope(input.Scope))
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -154,7 +154,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		Description:   "Soft delete; scope works as for replace. Needs event:delete.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *EventScopeParams) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.Slug, editScope(input.Scope)); err != nil {
+		if err := service.Delete(ctx, input.Slug, editScope(input.Scope)); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -176,11 +176,11 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		var err error
 		switch input.Body.Status {
 		case "going":
-			err = svc.SetGoing(ctx, input.Slug)
+			err = service.SetGoing(ctx, input.Slug)
 		case "interested":
-			err = svc.SetInterested(ctx, input.Slug)
+			err = service.SetInterested(ctx, input.Slug)
 		default:
-			err = svc.ClearAttendance(ctx, input.Slug)
+			err = service.ClearAttendance(ctx, input.Slug)
 		}
 		if err != nil {
 			return nil, humaServiceError(err)
@@ -201,7 +201,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		Body apitypes.CommentInput
 	},
 	) (*commentOutput, error) {
-		comment, err := svc.AddComment(ctx, input.Slug, input.Body.Content)
+		comment, err := service.AddComment(ctx, input.Slug, input.Body.Content)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -217,7 +217,7 @@ func registerEventRoutes(api huma.API, svc *events.Service) {
 		Description:   "Needs event:comment:delete, or being the comment's author.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *deleteCommentInput) (*struct{}, error) {
-		if err := svc.RemoveComment(ctx, input.Slug, input.CommentID); err != nil {
+		if err := service.RemoveComment(ctx, input.Slug, input.CommentID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil

@@ -9,10 +9,10 @@ import (
 )
 
 func TestNollningArticlesStayOutOfTheFeed(t *testing.T) {
-	h := newHarness(t)
+	env := newHarness(t)
 	ctx := context.Background()
 	var seasonID string
-	err := h.tx.QueryRow(ctx, `
+	err := env.tx.QueryRow(ctx, `
 		INSERT INTO nollning_seasons (year, nolla_start_at, reveal_at, end_at)
 		VALUES (1900, now(), now(), now())
 		RETURNING id::text`).Scan(&seasonID)
@@ -20,8 +20,8 @@ func TestNollningArticlesStayOutOfTheFeed(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Newer than anything else, so it would be first in the feed.
-	id := h.article(time.Now().Add(-time.Second), false)
-	if _, err := h.tx.Exec(ctx,
+	id := env.article(time.Now().Add(-time.Second), false)
+	if _, err := env.tx.Exec(ctx,
 		"UPDATE articles SET nollning_season_id = $1 WHERE id = $2", seasonID, id); err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestNollningArticlesStayOutOfTheFeed(t *testing.T) {
 	listed := func(params ListParams) bool {
 		t.Helper()
 		params.PageSize = 100
-		items, _, err := h.svc.List(ctx, params)
+		items, _, err := env.service.List(ctx, params)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -11,8 +11,8 @@ import (
 // Input validation for the authoring forms. Each request is made by
 // someone allowed to make it, so the status is the validation's.
 func TestInputValidation(t *testing.T) {
-	e := requireDB(t)
-	admin := e.admin()
+	env := requireDB(t)
+	admin := env.admin()
 	long := strings.Repeat("å", 256)
 	with := func(body map[string]any, key string, value any) map[string]any {
 		copied := map[string]any{}
@@ -24,7 +24,7 @@ func TestInputValidation(t *testing.T) {
 	}
 	expect := func(name, method, path string, body any, want int) {
 		t.Helper()
-		if got := e.call(t, admin, method, path, body); got.status != want {
+		if got := env.call(t, admin, method, path, body); got.status != want {
 			t.Errorf("%s: got %d, want %d: %s", name, got.status, want, got.body)
 		}
 	}
@@ -84,7 +84,7 @@ func TestInputValidation(t *testing.T) {
 			"type": "WEEKLY", "separationCount": 0, "endAt": start.Add(-24 * time.Hour),
 		}), 422)
 	expect("event", http.MethodPost, "/events", event, 201)
-	slug := e.one(t, `SELECT slug FROM events WHERE title_sv = 'Validation event'`)
+	slug := env.one(t, `SELECT slug FROM events WHERE title_sv = 'Validation event'`)
 	expect("event edited to end before it starts", http.MethodPut, "/events/"+slug,
 		with(event, "endAt", start.Add(-time.Hour)), 422)
 
@@ -92,11 +92,11 @@ func TestInputValidation(t *testing.T) {
 	expect("articles page of 500", http.MethodGet, "/articles?pageSize=500", nil, 200)
 	expect("events page of 501", http.MethodGet, "/events?pageSize=501", nil, 422)
 
-	position := e.one(t, `SELECT id FROM positions LIMIT 1`)
+	position := env.one(t, `SELECT id FROM positions LIMIT 1`)
 	mandates := func(memberIDs []string, start, end string) map[string]any {
 		return map[string]any{"memberIds": memberIDs, "startDate": start, "endDate": end}
 	}
-	member := e.members[3].ID
+	member := env.members[3].ID
 	path := "/positions/" + position + "/mandates"
 	expect("mandate ending when it starts", http.MethodPost, path,
 		mandates([]string{member}, "2030-01-01", "2030-01-01"), 422)
@@ -105,7 +105,7 @@ func TestInputValidation(t *testing.T) {
 	expect("mandates with an unknown member", http.MethodPost, path, mandates(
 		[]string{member, "00000000-0000-0000-0000-000000000000"}, "2030-01-01", "2030-12-31",
 	), 422)
-	if n := e.one(t, `SELECT count(*)::text FROM mandates
+	if n := env.one(t, `SELECT count(*)::text FROM mandates
 		WHERE member_id = $1 AND start_date = '2030-01-01'`, member); n != "0" {
 		t.Errorf("a failed mandate insert left %s mandates behind", n)
 	}
@@ -116,7 +116,7 @@ func TestInputValidation(t *testing.T) {
 		mandates([]string{member}, "2030-01-01", "2030-12-31"),
 		201,
 	)
-	mandate := e.one(t, `SELECT id::text FROM mandates
+	mandate := env.one(t, `SELECT id::text FROM mandates
 		WHERE member_id = $1 AND start_date = '2030-01-01'`, member)
 	expect("mandate edited to end before it starts", http.MethodPut, "/mandates/"+mandate,
 		map[string]any{"startDate": "2030-12-31", "endDate": "2030-01-01"}, 422)

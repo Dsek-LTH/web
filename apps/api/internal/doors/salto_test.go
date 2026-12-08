@@ -60,10 +60,10 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 		exec(`INSERT INTO door_access_policies (door_name, role) VALUES ($1, $2)`, door, role)
 	}
 
-	svc := NewService(tx)
+	service := NewService(tx)
 	allowed := func(door string) []string {
 		t.Helper()
-		ids, err := svc.resolveAllowedStudentIDs(ctx, door)
+		ids, err := service.resolveAllowedStudentIDs(ctx, door)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,7 @@ func TestSaltoRolePrefixMatching(t *testing.T) {
 
 	// A door nobody may open is an error, never an empty list.
 	exec(`INSERT INTO doors (name, verbose_name) VALUES ('t1589-empty', 't1589-empty')`)
-	if ids, err := svc.ResolveAllowedStudentIDs(
+	if ids, err := service.ResolveAllowedStudentIDs(
 		ctx,
 		"t1589-empty",
 	); !errors.Is(

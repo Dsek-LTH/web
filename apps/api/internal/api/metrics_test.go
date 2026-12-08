@@ -13,11 +13,11 @@ import (
 // Requests are counted by route pattern, not path, so each operation is
 // one series however many slugs it is called with.
 func TestRequestMetricsUseTheRoute(t *testing.T) {
-	e := requireDB(t)
-	e.call(t, anonymous, http.MethodGet, "/articles/no-such-article", nil)
-	e.call(t, anonymous, http.MethodGet, "/no/such/path", nil)
+	env := requireDB(t)
+	env.call(t, anonymous, http.MethodGet, "/articles/no-such-article", nil)
+	env.call(t, anonymous, http.MethodGet, "/no/such/path", nil)
 	// The harness has no METRICS_TOKEN, so its /metrics is hidden.
-	if got := e.call(
+	if got := env.call(
 		t,
 		anonymous,
 		http.MethodGet,
@@ -27,10 +27,10 @@ func TestRequestMetricsUseTheRoute(t *testing.T) {
 		t.Errorf("/metrics without a token: got %d, want 404", got.status)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set("Authorization", "Bearer t")
+	request := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	request.Header.Set("Authorization", "Bearer t")
 	rec := httptest.NewRecorder()
-	metrics.Handler("t").ServeHTTP(rec, req)
+	metrics.Handler("t").ServeHTTP(rec, request)
 	body, _ := io.ReadAll(rec.Body)
 	for _, want := range []string{
 		`http_requests_total{method="GET",route="/articles/{slug}",status_code="404"}`,

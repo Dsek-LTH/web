@@ -17,7 +17,7 @@ type bookingRequestResultOutput struct {
 	Body booking.BookingRequestResult
 }
 
-func registerBookingRoutes(api huma.API, svc *booking.Service) {
+func registerBookingRoutes(api huma.API, service *booking.Service) {
 	tags := []string{"Bookings"}
 
 	huma.Register(api, huma.Operation{
@@ -28,7 +28,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "List bookable categories",
 		Description: "Needs booking_request:bookable:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []booking.BookableCategory }, error) {
-		items, err := svc.ListBookableCategories(ctx)
+		items, err := service.ListBookableCategories(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -44,7 +44,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Description:   "Needs booking_request:bookable:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body booking.BookableCategoryInput }) (*struct{ Body booking.BookableCategory }, error) {
-		cat, err := svc.CreateBookableCategory(ctx, input.Body)
+		cat, err := service.CreateBookableCategory(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -63,7 +63,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Body booking.BookableCategoryInput
 	},
 	) (*struct{ Body booking.BookableCategory }, error) {
-		cat, err := svc.UpdateBookableCategory(ctx, input.ID, input.Body)
+		cat, err := service.UpdateBookableCategory(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -78,7 +78,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "List bookables",
 		Description: "Everything that can be booked, with its category. Needs booking_request:bookable:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []booking.Bookable }, error) {
-		items, err := svc.ListBookables(ctx)
+		items, err := service.ListBookables(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -93,7 +93,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "Get a bookable",
 		Description: "Needs booking_request:bookable:read.",
 	}, func(ctx context.Context, input *IDPath) (*struct{ Body booking.Bookable }, error) {
-		b, err := svc.GetBookable(ctx, input.ID)
+		b, err := service.GetBookable(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -109,7 +109,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Description:   "Needs booking_request:bookable:create.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body booking.BookableInput }) (*struct{ Body booking.Bookable }, error) {
-		b, err := svc.CreateBookable(ctx, input.Body)
+		b, err := service.CreateBookable(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -128,7 +128,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Body booking.BookableInput
 	},
 	) (*struct{ Body booking.Bookable }, error) {
-		b, err := svc.UpdateBookable(ctx, input.ID, input.Body)
+		b, err := service.UpdateBookable(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -143,7 +143,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "List booking requests",
 		Description: "Every request starting at most a week ago. Needs booking_request:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []booking.BookingRequest }, error) {
-		items, err := svc.List(ctx)
+		items, err := service.List(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -158,7 +158,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "List doors a booking can open",
 		Description: "The doors a booking request can ask access to. Needs booking_request:create.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []booking.BookingDoor }, error) {
-		doors, err := svc.ListDoors(ctx)
+		doors, err := service.ListDoors(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -173,7 +173,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "List booking requests to review",
 		Description: "Pending requests, each with the active requests it overlaps. Needs booking_request:update.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []booking.BookingReviewItem }, error) {
-		items, err := svc.ReviewQueue(ctx)
+		items, err := service.ReviewQueue(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -188,7 +188,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "Get a booking request",
 		Description: "Needs booking_request:read.",
 	}, func(ctx context.Context, input *IDPath) (*bookingRequestOutput, error) {
-		br, err := svc.Get(ctx, input.ID)
+		br, err := service.Get(ctx, input.ID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -204,7 +204,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Description:   "As the signed-in member, pending review. Needs booking_request:create. The kårhusmästare is notified.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, input *struct{ Body booking.BookingRequestInput }) (*bookingRequestResultOutput, error) {
-		br, conflicts, err := svc.Create(ctx, input.Body)
+		br, conflicts, err := service.Create(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -225,7 +225,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Body booking.BookingRequestInput
 	},
 	) (*bookingRequestResultOutput, error) {
-		br, conflicts, err := svc.Update(ctx, input.ID, input.Body)
+		br, conflicts, err := service.Update(ctx, input.ID, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -243,7 +243,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Description:   "Needs booking_request:delete, or being the booker.",
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *IDPath) (*struct{}, error) {
-		if err := svc.Delete(ctx, input.ID); err != nil {
+		if err := service.Delete(ctx, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -262,7 +262,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Body *booking.BookingAccessInput `required:"false"`
 	},
 	) (*bookingRequestOutput, error) {
-		br, err := svc.SetStatus(ctx, input.ID, true, input.Body)
+		br, err := service.SetStatus(ctx, input.ID, true, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -277,7 +277,7 @@ func registerBookingRoutes(api huma.API, svc *booking.Service) {
 		Summary:     "Reject a booking request",
 		Description: "Removes any door access it granted. Needs booking_request:update. The booker is notified.",
 	}, func(ctx context.Context, input *IDPath) (*bookingRequestOutput, error) {
-		br, err := svc.SetStatus(ctx, input.ID, false, nil)
+		br, err := service.SetStatus(ctx, input.ID, false, nil)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

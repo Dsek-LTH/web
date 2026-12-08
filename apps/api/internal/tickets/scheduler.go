@@ -11,11 +11,11 @@ import (
 // in-process: running the grace-window lottery at opens_at+grace_window, and
 // periodically sweeping expired offers so the waitlist keeps advancing.
 type Scheduler struct {
-	svc *Service
+	service *Service
 }
 
-func NewScheduler(svc *Service) *Scheduler {
-	return &Scheduler{svc: svc}
+func NewScheduler(service *Service) *Scheduler {
+	return &Scheduler{service: service}
 }
 
 // lotteryRetryDelay is how long to wait before retrying a lottery run that
@@ -32,7 +32,7 @@ func (s *Scheduler) ArmLottery(release Release) {
 
 func (s *Scheduler) armLotteryAfter(releaseID string, delay time.Duration) {
 	run := func() {
-		err := s.svc.RunLottery(context.Background(), releaseID)
+		err := s.service.RunLottery(context.Background(), releaseID)
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			slog.Error("tickets: lottery run failed, retrying",
 				"release_id", releaseID, "retry_in", lotteryRetryDelay.String(), "err", err)
@@ -56,7 +56,7 @@ func (s *Scheduler) armLotteryAfter(releaseID string, delay time.Duration) {
 // hasn't run yet - necessary because in-process timers don't survive a
 // restart.
 func (s *Scheduler) RestoreOnStartup(ctx context.Context) error {
-	pending, err := s.svc.ListScheduledReleases(ctx)
+	pending, err := s.service.ListScheduledReleases(ctx)
 	if err != nil {
 		return err
 	}
@@ -82,13 +82,13 @@ func (s *Scheduler) RunSweepLoop(ctx context.Context, interval time.Duration) {
 }
 
 func (s *Scheduler) sweepOnce(ctx context.Context) {
-	ids, err := s.svc.ListReleaseIDsWithActiveOffers(ctx)
+	ids, err := s.service.ListReleaseIDsWithActiveOffers(ctx)
 	if err != nil {
 		slog.Error("tickets: list releases with active offers", "err", err)
 		return
 	}
 	for _, id := range ids {
-		if err := s.svc.SweepExpiredOffers(ctx, id); err != nil {
+		if err := s.service.SweepExpiredOffers(ctx, id); err != nil {
 			slog.Error("tickets: offer sweep failed", "release_id", id, "err", err)
 		}
 	}

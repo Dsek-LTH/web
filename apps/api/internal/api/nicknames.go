@@ -60,21 +60,21 @@ func mayHoldNickname(t reflect.Type) bool {
 	return result
 }
 
-func mayHoldNicknameUncached(t reflect.Type, visiting map[reflect.Type]bool) bool {
-	if visiting[t] {
+func mayHoldNicknameUncached(valueType reflect.Type, visiting map[reflect.Type]bool) bool {
+	if visiting[valueType] {
 		// A recursive type: whatever it holds shows on another path.
 		return false
 	}
-	visiting[t] = true
-	defer delete(visiting, t)
-	switch t.Kind() {
+	visiting[valueType] = true
+	defer delete(visiting, valueType)
+	switch valueType.Kind() {
 	case reflect.Interface, reflect.Map:
 		return true
 	case reflect.Pointer, reflect.Slice, reflect.Array:
-		return mayHoldNicknameUncached(t.Elem(), visiting)
+		return mayHoldNicknameUncached(valueType.Elem(), visiting)
 	case reflect.Struct:
-		for i := range t.NumField() {
-			f := t.Field(i)
+		for i := range valueType.NumField() {
+			f := valueType.Field(i)
 			if !f.IsExported() {
 				continue
 			}
@@ -88,46 +88,46 @@ func mayHoldNicknameUncached(t reflect.Type, visiting map[reflect.Type]bool) boo
 
 // withoutNicknames returns a copy of v without nicknames. It copies rather
 // than clears in place, since a response may share data with a cache.
-func withoutNicknames(v reflect.Value) reflect.Value {
-	if !mayHoldNickname(v.Type()) {
-		return v
+func withoutNicknames(value reflect.Value) reflect.Value {
+	if !mayHoldNickname(value.Type()) {
+		return value
 	}
-	switch v.Kind() {
+	switch value.Kind() {
 	case reflect.Pointer:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.New(v.Type().Elem())
-		out.Elem().Set(withoutNicknames(v.Elem()))
+		out := reflect.New(value.Type().Elem())
+		out.Elem().Set(withoutNicknames(value.Elem()))
 		return out
 	case reflect.Interface:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.New(v.Type()).Elem()
-		out.Set(withoutNicknames(v.Elem()))
+		out := reflect.New(value.Type()).Elem()
+		out.Set(withoutNicknames(value.Elem()))
 		return out
 	case reflect.Slice:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
-		for i := range v.Len() {
-			out.Index(i).Set(withoutNicknames(v.Index(i)))
+		out := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+		for i := range value.Len() {
+			out.Index(i).Set(withoutNicknames(value.Index(i)))
 		}
 		return out
 	case reflect.Array:
-		out := reflect.New(v.Type()).Elem()
-		for i := range v.Len() {
-			out.Index(i).Set(withoutNicknames(v.Index(i)))
+		out := reflect.New(value.Type()).Elem()
+		for i := range value.Len() {
+			out.Index(i).Set(withoutNicknames(value.Index(i)))
 		}
 		return out
 	case reflect.Map:
-		if v.IsNil() {
-			return v
+		if value.IsNil() {
+			return value
 		}
-		out := reflect.MakeMapWithSize(v.Type(), v.Len())
-		iter := v.MapRange()
+		out := reflect.MakeMapWithSize(value.Type(), value.Len())
+		iter := value.MapRange()
 		for iter.Next() {
 			k := iter.Key()
 			if k.Kind() == reflect.String && k.String() == nicknameKey {
@@ -137,18 +137,18 @@ func withoutNicknames(v reflect.Value) reflect.Value {
 		}
 		return out
 	case reflect.Struct:
-		out := reflect.New(v.Type()).Elem()
-		out.Set(v)
-		for i := range v.NumField() {
-			f := v.Type().Field(i)
+		out := reflect.New(value.Type()).Elem()
+		out.Set(value)
+		for i := range value.NumField() {
+			f := value.Type().Field(i)
 			switch {
 			case isNicknameField(f):
 				out.Field(i).SetZero()
 			case f.IsExported():
-				out.Field(i).Set(withoutNicknames(v.Field(i)))
+				out.Field(i).Set(withoutNicknames(value.Field(i)))
 			}
 		}
 		return out
 	}
-	return v
+	return value
 }

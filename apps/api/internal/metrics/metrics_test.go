@@ -18,12 +18,12 @@ func TestHandlerNeedsTheToken(t *testing.T) {
 		{"secret", "secret", http.StatusNotFound},
 		{"secret", "Bearer secret", http.StatusOK},
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+		request := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 		if tc.header != "" {
-			req.Header.Set("Authorization", tc.header)
+			request.Header.Set("Authorization", tc.header)
 		}
 		rec := httptest.NewRecorder()
-		Handler(tc.token).ServeHTTP(rec, req)
+		Handler(tc.token).ServeHTTP(rec, request)
 		if rec.Code != tc.want {
 			t.Errorf("token %q, header %q: got %d, want %d", tc.token, tc.header, rec.Code, tc.want)
 		}

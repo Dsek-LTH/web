@@ -3,7 +3,7 @@ package sanitize
 import "testing"
 
 func TestSanitize(t *testing.T) {
-	p := UGC()
+	policy := UGC()
 	cases := []struct{ in, want string }{
 		{`it's "x"`, `it's "x"`},
 		{"`don't` and \"quotes\"", "`don't` and \"quotes\""},
@@ -16,7 +16,7 @@ func TestSanitize(t *testing.T) {
 		{`&#39; typed as an entity`, `' typed as an entity`},
 	}
 	for _, c := range cases {
-		if got := p.Sanitize(c.in); got != c.want {
+		if got := policy.Sanitize(c.in); got != c.want {
 			t.Errorf("Sanitize(%q) = %q, want %q", c.in, got, c.want)
 		}
 	}

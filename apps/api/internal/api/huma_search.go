@@ -12,7 +12,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/search"
 )
 
-func registerSearchRoutes(api huma.API, svc *search.Service) {
+func registerSearchRoutes(api huma.API, service *search.Service) {
 	tags := []string{"Search"}
 
 	huma.Register(api, huma.Operation{
@@ -34,7 +34,7 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 		for i, index := range input.Indexes {
 			indexes[i] = string(index)
 		}
-		hits, err := svc.Search(ctx, search.Query{
+		hits, err := service.Search(ctx, search.Query{
 			Query:   input.Query,
 			Indexes: indexes,
 			Limit:   input.PageSize,
@@ -66,7 +66,7 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 		for i, index := range input.Indexes {
 			indexes[i] = string(index)
 		}
-		results, err := svc.SearchPerIndex(ctx, search.Query{
+		results, err := service.SearchPerIndex(ctx, search.Query{
 			Query:   input.Query,
 			Indexes: indexes,
 			Limit:   input.PerIndexLimit,
@@ -87,7 +87,7 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 		Description:   "Starts a rebuild of every index in the background; 409 if one is running. Needs core:admin. POST /search/sync/password (not in this document: its body is the raw SYNC_PASSWORD) does the same for a cron job.",
 		DefaultStatus: http.StatusAccepted,
 	}, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
-		if err := svc.StartSync(ctx); err != nil {
+		if err := service.StartSync(ctx); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -98,7 +98,7 @@ func registerSearchRoutes(api huma.API, svc *search.Service) {
 // sends SYNC_PASSWORD as the raw request body, instead of a session. The
 // search-index cron job calls SvelteKit's /api/sync, which proxies here.
 // An empty password never matches.
-func SearchSyncPasswordHandler(svc *search.Service, password string) http.HandlerFunc {
+func SearchSyncPasswordHandler(service *search.Service, password string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 1024))
 		if err != nil || password == "" ||
@@ -106,7 +106,7 @@ func SearchSyncPasswordHandler(svc *search.Service, password string) http.Handle
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		switch err := svc.StartSyncUnchecked(); {
+		switch err := service.StartSyncUnchecked(); {
 		case errors.Is(err, search.ErrUnavailable):
 			http.Error(w, "search is not configured", http.StatusServiceUnavailable)
 		case errors.Is(err, search.ErrSyncRunning):

@@ -3,7 +3,7 @@ package auth
 import "testing"
 
 func TestSafeReturnTo(t *testing.T) {
-	for in, want := range map[string]string{
+	for input, want := range map[string]string{
 		"":                   "/",
 		"/":                  "/",
 		"/news?page=2":       "/news?page=2",
@@ -14,8 +14,8 @@ func TestSafeReturnTo(t *testing.T) {
 		"/\\evil.example/":   "/",
 		"https://evil.test/": "/",
 	} {
-		if got := safeReturnTo(in); got != want {
-			t.Errorf("safeReturnTo(%q) = %q, want %q", in, got, want)
+		if got := safeReturnTo(input); got != want {
+			t.Errorf("safeReturnTo(%q) = %q, want %q", input, got, want)
 		}
 	}
 }

@@ -159,11 +159,11 @@ func (s *Service) List(ctx context.Context, params ListParams) ([]ArticleSummary
 		return nil, 0, fmt.Errorf("count articles: %w", err)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	ids := make([]pgtype.UUID, len(rows))
 	summaries := make([]ArticleSummary, len(rows))
 	for i, row := range rows {
-		summaries[i] = toArticleSummary(row, loc, staben)
+		summaries[i] = toArticleSummary(row, language, staben)
 		ids[i] = row.ID
 	}
 
@@ -244,75 +244,75 @@ func validateInput(in ArticleInput) error {
 	return nil
 }
 
-func (s *Service) Create(ctx context.Context, in ArticleInput) (*ArticleDetail, error) {
+func (s *Service) Create(ctx context.Context, input ArticleInput) (*ArticleDetail, error) {
 	if err := auth.Require(ctx, apinames.NewsArticleCreate); err != nil {
 		return nil, err
 	}
 	identity, _ := auth.FromContext(ctx) // Require above guarantees this is present
-	if err := validateInput(in); err != nil {
+	if err := validateInput(input); err != nil {
 		return nil, err
 	}
 
-	authorID, err := s.resolveAuthor(ctx, identity, in.Author, pgtype.UUID{})
+	authorID, err := s.resolveAuthor(ctx, identity, input.Author, pgtype.UUID{})
 	if err != nil {
 		return nil, err
 	}
 
-	committeeID, err := dbutil.ParseUUIDPtr(in.CommitteeID)
+	committeeID, err := dbutil.ParseUUIDPtr(input.CommitteeID)
 	if err != nil {
 		return nil, invalidf("invalid committee id: %v", err)
 	}
 
-	tagIDs, err := dbutil.ParseUUIDs(in.TagIDs)
+	tagIDs, err := dbutil.ParseUUIDs(input.TagIDs)
 	if err != nil {
 		return nil, invalidf("invalid tag id: %v", err)
 	}
 
-	imageURL := in.ImageURL
-	if (imageURL == nil || *imageURL == "") && len(in.ImageURLs) > 0 {
-		imageURL = &in.ImageURLs[0]
+	imageURL := input.ImageURL
+	if (imageURL == nil || *imageURL == "") && len(input.ImageURLs) > 0 {
+		imageURL = &input.ImageURLs[0]
 	}
 
-	nollningSeasonID, err := dbutil.ParseUUIDPtr(in.NollningSeasonID)
+	nollningSeasonID, err := dbutil.ParseUUIDPtr(input.NollningSeasonID)
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
-	if in.NollningSeasonID != nil {
+	if input.NollningSeasonID != nil {
 		if err := auth.Require(ctx, apinames.NollningContentAssociate); err != nil {
 			return nil, err
 		}
 	}
 
-	slug, err := s.uniqueSlug(ctx, in.HeaderSv)
+	slug, err := s.uniqueSlug(ctx, input.HeaderSv)
 	if err != nil {
 		return nil, err
 	}
 
-	publishedAt := in.PublishedAt
+	publishedAt := input.PublishedAt
 	if publishedAt == nil {
 		now := time.Now()
 		publishedAt = &now
 	}
-	in.PublishedAt = publishedAt
+	input.PublishedAt = publishedAt
 
 	// Announcing below uses the body as stored.
-	in.BodySv = s.sanitizer.Sanitize(in.BodySv)
+	input.BodySv = s.sanitizer.Sanitize(input.BodySv)
 
 	var created db.CreateArticleRow
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		var err error
 		created, err = q.CreateArticle(ctx, db.CreateArticleParams{
-			HeaderSv:               in.HeaderSv,
-			HeaderEn:               dbutil.ToText(in.HeaderEn),
-			BodySv:                 in.BodySv,
-			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
+			HeaderSv:               input.HeaderSv,
+			HeaderEn:               dbutil.ToText(input.HeaderEn),
+			BodySv:                 input.BodySv,
+			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(input.BodyEn)),
 			ImageUrl:               dbutil.ToText(imageURL),
-			ImageUrls:              in.ImageURLs,
-			YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
+			ImageUrls:              input.ImageURLs,
+			YoutubeUrl:             dbutil.ToText(input.YoutubeURL),
 			AuthorID:               authorID,
 			PublishedDatetime:      dbutil.ToTimestamptz(publishedAt),
-			ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
-			NotificationText:       dbutil.ToText(in.NotificationText),
+			ShouldSendNotification: pgtype.Bool{Bool: input.ShouldSendNotification, Valid: true},
+			NotificationText:       dbutil.ToText(input.NotificationText),
 			CommitteeID:            committeeID,
 			Slug:                   slug,
 			NollningSeasonID:       nollningSeasonID,
@@ -332,7 +332,7 @@ func (s *Service) Create(ctx context.Context, in ArticleInput) (*ArticleDetail, 
 		dbutil.UUIDStr(created.ID),
 		identity.MemberID,
 		dbutil.UUIDStr(authorID),
-		in,
+		input,
 		previousState{},
 	)
 	if err != nil {
@@ -354,7 +354,7 @@ func (s *Service) Create(ctx context.Context, in ArticleInput) (*ArticleDetail, 
 func (s *Service) Update(
 	ctx context.Context,
 	slug string,
-	in ArticleInput,
+	input ArticleInput,
 ) (*ArticleDetail, error) {
 	identity, ok := auth.FromContext(ctx)
 	if !ok {
@@ -375,7 +375,7 @@ func (s *Service) Update(
 			return nil, err
 		}
 	}
-	if err := validateInput(in); err != nil {
+	if err := validateInput(input); err != nil {
 		return nil, err
 	}
 
@@ -386,28 +386,28 @@ func (s *Service) Update(
 	// may no longer pick it for a new article.
 	authorID := current.AuthorID
 	if isAuthor {
-		authorID, err = s.resolveAuthor(ctx, identity, in.Author, current.CustomAuthorID)
+		authorID, err = s.resolveAuthor(ctx, identity, input.Author, current.CustomAuthorID)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	committeeID, err := dbutil.ParseUUIDPtr(in.CommitteeID)
+	committeeID, err := dbutil.ParseUUIDPtr(input.CommitteeID)
 	if err != nil {
 		return nil, invalidf("invalid committee id: %v", err)
 	}
 
-	tagIDs, err := dbutil.ParseUUIDs(in.TagIDs)
+	tagIDs, err := dbutil.ParseUUIDs(input.TagIDs)
 	if err != nil {
 		return nil, invalidf("invalid tag id: %v", err)
 	}
 
-	imageURL := in.ImageURL
-	if (imageURL == nil || *imageURL == "") && len(in.ImageURLs) > 0 {
-		imageURL = &in.ImageURLs[0]
+	imageURL := input.ImageURL
+	if (imageURL == nil || *imageURL == "") && len(input.ImageURLs) > 0 {
+		imageURL = &input.ImageURLs[0]
 	}
 
-	nollningSeasonID, err := dbutil.ParseUUIDPtr(in.NollningSeasonID)
+	nollningSeasonID, err := dbutil.ParseUUIDPtr(input.NollningSeasonID)
 	if err != nil {
 		return nil, invalidf("invalid nollning season id: %v", err)
 	}
@@ -420,24 +420,24 @@ func (s *Service) Update(
 	}
 
 	// Announcing below uses the body as stored.
-	in.BodySv = s.sanitizer.Sanitize(in.BodySv)
+	input.BodySv = s.sanitizer.Sanitize(input.BodySv)
 
 	var updated db.UpdateArticleRow
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		var err error
 		updated, err = q.UpdateArticle(ctx, db.UpdateArticleParams{
 			Slug:                   slug,
-			HeaderSv:               in.HeaderSv,
-			HeaderEn:               dbutil.ToText(in.HeaderEn),
-			BodySv:                 in.BodySv,
-			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(in.BodyEn)),
+			HeaderSv:               input.HeaderSv,
+			HeaderEn:               dbutil.ToText(input.HeaderEn),
+			BodySv:                 input.BodySv,
+			BodyEn:                 dbutil.ToText(s.sanitizer.SanitizePtr(input.BodyEn)),
 			ImageUrl:               dbutil.ToText(imageURL),
-			ImageUrls:              in.ImageURLs,
-			YoutubeUrl:             dbutil.ToText(in.YoutubeURL),
+			ImageUrls:              input.ImageURLs,
+			YoutubeUrl:             dbutil.ToText(input.YoutubeURL),
 			AuthorID:               authorID,
-			PublishedDatetime:      dbutil.ToTimestamptz(in.PublishedAt),
-			ShouldSendNotification: pgtype.Bool{Bool: in.ShouldSendNotification, Valid: true},
-			NotificationText:       dbutil.ToText(in.NotificationText),
+			PublishedDatetime:      dbutil.ToTimestamptz(input.PublishedAt),
+			ShouldSendNotification: pgtype.Bool{Bool: input.ShouldSendNotification, Valid: true},
+			NotificationText:       dbutil.ToText(input.NotificationText),
 			CommitteeID:            committeeID,
 			NollningSeasonID:       nollningSeasonID,
 		})
@@ -453,15 +453,15 @@ func (s *Service) Update(
 		return nil, err
 	}
 
-	prev := previousState{publishedAt: dbutil.TimePtr(current.PublishedDatetime)}
+	previous := previousState{publishedAt: dbutil.TimePtr(current.PublishedDatetime)}
 	announced, err := s.syncNotifications(
 		ctx,
 		updated.Slug,
 		dbutil.UUIDStr(updated.ID),
 		identity.MemberID,
 		dbutil.UUIDStr(authorID),
-		in,
-		prev,
+		input,
+		previous,
 	)
 	if err != nil {
 		return nil, err
@@ -651,13 +651,13 @@ func (s *Service) ListTags(ctx context.Context) ([]Tag, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	tags := make([]Tag, len(rows))
 	for i, r := range rows {
 		nameEn := dbutil.TextPtr(r.NameEn)
 		tags[i] = Tag{
 			ID:        dbutil.UUIDStr(r.ID),
-			Name:      dbutil.ResolveName(r.NameSv, nameEn, loc),
+			Name:      dbutil.ResolveName(r.NameSv, nameEn, language),
 			NameSv:    r.NameSv,
 			NameEn:    nameEn,
 			Color:     dbutil.TextPtr(r.Color),
@@ -669,26 +669,26 @@ func (s *Service) ListTags(ctx context.Context) ([]Tag, error) {
 
 // CreateTag makes a tag. The tag admin page's create form only sends
 // nameSv; nameEn and color can be set here or later with UpdateTag.
-func (s *Service) CreateTag(ctx context.Context, in TagInput) (*Tag, error) {
+func (s *Service) CreateTag(ctx context.Context, input TagInput) (*Tag, error) {
 	if err := auth.Require(ctx, apinames.TagsCreate); err != nil {
 		return nil, err
 	}
-	in.NameSv = strings.TrimSpace(in.NameSv)
-	if in.NameSv == "" {
+	input.NameSv = strings.TrimSpace(input.NameSv)
+	if input.NameSv == "" {
 		return nil, invalidf("tag name is required")
 	}
-	r, err := s.queries.CreateTag(ctx, in.NameSv)
+	r, err := s.queries.CreateTag(ctx, input.NameSv)
 	if err != nil {
 		return nil, fmt.Errorf("create tag: %w", err)
 	}
-	if in.NameEn == nil && in.Color == nil {
+	if input.NameEn == nil && input.Color == nil {
 		return toTag(r.ID, r.NameSv, r.NameEn, r.Color, r.IsDefault, locale.FromContext(ctx)), nil
 	}
 	u, err := s.queries.UpdateTag(ctx, db.UpdateTagParams{
 		ID:     r.ID,
-		NameSv: in.NameSv,
-		NameEn: dbutil.ToText(in.NameEn),
-		Color:  dbutil.ToText(in.Color),
+		NameSv: input.NameSv,
+		NameEn: dbutil.ToText(input.NameEn),
+		Color:  dbutil.ToText(input.Color),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create tag: %w", err)
@@ -697,7 +697,7 @@ func (s *Service) CreateTag(ctx context.Context, in TagInput) (*Tag, error) {
 }
 
 // UpdateTag replaces a tag's names and color.
-func (s *Service) UpdateTag(ctx context.Context, id string, in TagInput) (*Tag, error) {
+func (s *Service) UpdateTag(ctx context.Context, id string, input TagInput) (*Tag, error) {
 	if err := auth.Require(ctx, apinames.TagsUpdate); err != nil {
 		return nil, err
 	}
@@ -705,15 +705,15 @@ func (s *Service) UpdateTag(ctx context.Context, id string, in TagInput) (*Tag, 
 	if err != nil {
 		return nil, invalidf("invalid tag id: %v", err)
 	}
-	in.NameSv = strings.TrimSpace(in.NameSv)
-	if in.NameSv == "" {
+	input.NameSv = strings.TrimSpace(input.NameSv)
+	if input.NameSv == "" {
 		return nil, invalidf("tag name is required")
 	}
-	r, err := s.queries.UpdateTag(ctx, db.UpdateTagParams{
+	updated, err := s.queries.UpdateTag(ctx, db.UpdateTagParams{
 		ID:     tagID,
-		NameSv: in.NameSv,
-		NameEn: dbutil.ToText(in.NameEn),
-		Color:  dbutil.ToText(in.Color),
+		NameSv: input.NameSv,
+		NameEn: dbutil.ToText(input.NameEn),
+		Color:  dbutil.ToText(input.Color),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -721,16 +721,27 @@ func (s *Service) UpdateTag(ctx context.Context, id string, in TagInput) (*Tag, 
 		}
 		return nil, fmt.Errorf("update tag: %w", err)
 	}
-	return toTag(r.ID, r.NameSv, r.NameEn, r.Color, r.IsDefault, locale.FromContext(ctx)), nil
+	return toTag(
+		updated.ID,
+		updated.NameSv,
+		updated.NameEn,
+		updated.Color,
+		updated.IsDefault,
+		locale.FromContext(ctx),
+	), nil
 }
 
 func toTag(
-	id pgtype.UUID, nameSv string, nameEnT, color pgtype.Text, isDefault pgtype.Bool, loc string,
+	id pgtype.UUID,
+	nameSv string,
+	nameEnT, color pgtype.Text,
+	isDefault pgtype.Bool,
+	language string,
 ) *Tag {
 	nameEn := dbutil.TextPtr(nameEnT)
 	return &Tag{
 		ID:        dbutil.UUIDStr(id),
-		Name:      dbutil.ResolveName(nameSv, nameEn, loc),
+		Name:      dbutil.ResolveName(nameSv, nameEn, language),
 		NameSv:    nameSv,
 		NameEn:    nameEn,
 		Color:     dbutil.TextPtr(color),
@@ -750,22 +761,22 @@ func (s *Service) ListActiveMandatesForMember(
 	if err != nil {
 		return nil, fmt.Errorf("list mandates: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	staben := nollning.StabenViewFor(ctx)
 	mandates := make([]Mandate, 0, len(rows))
-	for _, r := range rows {
-		if staben.HidesMandate(r.PositionID, dbutil.UUIDStr(r.MemberID)) {
+	for _, row := range rows {
+		if staben.HidesMandate(row.PositionID, dbutil.UUIDStr(row.MemberID)) {
 			continue
 		}
-		nameEn := dbutil.TextPtr(r.PositionNameEn)
+		nameEn := dbutil.TextPtr(row.PositionNameEn)
 		mandates = append(mandates, Mandate{
-			ID:        dbutil.UUIDStr(r.ID),
-			StartDate: dbutil.DatePtr(r.StartDate),
-			EndDate:   dbutil.DatePtr(r.EndDate),
+			ID:        dbutil.UUIDStr(row.ID),
+			StartDate: dbutil.DatePtr(row.StartDate),
+			EndDate:   dbutil.DatePtr(row.EndDate),
 			Position: &Position{
-				ID:     r.PositionID,
-				Name:   dbutil.ResolveName(r.PositionNameSv, nameEn, loc),
-				NameSv: r.PositionNameSv,
+				ID:     row.PositionID,
+				Name:   dbutil.ResolveName(row.PositionNameSv, nameEn, language),
+				NameSv: row.PositionNameSv,
 				NameEn: nameEn,
 			},
 		})
@@ -800,13 +811,13 @@ func (s *Service) ListCustomAuthors(ctx context.Context) ([]CustomAuthor, error)
 			rows[i] = db.ListCustomAuthorsRow(r)
 		}
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	customAuthors := make([]CustomAuthor, len(rows))
 	for i, r := range rows {
 		nameEn := dbutil.TextPtr(r.NameEn)
 		customAuthors[i] = CustomAuthor{
 			ID:       dbutil.UUIDStr(r.ID),
-			Name:     dbutil.ResolveName(r.NameSv, nameEn, loc),
+			Name:     dbutil.ResolveName(r.NameSv, nameEn, language),
 			NameSv:   r.NameSv,
 			NameEn:   nameEn,
 			ImageURL: dbutil.TextPtr(r.ImageUrl),
@@ -897,15 +908,15 @@ func mayUseAnyCustomAuthor(identity *auth.Identity) bool {
 // resolveAuthor finds the existing (member, mandate, custom) author triple
 // for the acting member or creates one - authors are reused across
 // articles. The member is always the authenticated acting identity, never
-// client input (see Create/Update). If in.MandateID is set, it's verified
-// to actually belong to that member; if in.CustomID is set, the identity
+// client input (see Create/Update). If input.MandateID is set, it's verified
+// to actually belong to that member; if input.CustomID is set, the identity
 // must be allowed to post as it (one of its customAuthorRoles is in
 // custom_author_roles, or mayUseAnyCustomAuthor), unless it is keepCustomID
 // - the custom author the article being edited already has.
 func (s *Service) resolveAuthor(
 	ctx context.Context,
 	identity *auth.Identity,
-	in AuthorInput,
+	input AuthorInput,
 	keepCustomID pgtype.UUID,
 ) (pgtype.UUID, error) {
 	memberID := identity.MemberID
@@ -913,11 +924,11 @@ func (s *Service) resolveAuthor(
 	if err != nil {
 		return pgtype.UUID{}, invalidf("invalid member id: %v", err)
 	}
-	mandateID, err := dbutil.ParseUUIDPtr(in.MandateID)
+	mandateID, err := dbutil.ParseUUIDPtr(input.MandateID)
 	if err != nil {
 		return pgtype.UUID{}, invalidf("invalid mandate id: %v", err)
 	}
-	customID, err := dbutil.ParseUUIDPtr(in.CustomID)
+	customID, err := dbutil.ParseUUIDPtr(input.CustomID)
 	if err != nil {
 		return pgtype.UUID{}, invalidf("invalid custom author id: %v", err)
 	}
@@ -1052,21 +1063,21 @@ func (s *Service) detail(ctx context.Context, row db.ListArticlesRow) (*ArticleD
 	}
 	identity, _ := auth.FromContext(ctx)
 	articleComments := make([]Comment, len(commentRows))
-	for i, c := range commentRows {
+	for i, comment := range commentRows {
 		articleComments[i] = Comment{
 			CanDelete: comments.CanDelete(
-				identity, apinames.NewsArticleCommentDelete, dbutil.UUIDStr(c.MemberID),
+				identity, apinames.NewsArticleCommentDelete, dbutil.UUIDStr(comment.MemberID),
 			),
-			ID:        dbutil.UUIDStr(c.ID),
-			Content:   dbutil.TextPtr(c.Content),
-			Published: c.Published.Time,
+			ID:        dbutil.UUIDStr(comment.ID),
+			Content:   dbutil.TextPtr(comment.Content),
+			Published: comment.Published.Time,
 			Member: Member{
-				ID:          dbutil.UUIDStr(c.MemberID),
-				StudentID:   dbutil.TextPtr(c.MemberStudentID),
-				FirstName:   dbutil.TextPtr(c.MemberFirstName),
-				LastName:    dbutil.TextPtr(c.MemberLastName),
-				Nickname:    dbutil.TextPtr(c.MemberNickname),
-				PicturePath: dbutil.TextPtr(c.MemberPicturePath),
+				ID:          dbutil.UUIDStr(comment.MemberID),
+				StudentID:   dbutil.TextPtr(comment.MemberStudentID),
+				FirstName:   dbutil.TextPtr(comment.MemberFirstName),
+				LastName:    dbutil.TextPtr(comment.MemberLastName),
+				Nickname:    dbutil.TextPtr(comment.MemberNickname),
+				PicturePath: dbutil.TextPtr(comment.MemberPicturePath),
 			},
 		}
 	}
@@ -1124,13 +1135,13 @@ func (s *Service) tagsByArticle(ctx context.Context, ids []pgtype.UUID) (map[str
 	if err != nil {
 		return nil, fmt.Errorf("list article tags: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	for _, r := range rows {
 		articleID := dbutil.UUIDStr(r.ArticleID)
 		nameEn := dbutil.TextPtr(r.NameEn)
 		result[articleID] = append(result[articleID], Tag{
 			ID:        dbutil.UUIDStr(r.ID),
-			Name:      dbutil.ResolveName(r.NameSv, nameEn, loc),
+			Name:      dbutil.ResolveName(r.NameSv, nameEn, language),
 			NameSv:    r.NameSv,
 			NameEn:    nameEn,
 			Color:     dbutil.TextPtr(r.Color),

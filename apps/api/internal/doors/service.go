@@ -79,24 +79,24 @@ func (s *Service) ListAccessPolicies(
 		return nil, fmt.Errorf("list door access policies: %w", err)
 	}
 	out := make([]DoorAccessPolicy, len(rows))
-	for i, r := range rows {
+	for i, row := range rows {
 		policy := DoorAccessPolicy{
-			ID:            dbutil.UUIDStr(r.ID),
-			DoorName:      r.DoorName,
-			Role:          dbutil.TextPtr(r.Role),
-			StudentID:     dbutil.TextPtr(r.StudentID),
-			StartDatetime: dbutil.TimePtr(r.StartDatetime),
-			EndDatetime:   dbutil.TimePtr(r.EndDatetime),
-			IsBan:         r.IsBan,
-			Information:   dbutil.TextPtr(r.Information),
+			ID:            dbutil.UUIDStr(row.ID),
+			DoorName:      row.DoorName,
+			Role:          dbutil.TextPtr(row.Role),
+			StudentID:     dbutil.TextPtr(row.StudentID),
+			StartDatetime: dbutil.TimePtr(row.StartDatetime),
+			EndDatetime:   dbutil.TimePtr(row.EndDatetime),
+			IsBan:         row.IsBan,
+			Information:   dbutil.TextPtr(row.Information),
 		}
-		if r.MemberID.Valid {
+		if row.MemberID.Valid {
 			policy.Member = &apitypes.Member{
-				ID:        dbutil.UUIDStr(r.MemberID),
-				StudentID: dbutil.TextPtr(r.StudentID),
-				FirstName: dbutil.TextPtr(r.MemberFirstName),
-				LastName:  dbutil.TextPtr(r.MemberLastName),
-				Nickname:  dbutil.TextPtr(r.MemberNickname),
+				ID:        dbutil.UUIDStr(row.MemberID),
+				StudentID: dbutil.TextPtr(row.StudentID),
+				FirstName: dbutil.TextPtr(row.MemberFirstName),
+				LastName:  dbutil.TextPtr(row.MemberLastName),
+				Nickname:  dbutil.TextPtr(row.MemberNickname),
 			}
 		}
 		out[i] = policy
@@ -109,7 +109,7 @@ func (s *Service) ListAccessPolicies(
 func (s *Service) CreateAccessPolicy(
 	ctx context.Context,
 	doorName string,
-	in DoorAccessPolicyInput,
+	input DoorAccessPolicyInput,
 ) (*DoorAccessPolicy, error) {
 	if err := auth.Require(ctx, apinames.DoorCreate); err != nil {
 		return nil, err
@@ -121,34 +121,34 @@ func (s *Service) CreateAccessPolicy(
 		return nil, fmt.Errorf("get door: %w", err)
 	}
 
-	if strings.TrimSpace(in.Subject) == "" {
+	if strings.TrimSpace(input.Subject) == "" {
 		return nil, invalidf("subject is required")
 	}
-	subjectType := in.Type
+	subjectType := input.Type
 	if subjectType == "" {
 		subjectType = "member"
 	}
 	if subjectType != "member" && subjectType != "role" {
 		return nil, invalidf("invalid type %q", subjectType)
 	}
-	mode := in.Mode
+	mode := input.Mode
 	if mode == "" {
 		mode = "allow"
 	}
 	if mode != "allow" && mode != "deny" {
 		return nil, invalidf("invalid mode %q", mode)
 	}
-	if in.StartDatetime != nil && in.EndDatetime != nil &&
-		in.EndDatetime.Before(*in.StartDatetime) {
+	if input.StartDatetime != nil && input.EndDatetime != nil &&
+		input.EndDatetime.Before(*input.StartDatetime) {
 		return nil, invalidf("endDatetime must not be before startDatetime")
 	}
-	if subjectType == "member" && in.EndDatetime == nil {
+	if subjectType == "member" && input.EndDatetime == nil {
 		return nil, invalidf("endDatetime is required for member rules")
 	}
-	if subjectType == "member" && (in.Reason == nil || strings.TrimSpace(*in.Reason) == "") {
+	if subjectType == "member" && (input.Reason == nil || strings.TrimSpace(*input.Reason) == "") {
 		return nil, invalidf("reason is required for member rules")
 	}
-	if mode == "deny" && (in.Reason == nil || strings.TrimSpace(*in.Reason) == "") {
+	if mode == "deny" && (input.Reason == nil || strings.TrimSpace(*input.Reason) == "") {
 		return nil, invalidf("reason is required for bans")
 	}
 	if subjectType == "role" && mode == "deny" {
@@ -158,34 +158,34 @@ func (s *Service) CreateAccessPolicy(
 	if subjectType == "member" {
 		if _, err := s.queries.GetMemberByStudentID(
 			ctx,
-			pgtype.Text{String: in.Subject, Valid: true},
+			pgtype.Text{String: input.Subject, Valid: true},
 		); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, invalidf("no member with studentId %q", in.Subject)
+				return nil, invalidf("no member with studentId %q", input.Subject)
 			}
 			return nil, fmt.Errorf("look up member: %w", err)
 		}
-	} else if !isVirtualRole(in.Subject) {
-		exists, err := s.queries.ExistsPositionWithPrefix(ctx, dbutil.EscapeLike(in.Subject)+"%")
+	} else if !isVirtualRole(input.Subject) {
+		exists, err := s.queries.ExistsPositionWithPrefix(ctx, dbutil.EscapeLike(input.Subject)+"%")
 		if err != nil {
 			return nil, fmt.Errorf("look up position: %w", err)
 		}
 		if !exists {
-			return nil, invalidf("no role/position matching %q", in.Subject)
+			return nil, invalidf("no role/position matching %q", input.Subject)
 		}
 	}
 
 	params := db.CreateDoorAccessPolicyParams{
 		DoorName:      doorName,
-		StartDatetime: dbutil.ToTimestamptz(in.StartDatetime),
-		EndDatetime:   dbutil.ToTimestamptz(in.EndDatetime),
+		StartDatetime: dbutil.ToTimestamptz(input.StartDatetime),
+		EndDatetime:   dbutil.ToTimestamptz(input.EndDatetime),
 		IsBan:         mode == "deny",
-		Information:   dbutil.ToText(in.Reason),
+		Information:   dbutil.ToText(input.Reason),
 	}
 	if subjectType == "member" {
-		params.StudentID = pgtype.Text{String: in.Subject, Valid: true}
+		params.StudentID = pgtype.Text{String: input.Subject, Valid: true}
 	} else {
-		params.Role = pgtype.Text{String: in.Subject, Valid: true}
+		params.Role = pgtype.Text{String: input.Subject, Valid: true}
 	}
 
 	row, err := s.queries.CreateDoorAccessPolicy(ctx, params)
@@ -392,24 +392,24 @@ func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberD
 	}
 	order := []groupKey{}
 	groups := map[groupKey]*group{}
-	for _, r := range rows {
-		key := groupKey{doorName: r.DoorName}
-		if r.StartDatetime.Valid {
-			key.start, key.hasStart = r.StartDatetime.Time, true
+	for _, row := range rows {
+		key := groupKey{doorName: row.DoorName}
+		if row.StartDatetime.Valid {
+			key.start, key.hasStart = row.StartDatetime.Time, true
 		}
-		if r.EndDatetime.Valid {
-			key.end, key.hasEnd = r.EndDatetime.Time, true
+		if row.EndDatetime.Valid {
+			key.end, key.hasEnd = row.EndDatetime.Time, true
 		}
 		role := "Du"
-		if r.Role.Valid {
-			role = r.Role.String
+		if row.Role.Valid {
+			role = row.Role.String
 		}
 		g, ok := groups[key]
 		if !ok {
 			g = &group{
-				verboseName: r.VerboseName,
-				start:       dbutil.TimePtr(r.StartDatetime),
-				end:         dbutil.TimePtr(r.EndDatetime),
+				verboseName: row.VerboseName,
+				start:       dbutil.TimePtr(row.StartDatetime),
+				end:         dbutil.TimePtr(row.EndDatetime),
 			}
 			groups[key] = g
 			order = append(order, key)
@@ -417,14 +417,14 @@ func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberD
 		g.roles = append(g.roles, role)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	out := make([]MemberDoorAccess, 0, len(order))
 	for _, key := range order {
-		g := groups[key]
+		group := groups[key]
 		var matchedPositionNames []string
 		for _, pos := range positions {
 			matches := false
-			for _, role := range g.roles {
+			for _, role := range group.roles {
 				if strings.HasPrefix(pos.ID, role) || (pos.BoardMember && role == "dsek.styr") {
 					matches = true
 					break
@@ -433,7 +433,7 @@ func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberD
 			if matches {
 				matchedPositionNames = append(
 					matchedPositionNames,
-					dbutil.ResolveName(pos.NameSv, dbutil.TextPtr(pos.NameEn), loc),
+					dbutil.ResolveName(pos.NameSv, dbutil.TextPtr(pos.NameEn), language),
 				)
 			}
 		}
@@ -444,10 +444,10 @@ func (s *Service) MemberAccess(ctx context.Context, studentID string) ([]MemberD
 		}
 		out = append(out, MemberDoorAccess{
 			Name:          key.doorName,
-			VerboseName:   g.verboseName,
+			VerboseName:   group.verboseName,
 			Roles:         roles,
-			StartDatetime: g.start,
-			EndDatetime:   g.end,
+			StartDatetime: group.start,
+			EndDatetime:   group.end,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

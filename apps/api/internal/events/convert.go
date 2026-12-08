@@ -10,12 +10,12 @@ import (
 // structurally identical (same SELECT list, same column order) so callers
 // convert with a plain Go type conversion, e.g.
 // toEventSummary(db.ListEventsRow(row), locale).
-func toEventSummary(row db.ListEventsRow, loc string) EventSummary {
+func toEventSummary(row db.ListEventsRow, language string) EventSummary {
 	shortSv := dbutil.TextPtr(row.ShortDescriptionSv)
 	shortEn := dbutil.TextPtr(row.ShortDescriptionEn)
 	var short *string
 	if shortSv != nil {
-		s := dbutil.ResolveName(*shortSv, shortEn, loc)
+		s := dbutil.ResolveName(*shortSv, shortEn, language)
 		short = &s
 	}
 
@@ -26,7 +26,7 @@ func toEventSummary(row db.ListEventsRow, loc string) EventSummary {
 			Name: dbutil.ResolveName(
 				row.CommitteeNameSv.String,
 				dbutil.TextPtr(row.CommitteeNameEn),
-				loc,
+				language,
 			),
 			NameSv:    row.CommitteeNameSv.String,
 			NameEn:    dbutil.TextPtr(row.CommitteeNameEn),
@@ -38,13 +38,13 @@ func toEventSummary(row db.ListEventsRow, loc string) EventSummary {
 	return EventSummary{
 		ID:      dbutil.UUIDStr(row.ID),
 		Slug:    dbutil.StringOr(dbutil.TextPtr(row.Slug), ""),
-		Title:   dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), loc),
+		Title:   dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), language),
 		TitleSv: row.TitleSv,
 		TitleEn: dbutil.TextPtr(row.TitleEn),
 		Description: dbutil.ResolveName(
 			row.DescriptionSv,
 			dbutil.TextPtr(row.DescriptionEn),
-			loc,
+			language,
 		),
 		DescriptionSv:      row.DescriptionSv,
 		DescriptionEn:      dbutil.TextPtr(row.DescriptionEn),

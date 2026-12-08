@@ -25,11 +25,11 @@ const nollningTagPrefix = "[NOLLNING]"
 // "discord_webhook_se"/"webhook_tags_se", so admins can change them
 // without a deploy.
 type RealWebhooker struct {
-	svc *Service
+	service *Service
 }
 
-func NewRealWebhooker(svc *Service) *RealWebhooker {
-	return &RealWebhooker{svc: svc}
+func NewRealWebhooker(service *Service) *RealWebhooker {
+	return &RealWebhooker{service: service}
 }
 
 var _ integrations.Webhooker = (*RealWebhooker)(nil)
@@ -60,9 +60,9 @@ type discordFooter struct {
 
 func (w *RealWebhooker) NotifyNewArticle(
 	ctx context.Context,
-	a integrations.ArticleNotification,
+	article integrations.ArticleNotification,
 ) error {
-	if a.Nollning {
+	if article.Nollning {
 		return nil
 	}
 	var tags []struct {
@@ -71,12 +71,12 @@ func (w *RealWebhooker) NotifyNewArticle(
 		NameEn *string
 		Color  *string
 	}
-	if len(a.TagIDs) > 0 {
-		tagUUIDs, err := dbutil.ParseUUIDs(a.TagIDs)
+	if len(article.TagIDs) > 0 {
+		tagUUIDs, err := dbutil.ParseUUIDs(article.TagIDs)
 		if err != nil {
 			return invalidf("invalid tag id: %v", err)
 		}
-		rows, err := w.svc.queries.ListTagsByIDs(ctx, tagUUIDs)
+		rows, err := w.service.queries.ListTagsByIDs(ctx, tagUUIDs)
 		if err != nil {
 			return fmt.Errorf("list tags: %w", err)
 		}
@@ -98,7 +98,7 @@ func (w *RealWebhooker) NotifyNewArticle(
 		}
 	}
 
-	settingRows, err := w.svc.queries.GetAdminSettings(
+	settingRows, err := w.service.queries.GetAdminSettings(
 		ctx,
 		[]string{"discord_webhook_se", "webhook_tags_se"},
 	)
@@ -121,7 +121,7 @@ func (w *RealWebhooker) NotifyNewArticle(
 			allowed[id] = true
 		}
 		matched := false
-		for _, id := range a.TagIDs {
+		for _, id := range article.TagIDs {
 			if allowed[id] {
 				matched = true
 				break
@@ -134,8 +134,8 @@ func (w *RealWebhooker) NotifyNewArticle(
 
 	var color *int
 	var footer string
-	if len(a.TagIDs) > 0 {
-		firstTagID := a.TagIDs[0]
+	if len(article.TagIDs) > 0 {
+		firstTagID := article.TagIDs[0]
 		for _, t := range tags {
 			if t.ID != firstTagID {
 				continue
@@ -156,10 +156,10 @@ func (w *RealWebhooker) NotifyNewArticle(
 	}
 
 	authorName, iconURL := "", (*string)(nil)
-	if a.AuthorID != "" {
-		authorUUID, err := dbutil.ParseUUID(a.AuthorID)
+	if article.AuthorID != "" {
+		authorUUID, err := dbutil.ParseUUID(article.AuthorID)
 		if err == nil {
-			row, err := w.svc.queries.GetAuthorForNotification(ctx, authorUUID)
+			row, err := w.service.queries.GetAuthorForNotification(ctx, authorUUID)
 			if err == nil {
 				first, last := "", ""
 				if row.FirstName.Valid {
@@ -178,18 +178,18 @@ func (w *RealWebhooker) NotifyNewArticle(
 	}
 
 	var content *string
-	if a.NotificationText != "" {
-		content = &a.NotificationText
+	if article.NotificationText != "" {
+		content = &article.NotificationText
 	}
 
 	origin := getOriginOrDefault()
 	payload := discordPayload{
 		Content: content,
 		Embeds: []discordEmbed{{
-			Title:       a.HeaderSv,
+			Title:       article.HeaderSv,
 			Author:      discordAuthor{Name: authorName, IconURL: iconURL},
-			URL:         fmt.Sprintf("%s/news/%s", origin, a.Slug),
-			Description: limitDescription(a.BodySv),
+			URL:         fmt.Sprintf("%s/news/%s", origin, article.Slug),
+			Description: limitDescription(article.BodySv),
 			Color:       color,
 			Footer:      discordFooter{Text: footer},
 			Timestamp:   time.Now().UTC().Format(time.RFC3339),
@@ -203,11 +203,11 @@ func (w *RealWebhooker) NotifyNewArticle(
 	// An article may be announced more than once (a retried or late
 	// scheduled send, an early publish). Only whoever claims it here posts,
 	// so it never shows up twice on Discord.
-	articleID, err := dbutil.ParseUUID(a.ArticleID)
+	articleID, err := dbutil.ParseUUID(article.ArticleID)
 	if err != nil {
 		return invalidf("invalid article id: %v", err)
 	}
-	claimed, err := w.svc.queries.ClaimArticleDiscordAnnouncement(ctx, articleID)
+	claimed, err := w.service.queries.ClaimArticleDiscordAnnouncement(ctx, articleID)
 	if err != nil {
 		return fmt.Errorf("claim discord announcement: %w", err)
 	}
@@ -217,11 +217,17 @@ func (w *RealWebhooker) NotifyNewArticle(
 
 	if err := postDiscordWebhook(ctx, webhookURL, body); err != nil {
 		// Give the claim back so a retry can post it.
-		if releaseErr := w.svc.queries.ReleaseArticleDiscordAnnouncement(
+		if releaseErr := w.service.queries.ReleaseArticleDiscordAnnouncement(
 			context.WithoutCancel(ctx),
 			articleID,
 		); releaseErr != nil {
-			slog.Error("notifications: release Discord claim", "slug", a.Slug, "err", releaseErr)
+			slog.Error(
+				"notifications: release Discord claim",
+				"slug",
+				article.Slug,
+				"err",
+				releaseErr,
+			)
 		}
 		return err
 	}
@@ -230,18 +236,23 @@ func (w *RealWebhooker) NotifyNewArticle(
 
 func postDiscordWebhook(ctx context.Context, webhookURL string, body []byte) error {
 	client := &http.Client{Timeout: 10 * time.Second}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhookURL, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		webhookURL,
+		bytes.NewReader(body),
+	)
 	if err != nil {
 		return fmt.Errorf("build discord request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Do(req)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := client.Do(request)
 	if err != nil {
 		return fmt.Errorf("discord webhook request: %w", err)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("discord webhook responded with %d", resp.StatusCode)
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("discord webhook responded with %d", response.StatusCode)
 	}
 	return nil
 }

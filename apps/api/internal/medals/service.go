@@ -28,16 +28,16 @@ var medalNames = map[string]struct{ sv, en string }{
 	"committee":       {"Utskottsmedalj", "Committee medal"},
 }
 
-func medalName(key, loc string) string {
+func medalName(key, language string) string {
 	n := medalNames[key]
-	if loc == "en" {
+	if language == "en" {
 		return n.en
 	}
 	return n.sv
 }
 
-func committeeMedalName(nameSv string, nameEn *string, loc string) string {
-	return medalName("committee", loc) + " — " + dbutil.ResolveName(nameSv, nameEn, loc)
+func committeeMedalName(nameSv string, nameEn *string, language string) string {
+	return medalName("committee", language) + " — " + dbutil.ResolveName(nameSv, nameEn, language)
 }
 
 // ErrNotFound is returned for a student id with no member.
@@ -107,19 +107,22 @@ func (s *Service) MemberMedals(
 	}
 	boardSems := filterAtMost(coveredSemesters(boardMandates), after)
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	out := []MemberMedal{}
 
 	if sem, ok := volunteerMedalSemester(volunteerSems); ok {
 		out = append(
 			out,
-			MemberMedal{Medal: medalName("volunteer", loc), After: semesters.String(sem)},
+			MemberMedal{Medal: medalName("volunteer", language), After: semesters.String(sem)},
 		)
 	}
 	if sem, ok := gammalOchAcklig(boardSems, volunteerSems); ok {
 		out = append(
 			out,
-			MemberMedal{Medal: medalName("gammalOchAcklig", loc), After: semesters.String(sem)},
+			MemberMedal{
+				Medal: medalName("gammalOchAcklig", language),
+				After: semesters.String(sem),
+			},
 		)
 	}
 	for _, c := range committees {
@@ -132,7 +135,7 @@ func (s *Service) MemberMedals(
 		sems := filterAtMost(coveredSemesters(committeeMandates), after)
 		if sem, ok := committeeMedalSemester(sems); ok {
 			out = append(out, MemberMedal{
-				Medal: committeeMedalName(c.NameSv, dbutil.TextPtr(c.NameEn), loc),
+				Medal: committeeMedalName(c.NameSv, dbutil.TextPtr(c.NameEn), language),
 				After: semesters.String(sem),
 			})
 		}
@@ -210,7 +213,7 @@ func (s *Service) MedalRecipients(
 		byMember[id] = append(byMember[id], info)
 	}
 
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	out := []MedalRecipients{}
 
 	var volunteerRecipients []string
@@ -240,7 +243,10 @@ func (s *Service) MedalRecipients(
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, MedalRecipients{Medal: medalName("volunteer", loc), Recipients: members})
+		out = append(
+			out,
+			MedalRecipients{Medal: medalName("volunteer", language), Recipients: members},
+		)
 	}
 	if len(gammalRecipients) > 0 {
 		members, err := s.membersByIDs(ctx, gammalRecipients)
@@ -249,7 +255,7 @@ func (s *Service) MedalRecipients(
 		}
 		out = append(
 			out,
-			MedalRecipients{Medal: medalName("gammalOchAcklig", loc), Recipients: members},
+			MedalRecipients{Medal: medalName("gammalOchAcklig", language), Recipients: members},
 		)
 	}
 
@@ -257,8 +263,8 @@ func (s *Service) MedalRecipients(
 	if err != nil {
 		return nil, fmt.Errorf("list committees with medals: %w", err)
 	}
-	for _, c := range committees {
-		committeeIDStr := dbutil.UUIDStr(c.ID)
+	for _, committee := range committees {
+		committeeIDStr := dbutil.UUIDStr(committee.ID)
 		var recipients []string
 		for _, cid := range candidateIDs {
 			id := dbutil.UUIDStr(cid)
@@ -281,7 +287,11 @@ func (s *Service) MedalRecipients(
 			return nil, err
 		}
 		out = append(out, MedalRecipients{
-			Medal:      committeeMedalName(c.NameSv, dbutil.TextPtr(c.NameEn), loc),
+			Medal: committeeMedalName(
+				committee.NameSv,
+				dbutil.TextPtr(committee.NameEn),
+				language,
+			),
 			Recipients: members,
 		})
 	}

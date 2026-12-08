@@ -17,7 +17,7 @@ type DoorNamePath struct {
 	Name string `path:"name" doc:"The door's internal name."`
 }
 
-func registerDoorRoutes(api huma.API, svc *doors.Service) {
+func registerDoorRoutes(api huma.API, service *doors.Service) {
 	tags := []string{"Doors"}
 
 	huma.Register(api, huma.Operation{
@@ -28,7 +28,7 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 		Summary:     "List doors",
 		Description: "Needs core:access:door:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []doors.Door }, error) {
-		items, err := svc.ListDoors(ctx)
+		items, err := service.ListDoors(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -43,7 +43,7 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 		Summary:     "List a door's access policies",
 		Description: "Every rule that hasn't ended, including ones that haven't started. Needs core:access:door:read.",
 	}, func(ctx context.Context, input *DoorNamePath) (*struct{ Body []doors.DoorAccessPolicy }, error) {
-		items, err := svc.ListAccessPolicies(ctx, input.Name)
+		items, err := service.ListAccessPolicies(ctx, input.Name)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -63,7 +63,7 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 		Body doors.DoorAccessPolicyInput
 	},
 	) (*struct{ Body doors.DoorAccessPolicy }, error) {
-		policy, err := svc.CreateAccessPolicy(ctx, input.Name, input.Body)
+		policy, err := service.CreateAccessPolicy(ctx, input.Name, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -83,7 +83,7 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 		IDPath
 	},
 	) (*struct{}, error) {
-		if err := svc.DeleteAccessPolicy(ctx, input.Name, input.ID); err != nil {
+		if err := service.DeleteAccessPolicy(ctx, input.Name, input.ID); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -97,7 +97,7 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 		Summary:     "List a member's door access",
 		Description: "Which doors the member can open now. Only for the member themselves; empty for anyone else.",
 	}, func(ctx context.Context, input *StudentIDPath) (*struct{ Body []doors.MemberDoorAccess }, error) {
-		items, err := svc.MemberAccess(ctx, input.StudentID)
+		items, err := service.MemberAccess(ctx, input.StudentID)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -110,10 +110,10 @@ func registerDoorRoutes(api huma.API, svc *doors.Service) {
 // through a door, one per line. Its output must not change (see
 // apps/web/src/routes/(app)/salto/README.md). It has no auth check: Salto
 // has no session, and the list is public.
-func SaltoHandler(svc *doors.Service) http.HandlerFunc {
+func SaltoHandler(service *doors.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		door := r.PathValue("door")
-		allowed, err := svc.ResolveAllowedStudentIDs(r.Context(), door)
+		allowed, err := service.ResolveAllowedStudentIDs(r.Context(), door)
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		if err != nil {
 			// Never an empty 200: Salto would lock everyone out. On a 503

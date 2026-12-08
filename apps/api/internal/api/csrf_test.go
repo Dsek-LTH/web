@@ -79,12 +79,12 @@ func TestCrossOriginProtection(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			reached = false
-			req := httptest.NewRequest(tc.method, "https://api.dsek.se/articles", nil)
+			request := httptest.NewRequest(tc.method, "https://api.dsek.se/articles", nil)
 			for k, v := range tc.headers {
-				req.Header.Set(k, v)
+				request.Header.Set(k, v)
 			}
 			rec := httptest.NewRecorder()
-			handler.ServeHTTP(rec, req)
+			handler.ServeHTTP(rec, request)
 			if rec.Code != tc.want {
 				t.Fatalf("status %d, want %d: %s", rec.Code, tc.want, rec.Body)
 			}

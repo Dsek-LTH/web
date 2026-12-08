@@ -8,7 +8,7 @@ import (
 // Mostly the cases of apps/web/src/lib/utils/youtube.test.ts.
 func TestYouTubeVideoID(t *testing.T) {
 	const id = "dQw4w9WgXcQ"
-	for _, in := range []string{
+	for _, input := range []string{
 		id,
 		"https://www.youtube.com/watch?v=" + id,
 		"https://youtube.com/watch?v=" + id + "&t=42",
@@ -23,8 +23,8 @@ func TestYouTubeVideoID(t *testing.T) {
 		"https://music.youtube.com/watch?v=" + id,
 		"  https://youtu.be/" + id + "  ",
 	} {
-		if got, err := YouTubeVideoID(in); err != nil || got != id {
-			t.Errorf("YouTubeVideoID(%q) = %q, %v; want %q", in, got, err, id)
+		if got, err := YouTubeVideoID(input); err != nil || got != id {
+			t.Errorf("YouTubeVideoID(%q) = %q, %v; want %q", input, got, err, id)
 		}
 	}
 	for _, in := range []string{

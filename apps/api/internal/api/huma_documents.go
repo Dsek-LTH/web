@@ -14,7 +14,7 @@ type storedFileOutput struct {
 	Body documents.StoredFile
 }
 
-func registerDocumentRoutes(api huma.API, svc *documents.Service) {
+func registerDocumentRoutes(api huma.API, service *documents.Service) {
 	tags := []string{"Documents"}
 
 	huma.Register(api, huma.Operation{
@@ -30,7 +30,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Year int                   `query:"year" required:"true"`
 	},
 	) (*struct{ Body []documents.Meeting }, error) {
-		meetings, err := svc.ListMeetings(ctx, string(input.Type), input.Year)
+		meetings, err := service.ListMeetings(ctx, string(input.Type), input.Year)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -59,7 +59,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 	) (*storedFileOutput, error) {
 		data := input.RawBody.Data()
 		file := documents.UploadFile{Filename: data.File.Filename, Data: data.File}
-		stored, err := svc.Upload(
+		stored, err := service.Upload(
 			ctx,
 			string(data.Type),
 			data.Year,
@@ -89,7 +89,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Body documents.MeetingBulkConflicts
 	}, error,
 	) {
-		out, err := svc.BulkConflicts(ctx, input.Body)
+		out, err := service.BulkConflicts(ctx, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -132,7 +132,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 				UploadFile: documents.UploadFile{Filename: f.Filename, Data: f},
 			}
 		}
-		result, err := svc.BulkUpload(
+		result, err := service.BulkUpload(
 			ctx, string(data.Type), data.Year, data.Paths, files, data.Overwrite, data.Skip,
 		)
 		if err != nil {
@@ -156,7 +156,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Body documents.MeetingDocumentInput
 	},
 	) (*struct{ Body documents.MeetingDocument }, error) {
-		doc, err := svc.Update(ctx, string(input.Type), input.Key, input.Body)
+		doc, err := service.Update(ctx, string(input.Type), input.Key, input.Body)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -176,7 +176,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Key  string                `query:"key"  required:"true" doc:"The file's id."`
 	},
 	) (*struct{}, error) {
-		if err := svc.Delete(ctx, string(input.Type), input.Key); err != nil {
+		if err := service.Delete(ctx, string(input.Type), input.Key); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -196,7 +196,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Body []documents.RequirementProfileFolder
 	}, error,
 	) {
-		folders, err := svc.ListRequirements(ctx, input.Year)
+		folders, err := service.ListRequirements(ctx, input.Year)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -214,7 +214,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Description: "Every folder requirement profiles have been uploaded to, in any year, for the upload " +
 			"form to suggest. Needs fileHandler:files:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []string }, error) {
-		folders, err := svc.ListRequirementFolders(ctx)
+		folders, err := service.ListRequirementFolders(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -241,7 +241,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 	) (*storedFileOutput, error) {
 		data := input.RawBody.Data()
 		file := documents.UploadFile{Filename: data.File.Filename, Data: data.File}
-		stored, err := svc.Upload(
+		stored, err := service.Upload(
 			ctx,
 			documents.UploadRequirement,
 			data.Year,
@@ -268,7 +268,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Key string `query:"key" required:"true" doc:"The file's id."`
 	},
 	) (*struct{}, error) {
-		if err := svc.DeleteRequirement(ctx, input.Key); err != nil {
+		if err := service.DeleteRequirement(ctx, input.Key); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -284,7 +284,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Summary:     "List miscellaneous files",
 		Description: "Files under public/miscellaneous in the files bucket (the admin file browser). Needs fileHandler:files:read.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []documents.StoredFile }, error) {
-		all, err := svc.ListMisc(ctx)
+		all, err := service.ListMisc(ctx)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -314,7 +314,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 			name = uuid.NewString()
 		}
 		file := documents.UploadFile{Filename: data.File.Filename, Data: data.File}
-		result, err := svc.UploadMisc(ctx, data.Prefix, name, file)
+		result, err := service.UploadMisc(ctx, data.Prefix, name, file)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}
@@ -333,7 +333,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Key string `query:"key" required:"true" doc:"The file's id."`
 	},
 	) (*struct{}, error) {
-		if err := svc.DeleteMisc(ctx, input.Key); err != nil {
+		if err := service.DeleteMisc(ctx, input.Key); err != nil {
 			return nil, humaServiceError(err)
 		}
 		return nil, nil
@@ -353,7 +353,7 @@ func registerDocumentRoutes(api huma.API, svc *documents.Service) {
 		Name string `path:"name" doc:"File name directly under public/miscellaneous."`
 	},
 	) (*rawOutput, error) {
-		data, err := svc.GetMisc(ctx, input.Name)
+		data, err := service.GetMisc(ctx, input.Name)
 		if err != nil {
 			return nil, humaServiceError(err)
 		}

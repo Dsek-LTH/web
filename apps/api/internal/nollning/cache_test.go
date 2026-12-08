@@ -29,10 +29,10 @@ func TestCurrentIsLookedUpOncePerRequest(t *testing.T) {
 		t.Skipf("database unreachable: %v", err)
 	}
 	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
-	svc := NewService(tx)
+	service := NewService(tx)
 
 	ctx = WithRequestCache(ctx)
-	before, err := svc.Current(ctx)
+	before, err := service.Current(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestCurrentIsLookedUpOncePerRequest(t *testing.T) {
 		RETURNING id::text`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	cached, err := svc.Current(ctx)
+	cached, err := service.Current(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestCurrentIsLookedUpOncePerRequest(t *testing.T) {
 		t.Errorf("Current changed within the request without a season write")
 	}
 	forgetCurrent(ctx)
-	after, err := svc.Current(ctx)
+	after, err := service.Current(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

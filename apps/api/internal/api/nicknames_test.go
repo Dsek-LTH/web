@@ -111,25 +111,25 @@ func TestMayHoldNicknameHandlesRecursiveTypes(t *testing.T) {
 // response may carry a nickname. The pages that show members do carry one
 // for a member, so the check can't pass by accident.
 func TestNoNicknamesWhenSignedOut(t *testing.T) {
-	e := requireDB(t)
+	env := requireDB(t)
 	signedOut := caller{
 		label:    "signed out with every policy",
 		identity: &auth.Identity{Roles: []string{"*"}, Policies: apinames.All()},
 	}
-	member := e.admin()
+	member := env.admin()
 
-	article := e.one(t, `
+	article := env.one(t, `
 		SELECT a.slug FROM articles a
 		JOIN authors au ON au.id = a.author_id
 		JOIN members m ON m.id = au.member_id
 		WHERE m.nickname IS NOT NULL AND au.custom_id IS NULL AND a.removed_at IS NULL
 			AND a.published_datetime <= now() AND a.nollning_season_id IS NULL
 		ORDER BY a.slug LIMIT 1`)
-	event := e.one(t, `
+	event := env.one(t, `
 		SELECT e.slug FROM events e JOIN members m ON m.id = e.author_id
 		WHERE m.nickname IS NOT NULL AND e.removed_at IS NULL AND e.slug IS NOT NULL
 		ORDER BY e.slug LIMIT 1`)
-	committee := e.one(t, `
+	committee := env.one(t, `
 		SELECT c.short_name FROM mandates md
 		JOIN members m ON m.id = md.member_id
 		JOIN positions p ON p.id = md.position_id
@@ -137,7 +137,7 @@ func TestNoNicknamesWhenSignedOut(t *testing.T) {
 		WHERE m.nickname IS NOT NULL AND md.start_date <= now() AND md.end_date >= now()
 			AND c.short_name IS NOT NULL
 		ORDER BY c.short_name LIMIT 1`)
-	position := e.one(t, `
+	position := env.one(t, `
 		SELECT md.position_id FROM mandates md JOIN members m ON m.id = md.member_id
 		WHERE m.nickname IS NOT NULL ORDER BY md.position_id LIMIT 1`)
 	showsMembers := []string{
@@ -154,18 +154,29 @@ func TestNoNicknamesWhenSignedOut(t *testing.T) {
 		}
 	}
 	nickname := []byte(`"nickname"`)
-	for _, p := range paths {
-		res := e.call(t, signedOut, http.MethodGet, p, nil)
-		if res.status >= 500 {
-			t.Errorf("GET %s as %s: %d %s", p, signedOut.label, res.status, truncate(res.body))
+	for _, path := range paths {
+		response := env.call(t, signedOut, http.MethodGet, path, nil)
+		if response.status >= 500 {
+			t.Errorf(
+				"GET %s as %s: %d %s",
+				path,
+				signedOut.label,
+				response.status,
+				truncate(response.body),
+			)
 		}
-		if bytes.Contains(res.body, nickname) {
-			t.Errorf("GET %s as %s: has a nickname: %s", p, signedOut.label, truncate(res.body))
+		if bytes.Contains(response.body, nickname) {
+			t.Errorf(
+				"GET %s as %s: has a nickname: %s",
+				path,
+				signedOut.label,
+				truncate(response.body),
+			)
 		}
 	}
 	for _, p := range showsMembers {
-		res := e.mustCall(t, member, http.MethodGet, p, nil)
-		if !bytes.Contains(res.body, nickname) {
+		response := env.mustCall(t, member, http.MethodGet, p, nil)
+		if !bytes.Contains(response.body, nickname) {
 			t.Errorf("GET %s as a member: no nickname, so the check above proves nothing", p)
 		}
 	}

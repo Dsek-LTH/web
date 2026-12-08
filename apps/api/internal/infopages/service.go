@@ -120,14 +120,14 @@ func (s *Service) load(ctx context.Context, row db.InfoPage) (*InfoSectionPage, 
 	if err != nil {
 		return nil, fmt.Errorf("list info sections: %w", err)
 	}
-	loc := locale.FromContext(ctx)
+	language := locale.FromContext(ctx)
 	page := &InfoSectionPage{
 		ID:        dbutil.UUIDStr(row.ID),
 		Slug:      row.Slug,
 		Aliases:   row.Aliases,
 		TitleSv:   row.TitleSv,
 		TitleEn:   dbutil.TextPtr(row.TitleEn),
-		Title:     dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), loc),
+		Title:     dbutil.ResolveName(row.TitleSv, dbutil.TextPtr(row.TitleEn), language),
 		Version:   row.Version,
 		UpdatedAt: row.UpdatedAt.Time,
 		Sections:  make([]InfoSection, len(sections)),
@@ -145,14 +145,14 @@ func (s *Service) load(ctx context.Context, row db.InfoPage) (*InfoSectionPage, 
 			Style:      SectionStyle(sec.Style),
 			HeadingSv:  dbutil.TextPtr(sec.HeadingSv),
 			HeadingEn:  dbutil.TextPtr(sec.HeadingEn),
-			Heading:    dbutil.ResolveNullableName(sec.HeadingSv, sec.HeadingEn, loc),
+			Heading:    dbutil.ResolveNullableName(sec.HeadingSv, sec.HeadingEn, language),
 			BodySv:     dbutil.TextPtr(sec.BodySv),
 			BodyEn:     dbutil.TextPtr(sec.BodyEn),
-			Body:       dbutil.ResolveNullableName(sec.BodySv, sec.BodyEn, loc),
+			Body:       dbutil.ResolveNullableName(sec.BodySv, sec.BodyEn, language),
 			Image:      dbutil.TextPtr(sec.Image),
 			ImageAltSv: dbutil.TextPtr(sec.ImageAltSv),
 			ImageAltEn: dbutil.TextPtr(sec.ImageAltEn),
-			ImageAlt:   dbutil.ResolveNullableName(sec.ImageAltSv, sec.ImageAltEn, loc),
+			ImageAlt:   dbutil.ResolveNullableName(sec.ImageAltSv, sec.ImageAltEn, language),
 		}
 	}
 	return page, nil
@@ -213,12 +213,12 @@ func validateSections(sections []InfoSectionInput) error {
 
 // Replace saves the whole page in one transaction: its title and aliases,
 // then every section (sections left out are deleted). It fails with
-// ErrVersionConflict if the page was saved after in.Version was loaded.
+// ErrVersionConflict if the page was saved after input.Version was loaded.
 // Needs info:page:update, or this page's own grant.
 func (s *Service) Replace(
 	ctx context.Context,
 	pageSlug string,
-	in InfoSectionPageInput,
+	input InfoSectionPageInput,
 ) (*InfoSectionPage, error) {
 	row, err := s.find(ctx, s.queries, pageSlug)
 	if err != nil {
@@ -230,13 +230,13 @@ func (s *Service) Replace(
 		return nil, err
 	}
 
-	titleSv := strings.TrimSpace(in.TitleSv)
+	titleSv := strings.TrimSpace(input.TitleSv)
 	if titleSv == "" {
 		return nil, invalidf("titleSv is required")
 	}
 	// A page's own slug needn't be an alias.
-	aliases := make([]string, 0, len(in.Aliases))
-	for _, alias := range in.Aliases {
+	aliases := make([]string, 0, len(input.Aliases))
+	for _, alias := range input.Aliases {
 		if alias == row.Slug || slices.Contains(aliases, alias) {
 			continue
 		}
@@ -245,7 +245,7 @@ func (s *Service) Replace(
 		}
 		aliases = append(aliases, alias)
 	}
-	if err := validateSections(in.Sections); err != nil {
+	if err := validateSections(input.Sections); err != nil {
 		return nil, err
 	}
 
@@ -263,23 +263,23 @@ func (s *Service) Replace(
 				return ErrSlugTaken
 			}
 		}
-		n, err := q.UpdateInfoPageIfVersion(ctx, db.UpdateInfoPageIfVersionParams{
+		rowsAffected, err := q.UpdateInfoPageIfVersion(ctx, db.UpdateInfoPageIfVersionParams{
 			ID:        row.ID,
-			Version:   in.Version,
+			Version:   input.Version,
 			TitleSv:   titleSv,
-			TitleEn:   optionalText(in.TitleEn),
+			TitleEn:   optionalText(input.TitleEn),
 			Aliases:   aliases,
 			UpdatedBy: actingMemberID(ctx),
 		})
 		if err != nil {
 			return fmt.Errorf("update info page: %w", err)
 		}
-		if n == 0 {
+		if rowsAffected == 0 {
 			return ErrVersionConflict
 		}
 
-		keep := make([]pgtype.UUID, len(in.Sections))
-		for i, sec := range in.Sections {
+		keep := make([]pgtype.UUID, len(input.Sections))
+		for i, sec := range input.Sections {
 			keep[i], _ = dbutil.ParseUUID(sec.ID) // validated above
 		}
 		if err := q.DeleteInfoSectionsExcept(ctx, db.DeleteInfoSectionsExceptParams{
@@ -288,8 +288,8 @@ func (s *Service) Replace(
 		}); err != nil {
 			return fmt.Errorf("delete removed sections: %w", err)
 		}
-		for i, sec := range in.Sections {
-			n, err := q.UpsertInfoSection(ctx, db.UpsertInfoSectionParams{
+		for i, sec := range input.Sections {
+			upserted, err := q.UpsertInfoSection(ctx, db.UpsertInfoSectionParams{
 				ID:         keep[i],
 				PageID:     row.ID,
 				Position:   int32(i), //nolint:gosec // at most 100 sections
@@ -305,7 +305,7 @@ func (s *Service) Replace(
 			if err != nil {
 				return fmt.Errorf("save section %d: %w", i, err)
 			}
-			if n == 0 {
+			if upserted == 0 {
 				return invalidf("section %s belongs to another page", sec.ID)
 			}
 		}
@@ -321,20 +321,20 @@ func (s *Service) Replace(
 	return s.load(ctx, saved)
 }
 
-// Create makes a page, slugged from in.Name, with an empty hero, and grants
+// Create makes a page, slugged from input.Name, with an empty hero, and grants
 // its creator the page's own update policy. Needs info:page:create.
 func (s *Service) Create(
 	ctx context.Context,
-	in InfoSectionPageCreateInput,
+	input InfoSectionPageCreateInput,
 ) (*InfoSectionPage, error) {
 	if err := auth.Require(ctx, apinames.InfoPageCreate); err != nil {
 		return nil, err
 	}
-	pageSlug := slug.Slugify(in.Name)
+	pageSlug := slug.Slugify(input.Name)
 	if !validSlug(pageSlug) {
-		return nil, invalidf("%q doesn't make a usable page address", in.Name)
+		return nil, invalidf("%q doesn't make a usable page address", input.Name)
 	}
-	titleSv := strings.TrimSpace(in.TitleSv)
+	titleSv := strings.TrimSpace(input.TitleSv)
 	if titleSv == "" {
 		return nil, invalidf("titleSv is required")
 	}
@@ -350,7 +350,7 @@ func (s *Service) Create(
 		id, err := q.CreateInfoPage(ctx, db.CreateInfoPageParams{
 			Slug:      pageSlug,
 			TitleSv:   titleSv,
-			TitleEn:   optionalText(in.TitleEn),
+			TitleEn:   optionalText(input.TitleEn),
 			UpdatedBy: actingMemberID(ctx),
 		})
 		if err != nil {
