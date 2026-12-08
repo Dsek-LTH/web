@@ -252,11 +252,15 @@ func main() {
 	}
 
 	// Stop on SIGTERM (every deploy) by finishing the requests in flight,
-	// then flushing traces.
+	// then the article announcements they started, then flushing traces.
 	server := &http.Server{Addr: addr, Handler: router}
 	stopping, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// ListenAndServe returns as soon as Shutdown starts, so main waits on
+	// this for the requests in flight to finish.
+	shutDown := make(chan struct{})
 	go func() {
+		defer close(shutDown)
 		<-stopping.Done()
 		slog.Info("shutting down")
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -269,6 +273,14 @@ func main() {
 	slog.Info("listening", "addr", addr)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logging.Fatal("serve", "err", err)
+	}
+	<-shutDown
+	// With the 10 s above and the 5 s below, under the pod's default 30 s
+	// termination grace period.
+	announcing, cancelAnnouncing := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancelAnnouncing()
+	if err := articleSvc.WaitForAnnouncements(announcing); err != nil {
+		slog.Error("announcements cut off by shutdown", "err", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
