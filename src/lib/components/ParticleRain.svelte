@@ -98,6 +98,12 @@
     }
   }
 
+  @media (max-width: 640px) {
+    .particle:nth-child(even) {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .particle {
       display: none;
