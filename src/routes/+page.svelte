@@ -85,7 +85,10 @@
 <main>
   <header class="relative h-screen">
     <div
-      class="absolute inset-0 z-[-10] bg-linear-to-t bg-[linear-gradient(to_right,rgba(0,0,0,0.9),rgba(0,0,0,0.7),rgba(0,0,0,0)),url('https://files.dsek.se/files/public/photos/hero2.webp')] bg-cover bg-center"
+      class="pointer-events-none absolute inset-0 z-[-20] bg-[url('https://files.dsek.se/files/public/photos/hero2.webp')] bg-cover bg-center"
+    ></div>
+    <div
+      class="pointer-events-none absolute inset-0 z-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.9),rgba(0,0,0,0.7),rgba(0,0,0,0))]"
     ></div>
     <div class="absolute top-1/4 z-10 px-10 pl-6 md:top-1/3 md:pl-10 lg:pl-44">
       <h1
