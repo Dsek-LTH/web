@@ -176,6 +176,7 @@ func TestArticleAccess(t *testing.T) {
 		env.gate(http.MethodPut, "/tags/"+tagID, map[string]any{"nameSv": "Authz tag 2"}, ok,
 			apinames.TagsUpdate),
 	)
+	env.check(t, env.gate(http.MethodDelete, "/tags/"+tagID, nil, ok, apinames.TagsDelete))
 }
 
 // hiddenOutcome is how a hidden article or event answers: as if it didn't

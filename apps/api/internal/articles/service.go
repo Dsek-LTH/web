@@ -29,9 +29,12 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/validate"
 )
 
-// ErrNotFound is returned when an article, comment, or tag lookup by
+// ErrNotFound is returned when an article or comment lookup by
 // identifier finds nothing.
 var ErrNotFound = errors.New("articles: not found")
+
+// ErrTagNotFound is returned when no tag has the given id.
+var ErrTagNotFound = errors.New("articles: tag not found")
 
 // ErrInvalidInput is wrapped into errors caused by malformed caller input
 // (e.g. a UUID that doesn't parse), so the API layer can map them to 422
@@ -646,25 +649,58 @@ func (s *Service) RemoveComment(ctx context.Context, slug, commentID string) err
 	return nil
 }
 
+// ListTags lists every tag with how many articles and events use it.
 func (s *Service) ListTags(ctx context.Context) ([]Tag, error) {
 	rows, err := s.queries.ListTags(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
+	countRows, err := s.queries.ListTagUseCounts(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("count tag uses: %w", err)
+	}
+	counts := make(map[pgtype.UUID]db.ListTagUseCountsRow, len(countRows))
+	for _, count := range countRows {
+		counts[count.ID] = count
+	}
 	language := locale.FromContext(ctx)
 	tags := make([]Tag, len(rows))
-	for i, r := range rows {
-		nameEn := dbutil.TextPtr(r.NameEn)
+	for i, row := range rows {
+		nameEn := dbutil.TextPtr(row.NameEn)
+		articleCount := int(counts[row.ID].ArticleCount)
+		eventCount := int(counts[row.ID].EventCount)
 		tags[i] = Tag{
-			ID:        dbutil.UUIDStr(r.ID),
-			Name:      dbutil.ResolveName(r.NameSv, nameEn, language),
-			NameSv:    r.NameSv,
-			NameEn:    nameEn,
-			Color:     dbutil.TextPtr(r.Color),
-			IsDefault: r.IsDefault.Bool,
+			ID:           dbutil.UUIDStr(row.ID),
+			Name:         dbutil.ResolveName(row.NameSv, nameEn, language),
+			NameSv:       row.NameSv,
+			NameEn:       nameEn,
+			Color:        dbutil.TextPtr(row.Color),
+			IsDefault:    row.IsDefault.Bool,
+			ArticleCount: &articleCount,
+			EventCount:   &eventCount,
 		}
 	}
 	return tags, nil
+}
+
+// DeleteTag deletes a tag, taking it off every article and event and out
+// of every member's subscriptions. Needs tags:delete.
+func (s *Service) DeleteTag(ctx context.Context, id string) error {
+	if err := auth.Require(ctx, apinames.TagsDelete); err != nil {
+		return err
+	}
+	tagID, err := dbutil.ParseUUID(id)
+	if err != nil {
+		return invalidf("invalid tag id: %v", err)
+	}
+	deleted, err := s.queries.DeleteTag(ctx, tagID)
+	if err != nil {
+		return fmt.Errorf("delete tag: %w", err)
+	}
+	if deleted == 0 {
+		return ErrTagNotFound
+	}
+	return nil
 }
 
 // CreateTag makes a tag. The tag admin page's create form only sends
@@ -717,7 +753,7 @@ func (s *Service) UpdateTag(ctx context.Context, id string, input TagInput) (*Ta
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
+			return nil, ErrTagNotFound
 		}
 		return nil, fmt.Errorf("update tag: %w", err)
 	}

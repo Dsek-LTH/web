@@ -10,11 +10,18 @@
   import { Button, buttonVariants } from "$lib/components/ui/button/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
   import * as Dialog from "$lib/components/ui/dialog/index.js";
+  import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
   import TagChip from "$lib/components/TagChip.svelte";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
   import * as m from "$paraglide/messages.js";
   import Pen from "@lucide/svelte/icons/pen";
   import Plus from "@lucide/svelte/icons/plus";
+  import Trash from "@lucide/svelte/icons/trash";
+  import { api } from "$lib/api/client";
+  import { invalidateAll } from "$app/navigation";
+  import { page } from "$app/state";
+  import { toast } from "$lib/stores/toast";
+  import apiNames from "$lib/utils/apiNames";
 
   let { data } = $props();
 
@@ -36,6 +43,8 @@
   } = updateForm;
 
   let editOpen = $state(false);
+  let deleteOpen = $state(false);
+  let tagToDelete = $state<(typeof data.tags)[number] | null>(null);
 
   function startEdit(tag: (typeof data.tags)[number]) {
     $updateFormData.id = tag.id;
@@ -43,6 +52,31 @@
     $updateFormData.nameEn = tag.nameEn;
     $updateFormData.color = tag.color ?? "#888888";
     editOpen = true;
+  }
+
+  // Only decides whether to show the button; Go checks tags:delete.
+  const canDelete = $derived(
+    !!page.data.user?.policies.includes(apiNames.TAGS.DELETE),
+  );
+
+  function startDelete(tag: (typeof data.tags)[number]) {
+    tagToDelete = tag;
+    deleteOpen = true;
+  }
+
+  // Deleting calls Go directly, with no SvelteKit action in between.
+  async function deleteTag() {
+    if (!tagToDelete) return;
+    const res = await api.DELETE("/tags/{id}", {
+      params: { path: { id: tagToDelete.id } },
+    });
+    if (res.error) {
+      toast(res.error.detail ?? m.news_errors_tagNotFound(), "error");
+      return;
+    }
+    deleteOpen = false;
+    toast(m.news_tags_tagDeleted(), "success");
+    await invalidateAll();
   }
 </script>
 
@@ -87,15 +121,28 @@
       {#each data.tags as tag (tag.id)}
         <div class="flex items-center justify-between gap-4 py-3">
           <TagChip {tag} />
-          <Button
-            variant="ghost"
-            size="sm"
-            class="flex items-center gap-2"
-            onclick={() => startEdit(tag)}
-          >
-            <Pen class="h-4 w-4" />
-            {m.news_tags_edit()}
-          </Button>
+          <div class="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              class="flex items-center gap-2"
+              onclick={() => startEdit(tag)}
+            >
+              <Pen class="h-4 w-4" />
+              {m.news_tags_edit()}
+            </Button>
+            {#if canDelete}
+              <Button
+                variant="ghost"
+                size="sm"
+                class="text-destructive flex items-center gap-2"
+                onclick={() => startDelete(tag)}
+              >
+                <Trash class="h-4 w-4" />
+                {m.delete_delete()}
+              </Button>
+            {/if}
+          </div>
         </div>
       {/each}
     </CardContent>
@@ -170,3 +217,28 @@
     </form>
   </Dialog.Content>
 </Dialog.Root>
+
+<AlertDialog.Root bind:open={deleteOpen}>
+  <AlertDialog.Content>
+    <AlertDialog.Header>
+      <AlertDialog.Title>
+        {m.news_tags_deleteConfirm({ name: tagToDelete?.name ?? "" })}
+      </AlertDialog.Title>
+      <AlertDialog.Description>
+        {m.news_tags_deleteConfirmDescription({
+          articles: tagToDelete?.articleCount ?? 0,
+          events: tagToDelete?.eventCount ?? 0,
+        })}
+      </AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Footer>
+      <AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
+      <AlertDialog.Action
+        onclick={deleteTag}
+        class={buttonVariants({ variant: "destructive" })}
+      >
+        {m.delete_delete()}
+      </AlertDialog.Action>
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>

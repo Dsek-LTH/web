@@ -2557,7 +2557,7 @@ export interface paths {
     };
     /**
      * List tags
-     * @description Every tag, including nollning ones. Tags are shared by articles, events and notification settings.
+     * @description Every tag, including nollning ones, with how many articles and events use it. Tags are shared by articles, events and notification settings.
      */
     get: operations["list-tags"];
     put?: never;
@@ -2586,7 +2586,11 @@ export interface paths {
      */
     put: operations["replace-tag"];
     post?: never;
-    delete?: never;
+    /**
+     * Delete a tag
+     * @description Needs tags:delete. Takes the tag off every article and event and out of every member's subscriptions.
+     */
+    delete: operations["delete-tag"];
     options?: never;
     head?: never;
     patch?: never;
@@ -4788,8 +4792,18 @@ export interface components {
       url: string;
     };
     Tag: {
+      /**
+       * Format: int64
+       * @description How many articles have the tag, removed and unpublished ones included. Only on GET /tags.
+       */
+      articleCount?: number;
       /** @description CSS color, e.g. #ff0000. */
       color?: string;
+      /**
+       * Format: int64
+       * @description How many events have the tag, removed ones included. Only on GET /tags.
+       */
+      eventCount?: number;
       id: string;
       /** @description New members are subscribed to default tags. */
       isDefault: boolean;
@@ -10722,6 +10736,35 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Tag"];
         };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "delete-tag": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       default: {

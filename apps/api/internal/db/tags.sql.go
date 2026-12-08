@@ -54,6 +54,55 @@ func (q *Queries) CreateTag(ctx context.Context, nameSv string) (Tag, error) {
 	return i, err
 }
 
+const deleteTag = `-- name: DeleteTag :execrows
+DELETE FROM tags WHERE id = $1
+`
+
+// Its links to articles, events and subscriptions go with it (ON DELETE
+// CASCADE).
+func (q *Queries) DeleteTag(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTag, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listTagUseCounts = `-- name: ListTagUseCounts :many
+SELECT t.id,
+       (SELECT count(*) FROM _article_tags a WHERE a."B" = t.id) AS article_count,
+       (SELECT count(*) FROM _event_tags e WHERE e."B" = t.id) AS event_count
+FROM tags t
+`
+
+type ListTagUseCountsRow struct {
+	ID           pgtype.UUID `json:"id"`
+	ArticleCount int64       `json:"article_count"`
+	EventCount   int64       `json:"event_count"`
+}
+
+// How many articles and events have each tag; deleting a tag takes it off
+// all of them.
+func (q *Queries) ListTagUseCounts(ctx context.Context) ([]ListTagUseCountsRow, error) {
+	rows, err := q.db.Query(ctx, listTagUseCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTagUseCountsRow{}
+	for rows.Next() {
+		var i ListTagUseCountsRow
+		if err := rows.Scan(&i.ID, &i.ArticleCount, &i.EventCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTags = `-- name: ListTags :many
 SELECT id, name_sv, name_en, color, is_default FROM tags ORDER BY name_sv
 `

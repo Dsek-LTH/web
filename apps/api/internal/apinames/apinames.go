@@ -20,9 +20,10 @@ const (
 	WebshopCreate = "webshop:create"
 	WebshopManage = "webshop:manage"
 
-	// TagsCreate/TagsUpdate gate the tag admin page (/news/tags).
+	// TagsCreate/TagsUpdate/TagsDelete gate the tag admin page (/news/tags).
 	TagsCreate = "tags:create"
 	TagsUpdate = "tags:update"
+	TagsDelete = "tags:delete"
 
 	EventCreate        = "event:create"
 	EventRead          = "event:read"
@@ -189,6 +190,7 @@ func All() []string {
 		NewsArticleCommentDelete,
 		TagsCreate,
 		TagsUpdate,
+		TagsDelete,
 		WebshopCreate,
 		WebshopManage,
 		EventCreate,

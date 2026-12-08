@@ -51,6 +51,9 @@ type Tag struct {
 	NameEn    *string `json:"nameEn,omitempty"`
 	Color     *string `json:"color,omitempty"  doc:"CSS color, e.g. #ff0000."`
 	IsDefault bool    `json:"isDefault"        doc:"New members are subscribed to default tags."`
+	// Only GET /tags counts uses, for the tag admin page's delete dialog.
+	ArticleCount *int `json:"articleCount,omitempty" doc:"How many articles have the tag, removed and unpublished ones included. Only on GET /tags."`
+	EventCount   *int `json:"eventCount,omitempty"   doc:"How many events have the tag, removed ones included. Only on GET /tags."`
 }
 
 type Comment struct {

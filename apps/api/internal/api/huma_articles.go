@@ -262,7 +262,7 @@ func registerArticleRoutes(api huma.API, service *articles.Service) {
 		Path:        "/tags",
 		Tags:        tags,
 		Summary:     "List tags",
-		Description: "Every tag, including nollning ones. Tags are shared by articles, events and notification settings.",
+		Description: "Every tag, including nollning ones, with how many articles and events use it. Tags are shared by articles, events and notification settings.",
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body []articles.Tag }, error) {
 		all, err := service.ListTags(ctx)
 		if err != nil {
@@ -304,6 +304,24 @@ func registerArticleRoutes(api huma.API, service *articles.Service) {
 			return nil, humaServiceError(err)
 		}
 		return &tagOutput{Body: *tag}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "delete-tag",
+		Method:        http.MethodDelete,
+		Path:          "/tags/{id}",
+		Tags:          tags,
+		Summary:       "Delete a tag",
+		Description:   "Needs tags:delete. Takes the tag off every article and event and out of every member's subscriptions.",
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	},
+	) (*struct{}, error) {
+		if err := service.DeleteTag(ctx, input.ID); err != nil {
+			return nil, humaServiceError(err)
+		}
+		return nil, nil
 	})
 
 	huma.Register(api, huma.Operation{

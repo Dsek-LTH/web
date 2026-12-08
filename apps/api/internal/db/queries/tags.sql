@@ -1,6 +1,19 @@
 -- name: ListTags :many
 SELECT id, name_sv, name_en, color, is_default FROM tags ORDER BY name_sv;
 
+-- name: ListTagUseCounts :many
+-- How many articles and events have each tag; deleting a tag takes it off
+-- all of them.
+SELECT t.id,
+       (SELECT count(*) FROM _article_tags a WHERE a."B" = t.id) AS article_count,
+       (SELECT count(*) FROM _event_tags e WHERE e."B" = t.id) AS event_count
+FROM tags t;
+
+-- name: DeleteTag :execrows
+-- Its links to articles, events and subscriptions go with it (ON DELETE
+-- CASCADE).
+DELETE FROM tags WHERE id = sqlc.arg('id');
+
 -- name: ListTagsForArticles :many
 SELECT t."A" AS article_id, tags.id, tags.name_sv, tags.name_en, tags.color, tags.is_default
 FROM _article_tags t

@@ -142,6 +142,9 @@ type Querier interface {
 	DeleteNotifications(ctx context.Context, arg DeleteNotificationsParams) error
 	DeletePhadderGroup(ctx context.Context, id pgtype.UUID) error
 	DeleteSongBookEntry(ctx context.Context, arg DeleteSongBookEntryParams) (int64, error)
+	// Its links to articles, events and subscriptions go with it (ON DELETE
+	// CASCADE).
+	DeleteTag(ctx context.Context, id pgtype.UUID) (int64, error)
 	// pattern is built by the caller as "{prefix}%", with prefix's own LIKE
 	// wildcards escaped (dbutil.EscapeLike), so this is a literal prefix match.
 	ExistsPositionWithPrefix(ctx context.Context, pattern string) (bool, error)
@@ -556,6 +559,9 @@ type Querier interface {
 	// the given positions - the role-based half of salto's allowed-student
 	// list.
 	ListStudentIDsForActivePositions(ctx context.Context, positionIds []string) ([]pgtype.Text, error)
+	// How many articles and events have each tag; deleting a tag takes it off
+	// all of them.
+	ListTagUseCounts(ctx context.Context) ([]ListTagUseCountsRow, error)
 	ListTags(ctx context.Context) ([]Tag, error)
 	// Used by the Discord webhook to check for a NOLLNING-prefixed tag and pick
 	// the embed's color/footer from the article's first tag.

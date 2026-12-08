@@ -44,6 +44,7 @@ var notFound = []struct {
 	what string
 }{
 	{articles.ErrNotFound, "article"},
+	{articles.ErrTagNotFound, "tag"},
 	{events.ErrNotFound, "event"},
 	{members.ErrNotFound, "member"},
 	{committees.ErrNotFound, "committee, position or mandate"},
