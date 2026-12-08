@@ -40,6 +40,7 @@ import (
 	"github.com/dsek-lth/web/apps/api/internal/markdown"
 	"github.com/dsek-lth/web/apps/api/internal/medals"
 	"github.com/dsek-lth/web/apps/api/internal/members"
+	"github.com/dsek-lth/web/apps/api/internal/metrics"
 	"github.com/dsek-lth/web/apps/api/internal/nollning"
 	"github.com/dsek-lth/web/apps/api/internal/notifications"
 	"github.com/dsek-lth/web/apps/api/internal/pings"
@@ -70,6 +71,9 @@ func main() {
 		logging.Fatal("connect to database", "err", err)
 	}
 	defer pool.Close()
+	if err := metrics.RegisterPool(pool); err != nil {
+		logging.Fatal("export database pool metrics", "err", err)
+	}
 
 	slog.Info("connected to database")
 
