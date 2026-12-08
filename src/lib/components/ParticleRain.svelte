@@ -38,6 +38,10 @@
   };
 
   let pieces = $state<Piece[]>([]);
+  let scrollY = $state(0);
+  let parallax = $derived(
+    `translate3d(0, clamp(0px, ${scrollY * 0.15}px, 10vh), 0)`,
+  );
 
   onMount(() => {
     pieces = Array.from({ length: count }, (_, i) => {
@@ -56,8 +60,11 @@
   });
 </script>
 
+<svelte:window bind:scrollY />
+
 <div
-  class="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+  class="pointer-events-none fixed inset-x-0 top-0 bottom-[-10vh] z-[-1] overflow-hidden"
+  style:transform={parallax}
   aria-hidden="true"
 >
   {#each pieces as piece, i (i)}
