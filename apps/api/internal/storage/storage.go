@@ -269,6 +269,17 @@ func ExtensionOf(filename string) string {
 	return filename[i+1:]
 }
 
+// WithoutExtension is filename without the part from its last "." on, or
+// all of it if there's no "." after its first character (".hidden" has no
+// extension).
+func WithoutExtension(filename string) string {
+	i := strings.LastIndex(filename, ".")
+	if i <= 0 {
+		return filename
+	}
+	return filename[:i]
+}
+
 // PreparedFilename sanitizes name and appends originalFilename's
 // extension.
 func PreparedFilename(name, originalFilename string) string {

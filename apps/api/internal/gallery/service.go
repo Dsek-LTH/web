@@ -446,7 +446,13 @@ func (s *Service) Create(
 	// numbering the later ones keeps them from overwriting each other.
 	taken := make(map[string]bool, len(files))
 	for i, f := range files {
-		name := storage.PreparedFilenameWithExt(f.Filename, processed[i].Ext)
+		// The picture is stored in the format it was re-encoded to, so its
+		// original extension goes (IMG_0001.HEIC.jpg would be misleading,
+		// and IMG_0001.jpg.jpg is what keeping it gave).
+		name := storage.PreparedFilenameWithExt(
+			storage.WithoutExtension(f.Filename),
+			processed[i].Ext,
+		)
 		base := strings.TrimSuffix(name, "."+processed[i].Ext)
 		for n := 2; taken[name]; n++ {
 			name = fmt.Sprintf("%s-%d.%s", base, n, processed[i].Ext)
@@ -465,7 +471,7 @@ func (s *Service) Create(
 		key: coverPrefix(
 			albumID,
 		) + storage.PreparedFilenameWithExt(
-			coverFile.Filename,
+			storage.WithoutExtension(coverFile.Filename),
 			coverImg.Ext,
 		),
 		img: coverImg,
