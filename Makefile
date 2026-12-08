@@ -16,7 +16,7 @@ ACTIONLINT := go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 # Prettier for the files outside the web app (which formats itself), at
 # the version apps/web locks, without a package.json in the root.
-PRETTIER := pnpm dlx prettier@3.9.10
+PRETTIER := pnpm --silent dlx prettier@3.9.10
 ROOT_FILES := README.md AGENTS.md .github docker-compose.yml podman-dev.yaml \
 	lefthook.yml $(POPPLER)/*.js $(POPPLER)/*.md $(POPPLER)/package.json
 
@@ -108,19 +108,19 @@ dev-api: ## Run the API with hot reload
 	cd $(API) && $(MAKE) dev
 
 dev-web: ## Run the web app's dev server
-	cd $(WEB) && pnpm dev
+	cd $(WEB) && pnpm --silent dev
 
 generate: ## sqlc, then the web app's API types: after a query or API change
 	$(call step,sqlc generate)
 	cd $(API) && $(MAKE) generate
 	$(call step,API types)
-	cd $(WEB) && pnpm generate:api
+	cd $(WEB) && pnpm --silent generate:api
 
 fmt: ## Format both apps and the files outside them
 	$(call step,goimports + golines)
 	cd $(API) && $(MAKE) format
 	$(call step,Prettier on the web app)
-	cd $(WEB) && pnpm format:fix
+	cd $(WEB) && pnpm --silent format:fix
 	$(call step,Prettier on the root files)
 	$(PRETTIER) --write $(ROOT_FILES)
 
@@ -142,13 +142,13 @@ lint-api: ## go vet, golangci-lint, sqlc's generated code being current, schema.
 
 lint-web: ## eslint, Prettier, svelte-check and the translations
 	$(call step,eslint)
-	cd $(WEB) && pnpm lint --max-warnings 0
+	cd $(WEB) && pnpm --silent lint --max-warnings 0
 	$(call step,Prettier)
-	cd $(WEB) && pnpm format
+	cd $(WEB) && pnpm --silent format
 	$(call step,svelte-check)
-	cd $(WEB) && pnpm check --fail-on-warnings
+	cd $(WEB) && pnpm --silent check --fail-on-warnings
 	$(call step,translations)
-	cd $(WEB) && pnpm check-translations
+	cd $(WEB) && pnpm --silent check-translations
 
 lint-ci: ## actionlint on the GitHub workflows
 	$(call step,actionlint)
@@ -166,15 +166,15 @@ test-api: ## The Go tests (the ones needing Postgres skip without it)
 
 test-web: ## The vitest tests
 	$(call step,vitest)
-	cd $(WEB) && pnpm test
+	cd $(WEB) && pnpm --silent test:unit
 
 api-types: ## Fail if the web app's API types are stale
 	$(call step,generate:api and diff)
-	cd $(WEB) && pnpm generate:api && git diff --exit-code src/lib/api/schema.d.ts
+	cd $(WEB) && pnpm --silent generate:api && git diff --exit-code src/lib/api/schema.d.ts
 
 e2e: ## The Playwright tests (see "End-to-end tests" in AGENTS.md)
 	$(call step,Playwright)
-	cd $(WEB) && pnpm test:integration
+	cd $(WEB) && pnpm --silent test:integration
 
 api-diff: ## Breaking API changes against BASE (default main), as CI checks
 	$(call step,oasdiff breaking against $(BASE))
