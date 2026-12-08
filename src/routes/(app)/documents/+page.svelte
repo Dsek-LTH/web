@@ -35,6 +35,9 @@
 
   let type = $derived(page.url.searchParams.get("type"));
   let year = $derived(page.url.searchParams.get("year"));
+  // Board and SRD meetings never have agenda documents, so only show that
+  // quick link on the other tabs (the default tab is board meetings).
+  let showAgenda = $derived(type === "guild-meeting" || type === "other");
   // Changing year or tab should select the newest meeting again, while
   // filtering the list should keep the current selection when possible.
   let listScope = $derived(`${year ?? ""}|${type ?? ""}`);
@@ -241,6 +244,7 @@
           <div class="w-full">
             <MeetingRow
               {meeting}
+              {showAgenda}
               selected={selectedMeeting === meeting.name}
               onSelect={() => selectMeeting(meeting.name)}
             />
