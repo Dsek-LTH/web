@@ -1,17 +1,20 @@
 <script lang="ts">
-  export let notificationCount: number | undefined = undefined;
+  let { notificationCount }: { notificationCount: number | undefined } =
+    $props();
 
-  const sendNotificationCountToApp = async (count: number | undefined) => {
-    if (count === undefined) return;
-    // this event is listened to by the app, to update the badge count
-    window.unreadNotificationCount = count; // set value, in case this is run before injected javascript by app
+  // Tells the native app the unread count so it can set the icon badge. An
+  // effect, because it only runs in the browser: during SSR `window` doesn't
+  // exist, and the throw escaped as an unhandled rejection that took the
+  // whole Node process down.
+  $effect(() => {
+    if (notificationCount === undefined) return;
+    // Stored in case this runs before the app's injected JavaScript has
+    // added its listener, which reads the value when it starts.
+    window.unreadNotificationCount = notificationCount;
     window.dispatchEvent(
-      // send event, in case app is ready and has event handler
       new CustomEvent("unreadNotificationCount", {
-        detail: { count },
+        detail: { count: notificationCount },
       }),
     );
-  };
-
-  $: (() => sendNotificationCountToApp(notificationCount))();
+  });
 </script>
