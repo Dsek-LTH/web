@@ -53,7 +53,7 @@ func Setup(ctx context.Context) func(context.Context) {
 		return func(context.Context) {}
 	}
 	provider := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(exporter),
+		sdktrace.WithBatcher(redactingExporter{SpanExporter: exporter}),
 		sdktrace.WithResource(serviceResource),
 	)
 	otel.SetTracerProvider(provider)
