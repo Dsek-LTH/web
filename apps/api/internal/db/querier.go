@@ -63,6 +63,7 @@ type Querier interface {
 	// on for it and a registered device.
 	CountAnnouncementAudience(ctx context.Context, tagIds []pgtype.UUID) (CountAnnouncementAudienceRow, error)
 	CountArticleSlugsWithPrefix(ctx context.Context, dollar_1 pgtype.Text) (int64, error)
+	// The same filters as ListArticles.
 	CountArticles(ctx context.Context, arg CountArticlesParams) (int64, error)
 	CountBookablesByID(ctx context.Context, ids []pgtype.UUID) (int64, error)
 	CountDoorsByName(ctx context.Context, names []string) (int64, error)
@@ -362,7 +363,12 @@ type Querier interface {
 	// author (member / mandate+position / custom author) + comment & like
 	// counts. Duplicated across ListArticles/GetArticleBySlug/GetArticleRowBySlug
 	// because sqlc has no macro/fragment support.
-	// Scheduled articles soonest first, published ones newest first.
+	// The page is picked from articles alone, with the author filters as
+	// EXISTS subqueries that only run when they're set, and only the page's
+	// rows get the joins and counts. Joining authors and members while
+	// filtering let a bad plan compare every article with every member
+	// (millions of rows for a page of ten); see the plan_cache_mode comment
+	// in pool.go.
 	ListArticles(ctx context.Context, arg ListArticlesParams) ([]ListArticlesRow, error)
 	// Same visibility rule as the public article list (published, not
 	// scheduled for later, not removed).
