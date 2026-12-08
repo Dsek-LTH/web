@@ -54,8 +54,10 @@ var tracer = otel.Tracer("github.com/dsek-lth/web/apps/api/internal/images")
 
 // slots bounds how many pictures are decoded at once across every caller
 // (article images, album uploads, concurrent requests), since a decoded
-// picture can take up to maxDecodedBytes.
-var slots = make(chan struct{}, 2)
+// picture can take up to maxDecodedBytes: 800 MB at worst with four. With
+// two, an album of 70 pictures spent 10 s waiting for them while the API
+// used half a core.
+var slots = make(chan struct{}, 4)
 
 // jpegQuality is the quality the result is encoded with when it's a JPEG.
 const jpegQuality = 85
