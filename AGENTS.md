@@ -1,15 +1,17 @@
 # AGENTS.md
 
+This file holds rules for how code is written, and every agent session
+loads it, so keep it short. State each rule once; when you learn
+something, rewrite the rule it changes instead of appending a note.
+Explanations, investigations and findings go in commit messages, code
+comments or `docs/`, not here.
+
 The website of the D-guild (D-sektionen inom TLTH), www.dsek.se. The Go API
 (`apps/api`) owns all data, validation and authorization; the SvelteKit app
 (`apps/web`) renders pages and calls it, with no database of its own.
 `docs/development.md` covers setup, mocks, tests, auth, observability and
 deployment; `make` lists every command.
 
-- `apps/api`: `cmd/api` wires everything; `internal/<domain>` is one
-  package per domain (a `Service` wrapping sqlc's `*db.Queries`);
-  `internal/api` is the HTTP layer; `internal/db` is schema, queries,
-  migrations and generated code.
 - Dev: `make db` (Postgres, Meilisearch, poppler; migrates and seeds), then
   `make dev` (API on 8090, web on 5173). `AUTH_MOCK=true` in
   `apps/api/.env` makes every request a member holding every policy.
@@ -28,6 +30,64 @@ deployment; `make` lists every command.
   (see Gotchas). After routing or load changes: `make e2e`.
 - One Go test: `go test ./... -run TestName` in `apps/api`. Tests needing
   Postgres skip without it, so run them with `make db` up.
+
+## Where code goes
+
+### Go (`apps/api`)
+
+Requests flow `internal/api` (huma) → `internal/<domain>` (`Service`) →
+sqlc's `*db.Queries` → Postgres. Each layer only calls the one below it
+(`huma_me.go`, which reads the identity and a few queries for `GET /me`,
+is the exception).
+
+- `cmd/api/main.go` wires everything: config, the pool, each domain's
+  `NewService`, and `api.Services` for the router. The other `cmd/`s are
+  separate binaries (migrate, seed, openapi, seed-documents).
+- `internal/api/huma_<domain>.go` holds one domain's routes: a
+  `register<Domain>Routes(api, service)` called from `registerRoutes`, its
+  unexported `...Input`/`...Output` wrapper structs (path, query, `Body`),
+  and handlers that translate between those and the service, nothing more.
+  No SQL, policy checks or business rules here.
+- `internal/<domain>` is one package per domain:
+  - `service.go` - `Service`, `NewService`, the domain's sentinel errors
+    (`ErrNotFound`, `ErrInvalidInput`, ...) and its operations. Methods
+    take `ctx` and plain parameters or a `...Params`/`...Input` struct,
+    call `auth.Require`, validate, run queries and return DTOs. Split large
+    domains into more files by topic (`calendar.go`, `announcements.go`).
+  - `types.go` - the exported DTOs the API sends and receives, with their
+    `json`/`doc` tags and enum `Schema` methods.
+  - `convert.go` - `to<Thing>` functions mapping sqlc rows to DTOs
+    (resolving translations and redactions), with `internal/dbutil`'s
+    pgtype helpers.
+  - Multi-statement writes run in one transaction through the service's
+    `pgx.BeginFunc` helper with `s.queries.WithTx(tx)`.
+- Outside services (Discord, push, file storage) are interfaces in
+  `internal/integrations` with mocks, injected through `NewService`.
+- Small shared packages hold what several domains need: `apitypes` (shared
+  DTOs and `EnumSchema`), `apinames` (policies), `dbutil`, `validate`,
+  `sanitize`, `slug`, `locale`. A domain may use another domain's exported
+  helpers (`comments.CanDelete`, `nollning.StabenViewFor`); never import
+  `internal/api` from a domain.
+- `internal/db`: `schema.sql`, `queries/<domain>.sql` and `migrations/` are
+  hand-written; the rest is sqlc's output.
+
+### Frontend (`apps/web/src`)
+
+- `routes/(app)/<section>/` holds a section's pages and the components
+  only it uses, next to them (`news/Article.svelte`,
+  `news/RemoveArticleDialog.svelte`). `(nollning)` is the nollning site.
+  Loads are `+page.ts`; `+page.server.ts` only when they need the server
+  (see Frontend below).
+- `lib/<domain>/` (`lib/news`, `lib/events`, ...) holds code several
+  routes of one domain share: zod schemas, types, helpers and their tests,
+  with server-only parts (form actions) in `lib/<domain>/server/`.
+- `lib/components/` holds components used across sections;
+  `lib/components/ui/` is shadcn-svelte (added with its CLI, built on
+  bits-ui). Use those primitives before writing new ones.
+- `lib/utils/` holds small generic helpers; `lib/server/` code that only
+  runs on the server. `lib/api/` is the generated API client.
+- Translations are paraglide messages in `src/translations/{sv,en}.json`,
+  used as `m.key()` from `$paraglide/messages`.
 
 ## Go owns validation and authorization
 
@@ -68,11 +128,40 @@ Idiomatic Go, with descriptive names: full words (`member`, `row`,
   within a few lines.
 - No made-up abbreviations (`occ`, `km`, `uid`). `varnamelen` catches short
   names, not abbreviations, so review those.
+- Wrap errors with what was being done, prefixed by the package:
+  `fmt.Errorf("articles: publish %s: %w", slug, err)`. Callers compare
+  with `errors.Is` against the domain's sentinel errors, never by message;
+  wrap caller mistakes in `ErrInvalidInput` so they answer 422.
+- Pass the request's `ctx` down; `context.Background()` only in `main`
+  and background jobs.
+- Accept interfaces where a dependency is swapped in tests
+  (`integrations`), concrete types otherwise; return structs. No
+  package-level mutable state.
+- Table-driven tests (a `tc` per case) where cases share a shape; use the
+  standard `testing` package.
 - Log with `slog` attributes
   (`slog.Error("articles: post to Discord", "slug", slug, "err", err)`), not
-  formatted strings.
+  formatted strings. Never log tokens, cookies or authorization headers.
 - Rename identifiers with `gopls rename`; `gofmt -r` also renames
   same-named fields and selectors.
+
+## Svelte and TypeScript style
+
+- Svelte 5 runes only: `$props`, `$state`, `$derived`, and `$effect`
+  only for syncing with something outside Svelte (derive values instead).
+  Snippets instead of slots, `onclick` instead of `on:click`, `$app/state`
+  instead of `$app/stores`, and no new `svelte/store` stores.
+- Type props inline on the destructure
+  (`let { slug, children }: { slug: string; children: Snippet } = $props()`);
+  API data uses the generated schema types (see Frontend).
+- No `any`: narrow `unknown`, or fix the type.
+- Keep components small: when one does several things or passes many
+  props down, split it, and move logic that isn't markup into a `.ts`
+  module next to it (`news/likes.ts`) with a test.
+- Style with Tailwind classes and the theme's colour tokens, not
+  hard-coded colours; a `<style>` block only for what Tailwind can't
+  express (keyframes, complex animations).
+- All user-facing text goes through paraglide, in both `sv` and `en`.
 
 ## Comments
 
@@ -80,6 +169,11 @@ Comments say what the code does and why, for a reader who never saw the
 old SvelteKit/Prisma app. Mention the old app only when it is the real
 reason (data it wrote to production, URLs or ids other clients still use).
 No "ported from", no PR or issue numbers, no phase or task names.
+
+Commit messages: an imperative, sentence-case subject of at most 72
+characters without a type prefix, then a short prose body, wrapped at 72,
+on what changes and why, including anything a deployer must do. A merge of
+`main` names the upstream PRs it brings in and how they were ported.
 
 ## API
 
