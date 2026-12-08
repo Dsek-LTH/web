@@ -67,7 +67,7 @@ func TestSessionForMissingMemberIsAnonymous(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := httptest.NewRequest(http.MethodGet, "/me", nil)
-	r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value})
+	r.AddCookie(&http.Cookie{Name: SessionCookieName(), Value: value})
 	recorder := httptest.NewRecorder()
 
 	id, err := authenticator.Authenticate(recorder, r)
@@ -79,7 +79,7 @@ func TestSessionForMissingMemberIsAnonymous(t *testing.T) {
 	}
 	cleared := false
 	for _, c := range recorder.Result().Cookies() {
-		if c.Name == SessionCookieName && c.MaxAge < 0 {
+		if c.Name == SessionCookieName() && c.MaxAge < 0 {
 			cleared = true
 		}
 	}
@@ -121,7 +121,7 @@ func TestFailedRefreshKeepsSessionUnlessRejected(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := httptest.NewRequest(http.MethodGet, "/me", nil)
-		r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value})
+		r.AddCookie(&http.Cookie{Name: SessionCookieName(), Value: value})
 		recorder := httptest.NewRecorder()
 
 		id, err := authenticator.Authenticate(recorder, r)
@@ -134,7 +134,7 @@ func TestFailedRefreshKeepsSessionUnlessRejected(t *testing.T) {
 		}
 		cleared := false
 		for _, c := range recorder.Result().Cookies() {
-			if c.Name == SessionCookieName && c.MaxAge < 0 {
+			if c.Name == SessionCookieName() && c.MaxAge < 0 {
 				cleared = true
 			}
 		}

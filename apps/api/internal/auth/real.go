@@ -81,7 +81,7 @@ func (a *RealAuthenticator) Authenticate(
 	w http.ResponseWriter,
 	r *http.Request,
 ) (*Identity, error) {
-	cookie, err := r.Cookie(SessionCookieName)
+	cookie, err := r.Cookie(SessionCookieName())
 	if err != nil {
 		return a.anonymousIdentity(r.Context())
 	}

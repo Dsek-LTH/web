@@ -63,9 +63,13 @@ index build: `POST /search/sync` as an admin.
 
 Go is the OIDC client (Authentik, PKCE) and the session authority:
 `/auth/login`, `/auth/callback`, `POST /auth/logout`. The session is an
-encrypted cookie (`dsek_session`, no server-side store), scoped by
-`AUTH_COOKIE_DOMAIN` so both origins get it, and `Secure` when
-`PUBLIC_FRONTEND_URL` is https (`AUTH_COOKIE_SECURE` overrides it). Expired
+encrypted cookie (no server-side store), scoped by `AUTH_COOKIE_DOMAIN`
+so both origins get it, and `Secure` when `PUBLIC_FRONTEND_URL` is https
+(`AUTH_COOKIE_SECURE` overrides it). It is called `dsek_session` unless
+`AUTH_COOKIE_NAME` (read by both the API and SvelteKit) says otherwise:
+production's cookie is scoped to `dsek.se`, so staging
+(`dsek_session_staging`) and each PR preview (`dsek_session_pr_<n>`), which
+browsers also send it to, use names of their own. Expired
 sessions refresh transparently. Members are only created in
 `/auth/callback`.
 

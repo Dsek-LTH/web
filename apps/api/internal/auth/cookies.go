@@ -47,7 +47,7 @@ func SetSessionCookie(w http.ResponseWriter, codec *SessionCodec, data SessionDa
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
+		Name:     SessionCookieName(),
 		Value:    value,
 		Domain:   CookieDomain(),
 		Path:     "/",
@@ -62,7 +62,7 @@ func SetSessionCookie(w http.ResponseWriter, codec *SessionCodec, data SessionDa
 // ClearSessionCookie expires the session cookie immediately (logout).
 func ClearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
+		Name:     SessionCookieName(),
 		Value:    "",
 		Domain:   CookieDomain(),
 		Path:     "/",

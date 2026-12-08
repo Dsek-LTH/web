@@ -3,14 +3,29 @@ package auth
 import (
 	"crypto/sha256"
 	"encoding/gob"
+	"os"
 	"time"
 
 	"github.com/gorilla/securecookie"
 )
 
 // SessionCookieName is the cookie both this API and SvelteKit (forwarding
-// it to GET /me) read the session from.
-const SessionCookieName = "dsek_session"
+// it to GET /me) read the session from: AUTH_COOKIE_NAME, or dsek_session.
+// Production's cookie is set for dsek.se, so browsers also send it to
+// staging and the PR previews, which sit under that domain too; each of
+// those needs a name of its own, or a browser logged in to two of them
+// sends both sessions under one name.
+func SessionCookieName() string {
+	if name := os.Getenv("AUTH_COOKIE_NAME"); name != "" {
+		return name
+	}
+	return "dsek_session"
+}
+
+// sessionMACName is the name securecookie binds into each session value's
+// MAC. It stays the same whatever the cookie is called, so renaming the
+// cookie doesn't change how its value is encoded.
+const sessionMACName = "dsek_session"
 
 // SessionData is what the session cookie carries, encrypted and signed by
 // SessionCodec so the browser can neither read nor change it. There's no
@@ -43,12 +58,12 @@ func NewSessionCodec(secret string) *SessionCodec {
 }
 
 func (c *SessionCodec) Encode(data SessionData) (string, error) {
-	return c.sc.Encode(SessionCookieName, data)
+	return c.sc.Encode(sessionMACName, data)
 }
 
 func (c *SessionCodec) Decode(value string) (SessionData, error) {
 	var data SessionData
-	err := c.sc.Decode(SessionCookieName, value, &data)
+	err := c.sc.Decode(sessionMACName, value, &data)
 	return data, err
 }
 
