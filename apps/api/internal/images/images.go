@@ -20,6 +20,9 @@ import (
 	"io"
 	"net/http"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
 )
@@ -44,6 +47,10 @@ const (
 // depends on its colour model as well as its size: a 16-bit PNG takes
 // twice the memory of an 8-bit one.
 const maxDecodedBytes = 200_000_000
+
+// tracer makes the "process image" spans; it follows whatever tracer
+// provider internal/tracing installs.
+var tracer = otel.Tracer("github.com/dsek-lth/web/apps/api/internal/images")
 
 // slots bounds how many pictures are decoded at once across every caller
 // (article images, album uploads, concurrent requests), since a decoded
@@ -83,35 +90,59 @@ var formats = map[string]format{
 // file is only read once a decoding slot is free, so callers waiting for
 // one don't hold their files in memory.
 func Read(ctx context.Context, r io.Reader, maxBytes int64, maxWidth int) (*Image, error) {
-	release, err := acquire(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("read image: %w", err)
-	}
-	if int64(len(data)) > maxBytes {
-		return nil, fmt.Errorf(
-			"%w: the file is larger than %d MB",
-			ErrInvalidImage,
-			maxBytes/1_000_000,
-		)
-	}
-	return process(data, maxWidth)
+	return traced(ctx, maxWidth, func() ([]byte, error) {
+		data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+		if err != nil {
+			return nil, fmt.Errorf("read image: %w", err)
+		}
+		if int64(len(data)) > maxBytes {
+			return nil, fmt.Errorf(
+				"%w: the file is larger than %d MB",
+				ErrInvalidImage,
+				maxBytes/1_000_000,
+			)
+		}
+		return data, nil
+	})
 }
 
 // Process checks that data is a JPEG, PNG, WebP or GIF image, turns it
 // upright, scales it down to at most maxWidth pixels wide and re-encodes
 // it. It waits for a free decoding slot (see slots), or for ctx to end.
 func Process(ctx context.Context, data []byte, maxWidth int) (*Image, error) {
+	return traced(ctx, maxWidth, func() ([]byte, error) { return data, nil })
+}
+
+// traced waits for a decoding slot, then gets the picture's bytes from
+// load and processes them, in a span: processing takes a large part of an
+// album upload, and the time waiting for a slot shows as the gap before
+// the span's "decoding" event.
+func traced(ctx context.Context, maxWidth int, load func() ([]byte, error)) (*Image, error) {
+	ctx, span := tracer.Start(ctx, "process image")
+	defer span.End()
 	release, err := acquire(ctx)
 	if err != nil {
+		span.SetStatus(codes.Error, err.Error())
 		return nil, err
 	}
 	defer release()
-	return process(data, maxWidth)
+	span.AddEvent("decoding")
+	data, err := load()
+	if err != nil {
+		span.SetStatus(codes.Error, err.Error())
+		return nil, err
+	}
+	img, err := process(data, maxWidth)
+	if err != nil {
+		span.SetStatus(codes.Error, err.Error())
+		return nil, err
+	}
+	span.SetAttributes(
+		attribute.Int("image.input_bytes", len(data)),
+		attribute.Int("image.output_bytes", len(img.Data)),
+		attribute.String("image.output_type", img.ContentType),
+	)
+	return img, nil
 }
 
 // acquire waits for a decoding slot; release gives it back.
