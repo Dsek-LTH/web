@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/gob"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -81,11 +82,13 @@ type MemberSeeder interface {
 	SeedDefaults(ctx context.Context, memberID string) error
 }
 
-// NewOIDCClient discovers the issuer's endpoints and keys. clientSecret is
-// empty for the dev provider, a public PKCE client whose ID tokens are
-// RS256, checked against the issuer's JWKS. A deployment's provider is a
-// confidential client whose tokens Authentik signs with HS256, checked by
-// hmacKeySet with the secret. Either way every ID token is verified.
+// NewOIDCClient discovers the issuer's endpoints and keys. How ID tokens
+// are verified follows the algorithm the issuer advertises: an Authentik
+// provider with a signing key signs them asymmetrically (RS256, as dsek.se's
+// do), checked against the issuer's JWKS, and one without a key signs them
+// with HS256 using the client secret, checked by hmacKeySet. clientSecret
+// is empty for the dev provider, a public PKCE client. Either way every ID
+// token is verified.
 func NewOIDCClient(
 	ctx context.Context,
 	issuer, clientID, clientSecret, callbackURL, endSessionURL, frontendURL string,
@@ -98,9 +101,21 @@ func NewOIDCClient(
 		return nil, err
 	}
 
+	var discovery struct {
+		SigningAlgs []string `json:"id_token_signing_alg_values_supported"`
+	}
+	if err := provider.Claims(&discovery); err != nil {
+		return nil, fmt.Errorf("auth: read OIDC discovery: %w", err)
+	}
+
 	verifierConfig := &oidc.Config{ClientID: clientID}
 	var verifier *oidc.IDTokenVerifier
-	if clientSecret != "" {
+	if signsWithClientSecret(discovery.SigningAlgs) {
+		if clientSecret == "" {
+			return nil, errors.New(
+				"auth: the issuer signs ID tokens with HS256, which needs a client secret",
+			)
+		}
 		verifierConfig.SupportedSigningAlgs = []string{"HS256"}
 		verifier = oidc.NewVerifier(
 			issuer,

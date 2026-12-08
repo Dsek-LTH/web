@@ -327,8 +327,8 @@ func newRealAuth(
 	sessionCodec := auth.NewSessionCodec(required[0].value)
 
 	// Empty for the dev provider, a public PKCE client. A deployment's
-	// confidential client has one, which makes NewOIDCClient verify ID
-	// tokens with HS256 (see its doc comment).
+	// confidential client has one; NewOIDCClient uses it to verify ID tokens
+	// only if the issuer signs them with HS256 (see its doc comment).
 	clientSecret := os.Getenv("AUTH_AUTHENTIK_CLIENT_SECRET")
 
 	oidcClient, err := auth.NewOIDCClient(
