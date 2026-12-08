@@ -23,6 +23,24 @@ ROOT_FILES := README.md AGENTS.md .github docker-compose.yml podman-dev.yaml \
 # What make api-diff compares against.
 BASE ?= main
 
+# Recipes don't echo their commands: each step prints a header naming the
+# target and the tool instead. V=1 shows the commands too. The flags in
+# MAKEFLAGS reach the sub-makes (apps/api's Makefile).
+ifndef V
+.SILENT:
+MAKEFLAGS += -s
+endif
+MAKEFLAGS += --no-print-directory
+
+# Headers are bold cyan on a terminal and in GitHub Actions (which renders
+# colour), plain otherwise or with NO_COLOR set.
+ifeq ($(NO_COLOR)$(shell [ -t 2 ] || [ -n "$$GITHUB_ACTIONS" ] || echo plain),)
+BOLD := \033[1;36m
+RESET := \033[0m
+endif
+header = printf '$(BOLD)▸ %-10s$(RESET) %s\n' '$@' '$(1)'
+step = @$(header)
+
 .DEFAULT_GOAL := help
 .PHONY: help setup db migrate seed seed-documents seed-documents-clean db-shell db-reset hooks dev dev-api \
 	dev-web generate fmt check lint lint-api lint-web lint-ci lint-root test \
@@ -37,21 +55,30 @@ help: ## List the targets
 ##@ Setup
 
 setup: ## Install dependencies, Go modules and Playwright's Chromium
+	$(call step,web app: pnpm install)
 	cd $(WEB) && pnpm install
+	$(call step,poppler-server: pnpm install)
 	cd $(POPPLER) && pnpm install
+	$(call step,api: go mod download)
 	cd $(API) && go mod download
+	$(call step,tools: go mod download)
 	cd tools && go mod download
+	$(call step,Playwright Chromium)
 	cd $(WEB) && pnpm exec playwright install chromium
 
 db: ## Start Postgres, Meilisearch and poppler, then migrate and seed (wipes the dev data)
+	$(call step,docker compose up)
 	docker compose up -d
-	@until docker exec dsek-db pg_isready --quiet; do sleep 0.5; done
-	@$(MAKE) --no-print-directory migrate seed
+	$(call step,waiting for Postgres)
+	until docker exec dsek-db pg_isready --quiet; do sleep 0.5; done
+	$(MAKE) migrate seed
 
 migrate: ## Apply the database migrations
+	$(call step,migrate up)
 	cd $(API) && go tool migrate up
 
 seed: ## Wipe the dev database and fill it with fake data
+	$(call step,seed)
 	cd $(API) && go tool seed
 
 seed-documents: ## Write sample meeting documents to the MinIO in apps/api/.env (local or sandbox)
@@ -64,9 +91,10 @@ db-shell: ## psql on the dev database
 	docker exec -it dsek-db psql -U postgres dsek
 
 db-reset: ## Drop and recreate the dev database, then migrate and seed
+	$(call step,drop and recreate the database)
 	docker exec dsek-db psql -U postgres -v ON_ERROR_STOP=1 \
 		-c "DROP DATABASE IF EXISTS dsek WITH (FORCE)" -c "CREATE DATABASE dsek"
-	@$(MAKE) --no-print-directory migrate seed
+	$(MAKE) migrate seed
 
 hooks: ## Install the pre-push hook (lefthook.yml)
 	cd tools && go tool lefthook install
@@ -74,7 +102,7 @@ hooks: ## Install the pre-push hook (lefthook.yml)
 ##@ Develop
 
 dev: ## Run the API (:8090, hot reload) and the web app (:5173) together
-	@$(MAKE) --no-print-directory -j2 dev-api dev-web
+	$(MAKE) -j2 dev-api dev-web
 
 dev-api: ## Run the API with hot reload
 	cd $(API) && $(MAKE) dev
@@ -83,12 +111,17 @@ dev-web: ## Run the web app's dev server
 	cd $(WEB) && pnpm dev
 
 generate: ## sqlc, then the web app's API types: after a query or API change
+	$(call step,sqlc generate)
 	cd $(API) && $(MAKE) generate
+	$(call step,API types)
 	cd $(WEB) && pnpm generate:api
 
 fmt: ## Format both apps and the files outside them
+	$(call step,goimports + golines)
 	cd $(API) && $(MAKE) format
+	$(call step,Prettier on the web app)
 	cd $(WEB) && pnpm format:fix
+	$(call step,Prettier on the root files)
 	$(PRETTIER) --write $(ROOT_FILES)
 
 ##@ Check
@@ -98,35 +131,54 @@ check: lint test api-types ## Everything CI checks except the end-to-end tests
 lint: lint-api lint-web lint-ci lint-root ## All the linters
 
 lint-api: ## go vet, golangci-lint, sqlc's generated code being current, schema.sql matching the migrations
-	cd $(API) && go vet ./... && $(TOOL) golangci-lint run ./... && go tool sqlc diff \
-		&& ./internal/db/check-schema.sh
+	$(call step,go vet)
+	cd $(API) && go vet ./...
+	$(call step,golangci-lint)
+	cd $(API) && $(TOOL) golangci-lint run ./...
+	$(call step,sqlc diff)
+	cd $(API) && go tool sqlc diff
+	$(call step,check-schema.sh)
+	cd $(API) && ./internal/db/check-schema.sh
 
 lint-web: ## eslint, Prettier, svelte-check and the translations
-	cd $(WEB) && pnpm lint --max-warnings 0 && pnpm format \
-		&& pnpm check --fail-on-warnings && pnpm check-translations
+	$(call step,eslint)
+	cd $(WEB) && pnpm lint --max-warnings 0
+	$(call step,Prettier)
+	cd $(WEB) && pnpm format
+	$(call step,svelte-check)
+	cd $(WEB) && pnpm check --fail-on-warnings
+	$(call step,translations)
+	cd $(WEB) && pnpm check-translations
 
 lint-ci: ## actionlint on the GitHub workflows
+	$(call step,actionlint)
 	$(ACTIONLINT)
 
 lint-root: ## Prettier on the docs, workflows, compose files and poppler-server
+	$(call step,Prettier)
 	$(PRETTIER) --check $(ROOT_FILES)
 
 test: test-api test-web ## The Go and vitest tests
 
 test-api: ## The Go tests (the ones needing Postgres skip without it)
+	$(call step,go test)
 	cd $(API) && go test ./...
 
 test-web: ## The vitest tests
+	$(call step,vitest)
 	cd $(WEB) && pnpm test
 
 api-types: ## Fail if the web app's API types are stale
+	$(call step,generate:api and diff)
 	cd $(WEB) && pnpm generate:api && git diff --exit-code src/lib/api/schema.d.ts
 
 e2e: ## The Playwright tests (see "End-to-end tests" in AGENTS.md)
+	$(call step,Playwright)
 	cd $(WEB) && pnpm test:integration
 
 api-diff: ## Breaking API changes against BASE (default main), as CI checks
-	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT \
+	$(call step,oasdiff breaking against $(BASE))
+	tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT \
 		&& git archive $(BASE) $(API) | tar -x -C "$$tmp" \
 		&& if [ ! -d "$$tmp/$(API)/cmd/openapi" ]; then \
 			echo "$(BASE) has no $(API)/cmd/openapi to compare with"; exit 1; fi \
@@ -135,8 +187,8 @@ api-diff: ## Breaking API changes against BASE (default main), as CI checks
 		&& cd tools && go tool oasdiff breaking "$$tmp/base.json" "$$tmp/head.json" --fail-on ERR
 
 audit: ## Known vulnerabilities: govulncheck, and pnpm audit for both Node apps
-	@status=0; \
-		(cd $(API) && $(TOOL) govulncheck ./...) || status=1; \
-		(cd $(WEB) && pnpm audit) || status=1; \
-		(cd $(POPPLER) && pnpm audit) || status=1; \
+	status=0; \
+		$(call header,govulncheck); (cd $(API) && $(TOOL) govulncheck ./...) || status=1; \
+		$(call header,web app: pnpm audit); (cd $(WEB) && pnpm audit) || status=1; \
+		$(call header,poppler-server: pnpm audit); (cd $(POPPLER) && pnpm audit) || status=1; \
 		exit $$status

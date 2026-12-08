@@ -96,7 +96,8 @@ by job.
 
 ## Commands
 
-Root (`make`, which lists them all):
+Root (`make`, which lists them all; recipes print a header per step instead
+of their commands, `V=1` shows the commands too):
 
 - `make check` - everything CI checks except the end-to-end tests: `lint`
   (`lint-api`: go vet, golangci-lint (`apps/api/.golangci.yml`), sqlc diff,
