@@ -134,7 +134,7 @@ func NewOIDCClient(
 			RedirectURL:  callbackURL,
 			// "splitname" is Authentik's custom scope that splits the
 			// profile name into given_name/family_name claims.
-			Scopes: []string{"openid", "profile", "email", "offline_access", "splitname"},
+			Scopes: []string{"openid", "profile", "email", "offline_access", "splitname", "electus"},
 		},
 		verifier:      verifier,
 		sessionCodec:  sessionCodec,
