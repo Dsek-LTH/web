@@ -4,7 +4,9 @@
 # Each waits until a version has been out for a week (cooldown): a
 # compromised release is usually found and pulled within days, and CI
 # can't tell one from a real update. Security updates (a separate
-# repository setting) don't wait.
+# repository setting) don't wait; they open when an advisory is
+# published, grouped into one pull request per ecosystem so several
+# fixes to the same lockfile don't conflict with each other.
 #
 # Not the Dockerfiles' base images: their Node and Go versions must move
 # together with apps/web/.nvmrc and the go lines of apps/api/go.mod and
@@ -30,6 +32,9 @@ updates:
     groups:
       go:
         update-types: [minor, patch]
+      go-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: npm
     directories: [/apps/web, /apps/poppler-server]
@@ -40,3 +45,6 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
