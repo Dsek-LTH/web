@@ -42,14 +42,15 @@
             class=" {isEditing
               ? 'opacity-80'
               : 'opacity-20'} transition-opacity hover:opacity-100"
-            >{#if isEditing}<X
+          >
+            {#if isEditing}<X
                 onclick={() => (isEditing = !isEditing)}
                 class="h-5"
               />{:else}<Pen
                 onclick={() => (isEditing = !isEditing)}
                 class="h-5"
-              />{/if}</span
-          >
+              />{/if}
+          </span>
         </div>
       {/if}
 

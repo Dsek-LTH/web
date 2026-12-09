@@ -104,9 +104,9 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="message"
-        >{m.news_notify_message()} ({m.news_notify_optional()})</Label
-      >
+      <Label for="message">
+        {m.news_notify_message()} ({m.news_notify_optional()})
+      </Label>
       <Input
         id="message"
         name="message"
@@ -120,9 +120,9 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="link"
-        >{m.news_notify_link()} ({m.news_notify_optional()})</Label
-      >
+      <Label for="link">
+        {m.news_notify_link()} ({m.news_notify_optional()})
+      </Label>
       <Input
         id="link"
         name="link"

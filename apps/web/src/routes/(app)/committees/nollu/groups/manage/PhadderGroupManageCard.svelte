@@ -97,9 +97,9 @@
         />
       </div>
       <div class="flex flex-col gap-2">
-        <Label for="description-{group.id}"
-          >{m.nollu_manage_groupDescription()}</Label
-        >
+        <Label for="description-{group.id}">
+          {m.nollu_manage_groupDescription()}
+        </Label>
         <Textarea
           id="description-{group.id}"
           name="description"

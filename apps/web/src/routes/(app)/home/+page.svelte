@@ -86,9 +86,9 @@
               <div class="w-full">
                 <ElectionCountdown expiresAt={election.expiresAt} compact />
               </div>
-              <Button href={election.link} class="mt-4"
-                >{m.elections_apply()}</Button
-              >
+              <Button href={election.link} class="mt-4">
+                {m.elections_apply()}
+              </Button>
             </Card.Root>
           {/each}
         </div>
@@ -98,9 +98,9 @@
 
   <div>
     <h2>
-      <a class="hover:text-muted-foreground transition-colors" href="/news"
-        >{m.news()}</a
-      >
+      <a class="hover:text-muted-foreground transition-colors" href="/news">
+        {m.news()}
+      </a>
     </h2>
     <div class="mt-4 flex flex-col gap-4 lg:flex-row">
       {#each data.news as newsArticle (newsArticle.id)}
@@ -124,17 +124,18 @@
       {/each}
     </div>
     <div class="mt-2 flex justify-end">
-      <Button variant="outline" size="sm" class="" href="/news"
-        >{m.home_more_news()} <ArrowRight /></Button
-      >
+      <Button variant="outline" size="sm" class="" href="/news">
+        {m.home_more_news()}
+        <ArrowRight />
+      </Button>
     </div>
   </div>
 
   <div>
     <h2>
-      <a class="hover:text-muted-foreground transition-colors" href="/events"
-        >{m.events()}</a
-      >
+      <a class="hover:text-muted-foreground transition-colors" href="/events">
+        {m.events()}
+      </a>
     </h2>
     <HomeCalendar
       events={data.events.map((e) => ({

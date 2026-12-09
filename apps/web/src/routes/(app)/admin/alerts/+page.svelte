@@ -109,9 +109,9 @@
         <Table.Row>
           <Table.Head>{severityNames[alert.severity]}</Table.Head>
           <Table.Cell>{alert.message}</Table.Cell>
-          <Table.Cell
-            >{dayjs(alert.createdAt).format("YYYY-MM-DD HH:mm:ss")}</Table.Cell
-          >
+          <Table.Cell>
+            {dayjs(alert.createdAt).format("YYYY-MM-DD HH:mm:ss")}
+          </Table.Cell>
           <Table.Cell class="center">
             <Dialog.Root>
               <Dialog.Trigger>
@@ -128,9 +128,9 @@
                 <Dialog.Footer>
                   <form method="POST" action="?/delete">
                     <input type="hidden" name="id" value={alert.id} />
-                    <Button type="submit"
-                      >{m.admin_alerts_remove_alert()}</Button
-                    >
+                    <Button type="submit">
+                      {m.admin_alerts_remove_alert()}
+                    </Button>
                   </form>
                 </Dialog.Footer>
               </Dialog.Content>

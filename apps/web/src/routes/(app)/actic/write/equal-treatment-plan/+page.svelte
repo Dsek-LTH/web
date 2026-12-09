@@ -42,10 +42,10 @@
 <WriteShell {writer}>
   <div class="flex flex-wrap items-end gap-4">
     <div class="flex flex-1 flex-col gap-1.5">
-      <Label for="committee"
-        >{m.actic_field_committee()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label for="committee">
+        {m.actic_field_committee()}
+        <span class="text-destructive">*</span>
+      </Label>
       <CommitteePicker
         id="committee"
         bind:value={committee}

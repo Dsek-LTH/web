@@ -37,15 +37,18 @@
           href="https://files.dsek.se/documents/public/2025/HTM2/Verksamhetsplan_2026.pdf"
           target="_blank"
           size="sm"
-          variant="rosa"><Pen /> Läs verksamhetsplanen <ArrowRight /></Button
+          variant="rosa"
         >
+          <Pen /> Läs verksamhetsplanen <ArrowRight />
+        </Button>
         <Button
           href="https://files.dsek.se/documents/public/2026/S11/Likabehandlingsplan_styrelsen.pdf"
           target="_blank"
           size="sm"
           variant="lila"
-          ><Pen /> Styrelsens likabehandlingsplan <ArrowRight /></Button
         >
+          <Pen /> Styrelsens likabehandlingsplan <ArrowRight />
+        </Button>
       </div>
     </div>
   </div>
@@ -68,10 +71,11 @@
           <a
             class="mt-1 hover:underline"
             href={getPositionLink(boardMember.position.id)}
-            ><h6>
-              {boardMember.position.name}
-            </h6></a
           >
+            <h6>
+              {boardMember.position.name}
+            </h6>
+          </a>
           <p class="mt-2 text-left">
             {boardMember.position.description}
           </p>
@@ -93,10 +97,11 @@
           <a
             class="mt-1 hover:underline"
             href={getPositionLink(boardMember.position.id)}
-            ><h6>
-              {boardMember.position.name}
-            </h6></a
           >
+            <h6>
+              {boardMember.position.name}
+            </h6>
+          </a>
           <p class="mt-2 text-left">
             {boardMember.position.description}
           </p>

@@ -154,11 +154,11 @@
     </div>
   </div>
   <Dialog.Footer class="mt-2">
-    <Dialog.Close type="button" class={buttonVariants({ variant: "outline" })}
-      >{m.cancel()}</Dialog.Close
-    >
-    <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit"
-      >{m.save()}</Dialog.Close
-    >
+    <Dialog.Close type="button" class={buttonVariants({ variant: "outline" })}>
+      {m.cancel()}
+    </Dialog.Close>
+    <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit">
+      {m.save()}
+    </Dialog.Close>
   </Dialog.Footer>
 </form>

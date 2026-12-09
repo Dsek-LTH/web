@@ -123,8 +123,10 @@
           onclick={() => {
             selectedTags = [];
             internalOnChange();
-          }}>Clear</button
+          }}
         >
+          Clear
+        </button>
       {/if}
     </div>
     <DropdownMenu.Content

@@ -27,9 +27,9 @@
     <div class="flex flex-row items-center gap-1">
       <MemberAvatar member={data.author} class="size-4" />
 
-      <span class="text-muted-foreground line-clamp-1"
-        >{getFullName(data.author)}</span
-      >
+      <span class="text-muted-foreground line-clamp-1">
+        {getFullName(data.author)}
+      </span>
     </div>
   </div>
 </Command.LinkItem>

@@ -218,9 +218,12 @@
                 <h4 class="text-base leading-none font-semibold">
                   {item.title()}
                 </h4>
-                <Badge variant="outline" class="px-2 py-0.5 text-xs font-medium"
-                  >{item.place}</Badge
+                <Badge
+                  variant="outline"
+                  class="px-2 py-0.5 text-xs font-medium"
                 >
+                  {item.place}
+                </Badge>
               </div>
               <p class="text-muted-foreground text-base leading-relaxed">
                 {item.desc()}

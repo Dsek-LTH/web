@@ -135,8 +135,9 @@
             width="16"
             viewBox="0 0 24 24"
             xmlns="http://www.w3.org/2000/svg"
-            ><title>Discord</title><path d={siDiscord.path} /></svg
           >
+            <title>Discord</title><path d={siDiscord.path} />
+          </svg>
           <span>{m.volunteer_landing_join_discord()}</span>
         </Button>
       </div>

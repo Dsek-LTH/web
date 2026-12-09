@@ -104,9 +104,9 @@
   </Button>
 
   <div class="flex flex-col gap-1">
-    <Label for={`author-message-${index}`} class="text-xs"
-      >{m.actic_author_message()}</Label
-    >
+    <Label for={`author-message-${index}`} class="text-xs">
+      {m.actic_author_message()}
+    </Label>
     <Input
       id={`author-message-${index}`}
       class={FIELD_BG}
@@ -167,10 +167,10 @@
   </div>
 
   <div class="flex flex-col gap-1">
-    <Label for={`author-name-${index}`} class="text-xs"
-      >{m.actic_author_name()}
-      {#if required}<span class="text-destructive">*</span>{/if}</Label
-    >
+    <Label for={`author-name-${index}`} class="text-xs">
+      {m.actic_author_name()}
+      {#if required}<span class="text-destructive">*</span>{/if}
+    </Label>
     <MemberNameInput
       id={`author-name-${index}`}
       bind:value={author.name}
@@ -181,9 +181,9 @@
   </div>
 
   <div class="flex flex-col gap-1">
-    <Label for={`author-position-${index}`} class="text-xs"
-      >{m.actic_field_position()}</Label
-    >
+    <Label for={`author-position-${index}`} class="text-xs">
+      {m.actic_field_position()}
+    </Label>
     <PositionInput
       id={`author-position-${index}`}
       bind:position={author.position}

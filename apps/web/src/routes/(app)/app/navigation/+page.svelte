@@ -52,16 +52,20 @@
             aria-label="settings"
             size="icon-lg"
             variant="outline"
-            class="text-muted-foreground size-9"><Settings /></Button
-          ></a
-        >
+            class="text-muted-foreground size-9"
+          >
+            <Settings />
+          </Button>
+        </a>
         <Button
           onclick={signOut}
           aria-label="sign out"
           size="icon-lg"
           variant="outline"
-          class="text-muted-foreground size-9"><LogOut /></Button
+          class="text-muted-foreground size-9"
         >
+          <LogOut />
+        </Button>
       {:else}
         {#if !data.isApp}
           <a href="https://auth.dsek.se/if/flow/lu-signup/?next=%2F">
@@ -70,7 +74,9 @@
               aria-label="sign in"
               variant="outline"
               class="text-muted-foreground h-9"
-              ><User /> {m.navbar_register()}
+            >
+              <User />
+              {m.navbar_register()}
             </Button>
           </a>
         {/if}
@@ -78,8 +84,11 @@
           onclick={signIn}
           aria-label="sign in"
           variant="outline"
-          class="text-muted-foreground h-9"><LogIn /> {m.navbar_logIn()}</Button
+          class="text-muted-foreground h-9"
         >
+          <LogIn />
+          {m.navbar_logIn()}
+        </Button>
       {/if}
     </div>
   </div>
@@ -97,7 +106,8 @@
             size="lg"
             class="flex flex-row items-center justify-between rounded-md py-2"
             href={child.path}
-            ><div class="flex flex-row items-center gap-2">
+          >
+            <div class="flex flex-row items-center gap-2">
               <Icon size="16" class="text-rosa-400 max-w-4" />
               {child.title}
             </div>

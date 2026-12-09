@@ -50,10 +50,10 @@
 <WriteShell {writer}>
   <div class="flex items-start gap-3">
     <div class="flex flex-1 flex-col gap-1.5">
-      <Label for="title"
-        >{m.actic_field_title()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label for="title">
+        {m.actic_field_title()}
+        <span class="text-destructive">*</span>
+      </Label>
       <Input
         id="title"
         class={FIELD_BG}
@@ -97,9 +97,9 @@
     />
     <span class="flex flex-col gap-1">
       <span>{m.actic_field_coverPage()}</span>
-      <span class="text-muted-foreground text-xs"
-        >{m.actic_field_coverPage_description()}</span
-      >
+      <span class="text-muted-foreground text-xs">
+        {m.actic_field_coverPage_description()}
+      </span>
     </span>
   </label>
 

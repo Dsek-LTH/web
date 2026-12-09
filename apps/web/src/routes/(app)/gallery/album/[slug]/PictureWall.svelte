@@ -54,7 +54,8 @@
           selectedModalPicture = index;
         }}
         class="block text-left leading-[unset]"
-        ><img
+      >
+        <img
           class="relative my-2 block rounded-md object-contain"
           src={picture.url}
           alt="display"
@@ -75,15 +76,19 @@
           type="button"
           variant="ghost"
           class="btn"
-          onclick={() => selectedModalPicture--}><MoveLeft /></Button
+          onclick={() => selectedModalPicture--}
         >
+          <MoveLeft />
+        </Button>
         <Button
           bind:ref={modalNext}
           type="button"
           variant="ghost"
           class="btn"
-          onclick={() => selectedModalPicture++}><MoveRight /></Button
+          onclick={() => selectedModalPicture++}
         >
+          <MoveRight />
+        </Button>
       </div>
     </div>
   </Dialog.Content>

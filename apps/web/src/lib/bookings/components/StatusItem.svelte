@@ -45,9 +45,9 @@
 {#if mode === "desktop"}
   <Item.Root class="w-36 px-6 py-4" variant="muted">
     <Item.Content>
-      <Item.Title class={variants({ variant, mode })}
-        >{translatedTitle}</Item.Title
-      >
+      <Item.Title class={variants({ variant, mode })}>
+        {translatedTitle}
+      </Item.Title>
       <Item.Description class={`mt-0 text-4xl font-bold ${descriptionColor}`}>
         {count}
       </Item.Description>
@@ -56,12 +56,14 @@
 {:else}
   <Item.Root class="py-4" variant="muted">
     <Item.Content>
-      <Item.Description class={`mx-auto text-3xl font-bold ${descriptionColor}`}
-        >{count}</Item.Description
+      <Item.Description
+        class={`mx-auto text-3xl font-bold ${descriptionColor}`}
       >
-      <Item.Title class={variants({ variant, mode })}
-        >{translatedTitle}</Item.Title
-      >
+        {count}
+      </Item.Description>
+      <Item.Title class={variants({ variant, mode })}>
+        {translatedTitle}
+      </Item.Title>
     </Item.Content>
   </Item.Root>
 {/if}

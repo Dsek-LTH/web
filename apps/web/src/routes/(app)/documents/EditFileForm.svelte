@@ -139,8 +139,9 @@
         <Dialog.Close
           type="button"
           class={buttonVariants({ variant: "outline" })}
-          >{m.cancel()}</Dialog.Close
         >
+          {m.cancel()}
+        </Dialog.Close>
         <Button type="submit" disabled={saving}>{m.save()}</Button>
       </Dialog.Footer>
     </form>

@@ -70,9 +70,10 @@
         class="text-muted-foreground w-full"
         type="submit"
         disabled={notifications.length === 0}
-        ><Trash class="size-4" />
-        {m.navbar_bell_deleteAll()}</Button
       >
+        <Trash class="size-4" />
+        {m.navbar_bell_deleteAll()}
+      </Button>
     </form>
   </div>
 {/if}

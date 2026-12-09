@@ -60,8 +60,10 @@
       oninput={() => debouncedSearch()}
       onkeydown={(event) => {
         if (event.key === "Enter") debouncedSearch.flush();
-      }}><Search /></Input
+      }}
     >
+      <Search />
+    </Input>
   </div>
   <div class="md:flex-1">
     <TagSelector
