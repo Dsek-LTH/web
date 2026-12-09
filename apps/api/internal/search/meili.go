@@ -129,13 +129,21 @@ func (c *meiliClient) ensureIndex(ctx context.Context, index string) error {
 	return err
 }
 
-func (c *meiliClient) deleteAllDocuments(ctx context.Context, index string) error {
-	return c.enqueue(
-		ctx,
-		http.MethodDelete,
-		"/indexes/"+url.PathEscape(index)+"/documents",
-		nil,
-	)
+// deleteIndex deletes the index, if it exists.
+func (c *meiliClient) deleteIndex(ctx context.Context, index string) error {
+	err := c.enqueue(ctx, http.MethodDelete, "/indexes/"+url.PathEscape(index), nil)
+	if merr, ok := err.(*meiliError); ok && merr.Code == "index_not_found" {
+		return nil
+	}
+	return err
+}
+
+// swapIndexes swaps two indexes' documents and settings in one step, so a
+// search sees either all of the old index or all of the new one.
+func (c *meiliClient) swapIndexes(ctx context.Context, first, second string) error {
+	return c.enqueue(ctx, http.MethodPost, "/swap-indexes", []map[string][]string{
+		{"indexes": {first, second}},
+	})
 }
 
 func (c *meiliClient) updateSettings(
