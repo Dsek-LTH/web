@@ -135,10 +135,19 @@ sending `Authorization: Bearer $METRICS_TOKEN`; without the variable,
 
 `.github/workflows`: `node.js.yml` (frontend), `go.yml` (backend), `e2e.yml`
 (Playwright), `api-breaking.yml` (`oasdiff breaking` against the base
-branch; `make api-diff` runs it locally), and `deploy*.yml`, building the
-`web`, `api` and `poppler` images into `registry.dsek.se/<namespace>/`,
-which the ImageStreams of the same names in the Kubernetes manifests (the
-dumbo-m repository) deploy from.
+branch; `make api-diff` runs it locally), and the deploys. `images.yml`
+builds the `web`, `api` and `poppler` images into
+`registry.dsek.se/<namespace>/`, OKD's own registry, which the ImageStreams
+of the same names in the Kubernetes manifests (the dumbo-m repository)
+deploy from. `deploy.yml` pushes to `web` on a published release, also
+tagging each image with the release; `deploy-staging.yml` pushes to
+`web-staging` on every push to `main`; `deploy-pr.yml` builds the images of
+every pull request and, with the `preview` label, pushes them to
+`web-pr-<number>`.
+
+To roll production back, point an image's `latest` at an earlier release:
+`oc tag web/api:<release> web/api:latest` (and the same for `web` and
+`poppler`).
 
 Deployments run `/app/migrate up` before the server (`/app/api`) starts.
 The api image also contains `/app/seed`, which wipes the database and is
