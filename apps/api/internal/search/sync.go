@@ -31,21 +31,26 @@ func (s *Service) StartSync(ctx context.Context) error {
 	if err := auth.Require(ctx, apinames.CoreAdmin); err != nil {
 		return err
 	}
-	return s.StartSyncUnchecked()
+	return s.StartSyncUnchecked(ctx)
 }
 
 // StartSyncUnchecked begins a full rebuild in the background without an
 // authorization check - for the SYNC_PASSWORD-protected endpoint, whose
-// caller has no session. Returns ErrSyncRunning if one is already going.
-func (s *Service) StartSyncUnchecked() error {
+// caller has no session. Returns ErrSyncRunning if one is already going,
+// on any replica: the rebuild holds an advisory lock while it runs.
+func (s *Service) StartSyncUnchecked(ctx context.Context) error {
 	if s.meili == nil {
 		return ErrUnavailable
 	}
-	if !s.syncMu.TryLock() {
+	unlock, ok, err := dbutil.TryLock(ctx, s.pool, dbutil.LockSearchSync, "")
+	if err != nil {
+		return fmt.Errorf("search: start sync: %w", err)
+	}
+	if !ok {
 		return ErrSyncRunning
 	}
 	go func() {
-		defer s.syncMu.Unlock()
+		defer unlock()
 		if err := s.sync(context.Background()); err != nil {
 			slog.Error("search: sync failed", "err", err)
 		}
