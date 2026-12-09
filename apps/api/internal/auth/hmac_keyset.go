@@ -28,7 +28,7 @@ type hmacKeySet struct {
 }
 
 func (k hmacKeySet) VerifySignature(_ context.Context, jwt string) ([]byte, error) {
-	jws, err := josejwt.ParseSigned(jwt, []josejwt.SignatureAlgorithm{josejwt.HS256})
+	jws, err := josejwt.ParseSignedCompact(jwt, []josejwt.SignatureAlgorithm{josejwt.HS256})
 	if err != nil {
 		return nil, err
 	}
