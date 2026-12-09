@@ -9,12 +9,15 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/dsek-lth/web/apps/api/internal/apinames"
 	"github.com/dsek-lth/web/apps/api/internal/auth"
+	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 	"github.com/dsek-lth/web/apps/api/internal/storage"
 )
 
@@ -22,13 +25,26 @@ type Service struct {
 	store           storage.Backend
 	documentsBucket string
 	filesBucket     string
-
-	locksMu sync.Mutex
-	locks   map[string]*sync.Mutex // per meeting sidecar, see updateGroupMap
+	// lockFolder runs fn while no other call for the same folder runs, on
+	// any replica (see updateGroupMap).
+	lockFolder func(ctx context.Context, folder string, fn func() error) error
 }
 
-func NewService(store storage.Backend, documentsBucket, filesBucket string) *Service {
-	return &Service{store: store, documentsBucket: documentsBucket, filesBucket: filesBucket}
+func NewService(
+	pool *pgxpool.Pool,
+	store storage.Backend,
+	documentsBucket, filesBucket string,
+) *Service {
+	return &Service{
+		store:           store,
+		documentsBucket: documentsBucket,
+		filesBucket:     filesBucket,
+		// The documents live in storage; the database only holds the lock.
+		lockFolder: func(ctx context.Context, folder string, fn func() error) error {
+			return dbutil.WithXactLock(ctx, pool, dbutil.LockDocumentFolder, folder,
+				func(pgx.Tx) error { return fn() })
+		},
+	}
 }
 
 // meetingPrefixByType is what each tab lists below "public/{year}/" in

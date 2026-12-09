@@ -173,6 +173,7 @@ func main() {
 	medalSvc := medals.NewService(pool)
 	gallerySvc := gallery.NewService(pool, store, nollningSvc, mustEnv("PUBLIC_BUCKETS_ALBUMS"))
 	documentSvc := documents.NewService(
+		pool,
 		store,
 		mustEnv("PUBLIC_BUCKETS_DOCUMENTS"),
 		mustEnv("PUBLIC_BUCKETS_FILES"),
