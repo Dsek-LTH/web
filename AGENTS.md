@@ -240,6 +240,12 @@ generated.
   nullability, not foreign keys, indexes or defaults - review those.
   `TestMigrationsRoundTrip` fails unless each down restores the schema
   exactly.
+- Deploys roll: a release's migrations run while the previous release
+  still serves, for the minute or so the rollout takes (the Prisma app's
+  deploys did the same). Additions are safe. Dropping, renaming or
+  tightening something the previous release uses is allowed, but its
+  requests on that table fail until the rollout ends: say so in the
+  commit message, so the deploy can happen at a quiet time.
 - Queries use named `sqlc.arg('name')` params (positional params of the
   same type can silently swap) and explicit column lists, never
   `SELECT *`/`RETURNING *`.
