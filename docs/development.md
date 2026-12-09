@@ -135,7 +135,12 @@ sending `Authorization: Bearer $METRICS_TOKEN`; without the variable,
 
 `.github/workflows`: `node.js.yml` (frontend), `go.yml` (backend), `e2e.yml`
 (Playwright), `api-breaking.yml` (`oasdiff breaking` against the base
-branch; `make api-diff` runs it locally), and the deploys. `images.yml`
+branch; `make api-diff` runs it locally), `repo.yml` (`make lint-root` and
+`make lint-ci` on the files outside the apps), and the deploys. The checks
+`build`, `backend`, `oasdiff` and `lint` can be required to merge: their
+workflows run on every pull request and skip the job, which counts as
+passing, when nothing it covers changed. Don't give them `on: paths`, or a
+pull request that doesn't touch those paths can never be merged. `images.yml`
 builds the `web`, `api` and `poppler` images into
 `registry.dsek.se/<namespace>/`, OKD's own registry, which the ImageStreams
 of the same names in the Kubernetes manifests (the dumbo-m repository)

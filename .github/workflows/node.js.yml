@@ -10,8 +10,41 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  # apps/api is in it for schema.d.ts, which is generated from the API.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            web:
+              - "apps/web/**"
+              - "apps/api/**"
+              - ".github/workflows/node.js.yml"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,9 +67,6 @@ jobs:
       - run: pnpm i
       - run: pnpm run lint --max-warnings 0
       - run: pnpm run format
-      # The docs, workflows, compose files and poppler-server.
-      - run: make lint-root
-        working-directory: .
       - run: pnpm run test
       - run: pnpm run check --fail-on-warnings
       - run: pnpm run check-translations
