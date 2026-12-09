@@ -19,8 +19,9 @@ deployment; `make` lists every command.
 
 ## Before you're done
 
-- `make fmt` (goimports + golines/gofumpt for Go - not plain gofmt -
-  Prettier for the rest).
+- `make fmt` (golangci-lint's goimports, gofumpt and golines for Go - not
+  plain gofmt - and Prettier for the rest). `make lint-api` fails on
+  unformatted Go.
 - `make lint-api test-api` and/or `make lint-web test-web` for the half you
   touched, or `make check` for everything CI checks except e2e.
 - After a query or schema change: `make generate`. After an API change:

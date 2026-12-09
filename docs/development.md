@@ -15,7 +15,7 @@ changing it; `make` lists every command.
   govulncheck, oasdiff, lefthook), a module of its own so their
   dependencies can't move the API's. Add one with `go get -tool` there and
   keep its `go` line equal to `apps/api`'s. The API's own tools (air, sqlc,
-  golines, goimports, gofumpt, migrate, seed) are `tool` dependencies in
+  migrate, seed) are `tool` dependencies in
   `apps/api/go.mod`. All run with `go tool`; nothing is installed globally.
   actionlint is pinned in the Makefile instead, since its YAML library
   clashes with oasdiff's.

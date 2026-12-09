@@ -116,8 +116,8 @@ generate: ## sqlc, then the web app's API types: after a query or API change
 	cd $(WEB) && pnpm --silent generate:api
 
 fmt: ## Format both apps and the files outside them
-	$(call step,goimports + golines)
-	cd $(API) && go tool goimports -w . && go tool golines --base-formatter "go tool gofumpt" -w .
+	$(call step,golangci-lint fmt)
+	cd $(API) && $(TOOL) golangci-lint fmt ./...
 	$(call step,Prettier on the web app)
 	cd $(WEB) && pnpm --silent format:fix
 	$(call step,Prettier on the root files)
