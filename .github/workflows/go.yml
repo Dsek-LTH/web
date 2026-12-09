@@ -2,7 +2,7 @@ name: Go CI
 
 on:
   push:
-    branches: ["main", "new-design"]
+    branches: ["main"]
     paths: ["apps/api/**", "tools/**", "Makefile", ".github/workflows/go.yml"]
   pull_request:
     paths: ["apps/api/**", "tools/**", "Makefile", ".github/workflows/go.yml"]

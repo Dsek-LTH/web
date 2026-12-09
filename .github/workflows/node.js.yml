@@ -1,11 +1,10 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
+# The web app: eslint, Prettier, vitest, svelte-check, the translations, a
+# production build, and schema.d.ts being current with the API.
 name: Node.js CI
 
 on:
   push:
-    branches: ["main", "new-design"]
+    branches: ["main"]
   pull_request:
 
 permissions:
@@ -21,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # fetch-tags: true # This should be enough, see https://github.com/actions/checkout/issues/1471
+          # svelte.config.js names the build after `git describe --tags`.
           fetch-depth: 0
       - uses: pnpm/action-setup@v6
         with:

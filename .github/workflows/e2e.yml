@@ -1,6 +1,7 @@
 # The Playwright tests (apps/web/e2e): a production build of the frontend in
 # a real browser against the backend on a seeded database. Not a required
-# check while the suite settles; see "End-to-end tests" in AGENTS.md.
+# check while the suite settles. `make e2e` runs it locally; see
+# docs/development.md.
 name: End-to-end tests
 
 on:
