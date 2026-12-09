@@ -1,0 +1,31 @@
+# Weekly dependency updates, grouped so each ecosystem opens one pull
+# request for its minor and patch updates and one per major update.
+#
+# Not the Dockerfiles' base images: their Node and Go versions must move
+# together with apps/web/.nvmrc and the go lines of apps/api/go.mod and
+# tools/go.mod, which Dependabot wouldn't update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
+    directories: [/apps/api, /tools]
+    schedule:
+      interval: weekly
+    groups:
+      go:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories: [/apps/web, /apps/poppler-server]
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]

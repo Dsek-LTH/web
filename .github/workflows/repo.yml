@@ -65,7 +65,7 @@ jobs:
           node-version-file: apps/web/.nvmrc
       - run: make lint-root
       # actionlint is go run at the version the Makefile pins.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api/go.mod
           cache: false
