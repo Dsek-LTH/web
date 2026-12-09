@@ -651,3 +651,15 @@ CREATE TABLE "_album_editor" (
     "B" UUID NOT NULL REFERENCES members (id) ON DELETE CASCADE,
     PRIMARY KEY ("A", "B")
 );
+
+-- What each refresh of a session's access token returned, for a minute
+-- (internal/auth's Refresh), so a request still carrying the refresh token
+-- it spent gets the same session on any replica: Authentik would refuse
+-- the spent token. spent_token_hash is the SHA-256 of that token, and
+-- session the refreshed session encoded like the cookie (SessionCodec:
+-- encrypted and signed), since it holds the new refresh token.
+CREATE TABLE session_refreshes (
+    spent_token_hash BYTEA NOT NULL PRIMARY KEY,
+    session          TEXT NOT NULL,
+    refreshed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);

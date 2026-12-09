@@ -680,6 +680,12 @@ type RecurringEvent struct {
 	EndDatetime     pgtype.Timestamptz `json:"end_datetime"`
 }
 
+type SessionRefresh struct {
+	SpentTokenHash []byte             `json:"spent_token_hash"`
+	Session        string             `json:"session"`
+	RefreshedAt    pgtype.Timestamptz `json:"refreshed_at"`
+}
+
 type Song struct {
 	ID        pgtype.UUID        `json:"id"`
 	Title     string             `json:"title"`

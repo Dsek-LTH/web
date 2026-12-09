@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 
 	"github.com/dsek-lth/web/apps/api/internal/accesspolicies"
@@ -130,7 +131,7 @@ func main() {
 			authenticator = auth.NewMockAuthenticator(identity)
 		}
 	} else {
-		oidcClient, authenticator, err = newRealAuth(ctx, queries, nollningSvc, notificationSvc)
+		oidcClient, authenticator, err = newRealAuth(ctx, pool, nollningSvc, notificationSvc)
 		if err != nil {
 			logging.Fatal("set up real auth", "err", err)
 		}
@@ -322,10 +323,11 @@ func mockIdentity(ctx context.Context, queries *db.Queries) (*auth.Identity, err
 // silent fallback to the mock.
 func newRealAuth(
 	ctx context.Context,
-	queries *db.Queries,
+	pool *pgxpool.Pool,
 	nollningSvc auth.StabenInjector,
 	seeder auth.MemberSeeder,
 ) (*auth.OIDCClient, auth.Authenticator, error) {
+	queries := db.New(pool)
 	required := []struct{ name, value string }{
 		{"AUTH_SECRET", os.Getenv("AUTH_SECRET")},
 		{"PUBLIC_AUTH_AUTHENTIK_ISSUER", os.Getenv("PUBLIC_AUTH_AUTHENTIK_ISSUER")},
@@ -358,7 +360,7 @@ func newRealAuth(
 		issuer+"end-session/",              // Authentik's logout page
 		required[4].value,                  // frontend URL, for post-login redirect
 		sessionCodec,
-		queries,
+		pool,
 		seeder,
 	)
 	if err != nil {
