@@ -74,7 +74,7 @@ jobs:
       # When adding a step to the list above, please consider adding it to the `ci-check` script in `apps/web/package.json`.
       # schema.d.ts is what pnpm generate:api makes from the backend's
       # OpenAPI document.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api/go.mod
           cache-dependency-path: apps/api/go.sum
