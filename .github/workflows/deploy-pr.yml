@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/SchemaStore/schemastore/refs/heads/master/src/schemas/json/github-workflow.json
-name: Deploy pr
+name: Deploy PR preview
 permissions:
   contents: read
   pull-requests: write
