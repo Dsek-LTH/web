@@ -57,8 +57,10 @@ jobs:
             context: apps/web
           - image: api
             context: apps/api
+          # cmd/poppler, from the api's Dockerfile.
           - image: poppler
-            context: apps/poppler-server
+            context: apps/api
+            target: poppler
     env:
       IMAGE: registry.dsek.se/${{ inputs.namespace }}/${{ matrix.image }}
       # Only the web app takes build arguments: its public settings are
@@ -82,6 +84,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: "{{defaultContext}}:${{ matrix.context }}"
+          target: ${{ matrix.target }}
           build-args: ${{ matrix.image == 'web' && env.WEB_BUILD_ARGS || '' }}
           push: ${{ inputs.push }}
           tags: |

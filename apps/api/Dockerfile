@@ -1,3 +1,30 @@
+# The poppler image (`--target poppler`): cmd/poppler with poppler's
+# pdftotext, which the distroless api image can't hold. It comes first and
+# uses only the standard library, so it builds from cmd/poppler alone and
+# without BuildKit (docker compose builds it for `make db`).
+FROM golang:1.27 AS poppler-build
+
+WORKDIR /src
+
+COPY go.mod ./
+COPY cmd/poppler ./cmd/poppler
+RUN CGO_ENABLED=0 go build -trimpath -o /out/poppler ./cmd/poppler
+
+FROM alpine:3.24 AS poppler
+
+RUN apk add --no-cache poppler-utils
+
+COPY --from=poppler-build /out/poppler /app/poppler
+
+ENV PORT="8800"
+
+EXPOSE 8800
+
+USER nobody
+
+ENTRYPOINT ["/app/poppler"]
+
+# The api image, the default target: its stages stay last.
 FROM golang:1.27 AS build
 
 WORKDIR /src

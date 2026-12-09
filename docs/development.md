@@ -9,8 +9,10 @@ changing it; `make` lists every command.
   paraglide for sv/en translations in `src/translations`).
 - `apps/api/` - the Go API. `cmd/api` is the server; `cmd/migrate`,
   `cmd/seed`, `cmd/seed-documents` and `cmd/openapi` are the other commands.
-- `apps/poppler-server/` - a small Node service that extracts text from PDFs
-  for search.
+  `cmd/poppler` is a service of its own: it extracts the text of PDFs for
+  search with poppler's `pdftotext`, in a container apart from the API
+  (the Dockerfile's `poppler` target), so a C PDF parser runs without the
+  API's secrets and memory.
 - `tools/` - a Go module holding the repo-wide tools (golangci-lint,
   govulncheck, oasdiff, lefthook), a module of its own so their
   dependencies can't move the API's. Add one with `go get -tool` there and
@@ -20,7 +22,7 @@ changing it; `make` lists every command.
   actionlint is pinned in the Makefile instead, since its YAML library
   clashes with oasdiff's.
 - `docker-compose.yml` - local Postgres (`dsek-db`), Meilisearch and
-  poppler-server; `podman-dev.yaml` is the same for podman.
+  poppler; `podman-dev.yaml` is the same for podman.
 - `lefthook.yml` - the opt-in pre-push hook (`make hooks`), running the
   linters for what a push touches.
 
@@ -57,7 +59,12 @@ Mocks, each opt-in, logged loudly, and never on in a deployment:
   exactly `false`. In-app notifications are always real.
 
 Search needs Meilisearch (without `MEILISEARCH_HOST` it answers 503) and an
-index build: `POST /search/sync` as an admin.
+index build: `POST /search/sync` as an admin. Each index is built in a copy
+that replaces it once full, so searches keep working during a build. The
+governing and meeting documents need poppler; `make db` builds its image
+once, so after changing `cmd/poppler` rebuild it with
+`docker compose up -d --build poppler`. Its tests need `pdftotext`
+(poppler-utils) installed and skip without it.
 
 ## Auth
 

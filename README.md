@@ -56,9 +56,9 @@ This project is the main web page for the D-guild within TLTH, a non-profit orga
 ## Repository
 
 - `apps/web/` - the SvelteKit app
-- `apps/api/` - the Go API it calls for all data
-- `apps/poppler-server/` - a small service that extracts text from PDFs for search
-- `docker-compose.yml` - the local database, Meilisearch and poppler-server
+- `apps/api/` - the Go API it calls for all data, and the poppler service
+  (`cmd/poppler`) that extracts text from PDFs for search
+- `docker-compose.yml` - the local database, Meilisearch and poppler
 
 To run it locally: `make setup`, `make db` and `make dev` (the API on port
 8090, the web app on 5173); `make` lists every command. `docs/development.md`

@@ -1,5 +1,5 @@
-# The files outside the apps: Prettier on the docs, workflows, compose files
-# and poppler-server (make lint-root), and actionlint on the workflows
+# The files outside the apps: Prettier on the docs, workflows and compose
+# files (make lint-root), and actionlint on the workflows
 # (make lint-ci), which catches what formatting can't: bad expressions,
 # unknown action inputs and shellcheck findings in run scripts.
 name: Repository files
@@ -46,7 +46,6 @@ jobs:
               - "docker-compose.yml"
               - "podman-dev.yaml"
               - "lefthook.yml"
-              - "apps/poppler-server/**"
               - "Makefile"
               - "apps/web/package.json"
 
