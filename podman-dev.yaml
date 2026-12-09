@@ -1,4 +1,5 @@
-# Use with `podman kube play`
+# Use with `podman kube play`, after building the poppler image:
+# `podman build --target poppler -t poppler apps/api`.
 ---
 apiVersion: v1
 kind: Pod
@@ -38,8 +39,8 @@ spec:
         - mountPath: /data.ms
           name: meilisearch-pvc
 
-    - name: poppler-server
-      image: poppler-server
+    - name: poppler
+      image: localhost/poppler
       env:
         - name: PORT
           value: "8800"

@@ -76,6 +76,8 @@ jobs:
             apps/api/go.sum
             tools/go.sum
       - run: go build ./...
+      # cmd/poppler's tests run pdftotext (they skip without it).
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils
       # go vet, golangci-lint, the generated code in internal/db matching
       # schema.sql and queries/, and schema.sql matching the migrations.
       - run: make lint-api

@@ -20,5 +20,5 @@ pre-push:
       glob: ".github/workflows/**"
       run: make lint-ci
     - name: root
-      glob: "{*.md,*.yml,*.yaml,.github/**,apps/poppler-server/**}"
+      glob: "{*.md,*.yml,*.yaml,.github/**}"
       run: make lint-root

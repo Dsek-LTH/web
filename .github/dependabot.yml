@@ -32,7 +32,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directories: [/apps/web, /apps/poppler-server]
+    directory: /apps/web
     schedule:
       interval: weekly
     cooldown:
