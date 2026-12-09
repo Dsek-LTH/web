@@ -15,9 +15,9 @@
 >
   <div class="flex w-full flex-row items-center justify-between gap-2">
     <div class="flex flex-col">
-      <span class="font-medium"
-        >{getLocale() === "sv" ? data.titleSv : data.titleEn}</span
-      >
+      <span class="font-medium">
+        {getLocale() === "sv" ? data.titleSv : data.titleEn}
+      </span>
 
       <div class="flex flex-row items-center gap-1">
         <MapPin size="16" class="max-h-4 max-w-4" />

@@ -64,8 +64,10 @@
             name="firstName"
             placeholder="Råsa"
             aria-invalid={!!$errors.firstName}
-            aria-errormessage={$errors.firstName?.at(0)}><Pen /></Input
+            aria-errormessage={$errors.firstName?.at(0)}
           >
+            <Pen />
+          </Input>
         </div>
         <div class="flex w-full flex-col gap-1.5">
           <Label for="lastName">{m.members_lastName()}</Label><Input
@@ -75,8 +77,10 @@
             name="lastName"
             placeholder="Pantern"
             aria-invalid={!!$errors.lastName}
-            aria-errormessage={$errors.lastName?.at(0)}><Pen /></Input
+            aria-errormessage={$errors.lastName?.at(0)}
           >
+            <Pen />
+          </Input>
         </div>
       </div>
       <div class="flex w-full flex-col gap-1.5">
@@ -89,8 +93,10 @@
             (value) => ($form.birthDate = value ? new Date(value) : null)
           }
           aria-invalid={!!$errors.birthDate}
-          aria-errormessage={$errors.birthDate?.at(0)}><Calendar /></Input
+          aria-errormessage={$errors.birthDate?.at(0)}
         >
+          <Calendar />
+        </Input>
       </div>
       <div class="flex w-full flex-col gap-1.5">
         <Label for="nickname">{m.members_nickname()}</Label><Input
@@ -100,8 +106,10 @@
           name="nickname"
           placeholder=""
           aria-invalid={!!$errors.nickname}
-          aria-errormessage={$errors.nickname?.at(0)}><Pen /></Input
+          aria-errormessage={$errors.nickname?.at(0)}
         >
+          <Pen />
+        </Input>
       </div>
       <div class="flex w-full flex-col gap-1.5">
         <Label for="foodPreference">{m.members_foodPreference()}</Label><Input
@@ -111,8 +119,10 @@
           name="foodPreference"
           placeholder={m.onboarding_foodPreferencePlaceholder()}
           aria-invalid={!!$errors.foodPreference}
-          aria-errormessage={$errors.foodPreference?.at(0)}><Pen /></Input
+          aria-errormessage={$errors.foodPreference?.at(0)}
         >
+          <Pen />
+        </Input>
       </div>
       <div class="flex w-full flex-col gap-1.5">
         <Label for="language">{m.members_language()}</Label>
@@ -121,11 +131,9 @@
           name="language"
           bind:value={$form.language as string}
         >
-          <Select.Trigger class="w-full"
-            ><Languages />{$form.language
-              ? langNames[$form.language]
-              : ""}</Select.Trigger
-          >
+          <Select.Trigger class="w-full">
+            <Languages />{$form.language ? langNames[$form.language] : ""}
+          </Select.Trigger>
           <Select.Content>
             {#each languages as language (language.id)}
               <Select.Item value={language.id}>{language.name()}</Select.Item>
@@ -141,11 +149,11 @@
             bind:value={$form.classProgramme as string | undefined}
             name="classProgramme"
           >
-            <Select.Trigger class="w-full"
-              ><span class="flex flex-row items-center gap-1.5"
-                ><Book />{$form.classProgramme}</span
-              ></Select.Trigger
-            >
+            <Select.Trigger class="w-full">
+              <span class="flex flex-row items-center gap-1.5">
+                <Book />{$form.classProgramme}
+              </span>
+            </Select.Trigger>
             <Select.Content>
               {#each programmes as programme (programme.id)}
                 <Select.Item value={programme.id}>{programme.name}</Select.Item>
@@ -162,8 +170,10 @@
             aria-invalid={!!$errors.classYear}
             bind:value={$form.classYear}
             {...$constraints.classYear}
-            aria-errormessage={$errors.classYear?.at(0)}><Calendar /></Input
+            aria-errormessage={$errors.classYear?.at(0)}
           >
+            <Calendar />
+          </Input>
         </div>
       </div>
       <div class="flex w-full flex-col gap-1.5">
@@ -173,12 +183,12 @@
           bind:value={$form.nollningGroupId as string | undefined}
           name="nollningGroupId"
         >
-          <Select.Trigger class="w-full"
-            ><Users />{$form.nollningGroupId
+          <Select.Trigger class="w-full">
+            <Users />{$form.nollningGroupId
               ? (phaddergroups.find((g) => g.id == $form.nollningGroupId)
                   ?.name ?? "")
-              : ""}</Select.Trigger
-          >
+              : ""}
+          </Select.Trigger>
           <Select.Content>
             {#each phaddergroups as group (group.id)}
               <Select.Item value={group.id}>{group.name}</Select.Item>
@@ -202,20 +212,21 @@
         <Dialog.Close
           type="button"
           class={buttonVariants({ variant: "outline" })}
-          >{m.cancel()}</Dialog.Close
         >
-        <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit"
-          >{m.save()}</Dialog.Close
-        >
+          {m.cancel()}
+        </Dialog.Close>
+        <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit">
+          {m.save()}
+        </Dialog.Close>
       </Dialog.Footer>
     {:else}
       <div class="mt-2 flex flex-row justify-end gap-2 px-4">
-        <Button type="button" onclick={() => history.back()} variant="outline"
-          >{m.cancel()}</Button
-        >
-        <Button type="submit"
-          >{m.save()}{#if $delayed}<Spinner />{/if}</Button
-        >
+        <Button type="button" onclick={() => history.back()} variant="outline">
+          {m.cancel()}
+        </Button>
+        <Button type="submit">
+          {m.save()}{#if $delayed}<Spinner />{/if}
+        </Button>
       </div>{/if}
   </form>
 </main>

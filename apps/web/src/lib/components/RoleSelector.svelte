@@ -266,9 +266,9 @@
                       class="mb-2 flex w-full cursor-pointer items-center justify-between rounded-md p-2 opacity-80 data-selected:opacity-100"
                     >
                       <span>{role.label}</span>
-                      <span class="text-muted-foreground font-mono text-xs"
-                        >{role.id}</span
-                      >
+                      <span class="text-muted-foreground font-mono text-xs">
+                        {role.id}
+                      </span>
                     </Command.Item>
                   {/each}
                 </Command.Group>
@@ -292,9 +292,9 @@
                       <div class="flex flex-col items-start">
                         <span>{role.label}</span>
                         {#if role.sublabel}
-                          <span class="text-muted-foreground text-xs"
-                            >{role.sublabel}</span
-                          >
+                          <span class="text-muted-foreground text-xs">
+                            {role.sublabel}
+                          </span>
                         {/if}
                       </div>
                     </Command.Item>

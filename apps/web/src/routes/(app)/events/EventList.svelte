@@ -55,23 +55,27 @@
       <Button
         variant={kindSelectorVariant("week")}
         onclick={() => setCalendarKind("week")}
-        >{messages.events_calendar_week()}</Button
       >
+        {messages.events_calendar_week()}
+      </Button>
       <Button
         variant={kindSelectorVariant("month")}
         onclick={() => setCalendarKind("month")}
-        >{messages.events_calendar_month()}</Button
       >
+        {messages.events_calendar_month()}
+      </Button>
       <Button
         variant={kindSelectorVariant("upcoming")}
         onclick={() => setCalendarKind("upcoming")}
-        >{messages.events_calendar_upcoming()}</Button
       >
+        {messages.events_calendar_upcoming()}
+      </Button>
       <Button
         variant={kindSelectorVariant("past")}
         onclick={() => setCalendarKind("past")}
-        >{messages.events_calendar_past()}</Button
       >
+        {messages.events_calendar_past()}
+      </Button>
     </ButtonGroup.Root>
   </div>
 

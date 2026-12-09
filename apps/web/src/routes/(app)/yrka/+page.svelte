@@ -36,9 +36,9 @@
     <CardContent class="pt-6 pb-6">
       <form method="POST" use:enhance class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
-          <Label for="title" class="text-base font-medium"
-            >{m.yrka_titleLabel()}</Label
-          >
+          <Label for="title" class="text-base font-medium">
+            {m.yrka_titleLabel()}
+          </Label>
           <Input
             id="title"
             name="title"
@@ -55,9 +55,9 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label for="content" class="text-base font-medium"
-            >{m.yrka_contentLabel()}</Label
-          >
+          <Label for="content" class="text-base font-medium">
+            {m.yrka_contentLabel()}
+          </Label>
           <Textarea
             id="content"
             name="content"

@@ -64,8 +64,8 @@
     </div>
     <div class="flex flex-col gap-1.5">
       <Label>
-        {m.positions_emailAddress()}</Label
-      >
+        {m.positions_emailAddress()}
+      </Label>
       <span class="text-sm">{m.positions_emailNotice()}</span>
 
       <Input
@@ -80,11 +80,11 @@
     </div>
   </div>
   <Dialog.Footer class="mt-4 w-full rounded-b-md px-4 py-2">
-    <Dialog.Close type="button" class={buttonVariants({ variant: "outline" })}
-      >{m.cancel()}</Dialog.Close
-    >
-    <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit"
-      >{m.save()}</Dialog.Close
-    >
+    <Dialog.Close type="button" class={buttonVariants({ variant: "outline" })}>
+      {m.cancel()}
+    </Dialog.Close>
+    <Dialog.Close class={buttonVariants({ variant: "rosa" })} type="submit">
+      {m.save()}
+    </Dialog.Close>
   </Dialog.Footer>
 </form>

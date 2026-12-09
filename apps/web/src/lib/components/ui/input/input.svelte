@@ -36,8 +36,10 @@
         class={cn(
           "text-muted-foreground absolute left-3 flex h-full w-4 items-center overflow-hidden",
           restProps["aria-errormessage"] ? "text-destructive" : "",
-        )}>{@render childProps()}</span
-      >{/if}
+        )}
+      >
+        {@render childProps()}
+      </span>{/if}
     {#if type === "file"}
       <label
         class={cn(
@@ -48,7 +50,8 @@
           className,
           childProps ? "indent-6" : "",
         )}
-        ><CloudUpload class="h-[16px] w-[16px]" />{m.fileupload_choose()}<input
+      >
+        <CloudUpload class="h-[16px] w-[16px]" />{m.fileupload_choose()}<input
           bind:this={ref}
           data-slot={dataSlot}
           type="file"
@@ -56,8 +59,8 @@
           bind:files
           bind:value
           {...restProps}
-        /></label
-      >
+        />
+      </label>
     {:else}
       <input
         bind:this={ref}

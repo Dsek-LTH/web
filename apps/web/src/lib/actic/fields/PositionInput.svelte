@@ -195,9 +195,9 @@
             {/if}
             <span class="flex min-w-0 flex-col">
               <span class="break-words">{labelOf(match)}</span>
-              <span class="text-muted-foreground text-xs break-words"
-                >{groupOf(match)}</span
-              >
+              <span class="text-muted-foreground text-xs break-words">
+                {groupOf(match)}
+              </span>
             </span>
           </button>
         </li>

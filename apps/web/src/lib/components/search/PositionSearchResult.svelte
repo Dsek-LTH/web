@@ -18,9 +18,9 @@
       <CommitteeIcon committee={data.committee}></CommitteeIcon>
     </Avatar.Root>
     <div class="flex flex-col">
-      <span class="font-medium"
-        >{getLocale() === "sv" ? data.nameSv : data.nameEn}</span
-      >
+      <span class="font-medium">
+        {getLocale() === "sv" ? data.nameSv : data.nameEn}
+      </span>
       <span class="text-muted-foreground line-clamp-1">
         {getLocale() === "sv" ? data.descriptionSv : data.descriptionEn}
       </span>

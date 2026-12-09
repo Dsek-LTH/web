@@ -150,23 +150,26 @@
               <Tabs.Trigger
                 value={dt.guildMeeting}
                 class="px-2 text-xs sm:px-3 sm:text-sm"
-                >{m.documents_guildMeetings()}</Tabs.Trigger
-              ></a
-            >
-            <a href={generateLink(dt.boardMeeting)}
-              ><Tabs.Trigger
+              >
+                {m.documents_guildMeetings()}
+              </Tabs.Trigger>
+            </a>
+            <a href={generateLink(dt.boardMeeting)}>
+              <Tabs.Trigger
                 value={dt.boardMeeting}
                 class="px-2 text-xs sm:px-3 sm:text-sm"
-                >{m.documents_boardMeetings()}</Tabs.Trigger
-              ></a
-            >
-            <a href={generateLink(dt.SRDMeeting)}
-              ><Tabs.Trigger
+              >
+                {m.documents_boardMeetings()}
+              </Tabs.Trigger>
+            </a>
+            <a href={generateLink(dt.SRDMeeting)}>
+              <Tabs.Trigger
                 value={dt.SRDMeeting}
                 class="px-2 text-xs sm:px-3 sm:text-sm"
-                >{m.documents_srdMeetings()}</Tabs.Trigger
-              ></a
-            >
+              >
+                {m.documents_srdMeetings()}
+              </Tabs.Trigger>
+            </a>
           </Tabs.List>
         </Tabs.Root>
         <Button href="/documents/governing" variant="outline" class="md:h-full">
@@ -198,9 +201,9 @@
       {#if canCreate || canEdit}
         <div class="flex flex-row gap-2">
           {#if canCreate}
-            <Button href="/documents/upload" variant="rosa" size="sm"
-              >{m.documents_uploadFile()}</Button
-            >
+            <Button href="/documents/upload" variant="rosa" size="sm">
+              {m.documents_uploadFile()}
+            </Button>
           {/if}
           {#if canEdit}
             <Button

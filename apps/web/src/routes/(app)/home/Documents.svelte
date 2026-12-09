@@ -41,9 +41,9 @@
 
 <div class="max-w-full md:max-w-1/2">
   <h2 class="mb-2">
-    <a href="/documents" class="hover:text-muted-foreground transition-colors"
-      >{m.documents_boardMeetings()}</a
-    >
+    <a href="/documents" class="hover:text-muted-foreground transition-colors">
+      {m.documents_boardMeetings()}
+    </a>
   </h2>
   <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
     {#if meetings.next}

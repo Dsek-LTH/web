@@ -91,8 +91,9 @@
 <a
   class="mb-2 flex flex-row items-center gap-1 font-medium"
   href="/committees/{data.position.committee?.shortName ?? 'other'}#members"
-  ><ArrowLeft class="size-4" />{m.committees_members()}</a
 >
+  <ArrowLeft class="size-4" />{m.committees_members()}
+</a>
 <div
   class="mb-4 flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-8"
 >
@@ -115,23 +116,23 @@
           <Dialog.Root>
             <Dialog.Trigger
               class={cn(buttonVariants({ size: "sm", variant: "lila" }))}
-              ><Pen />
-              {isEditing
-                ? m.positions_stopEditing()
-                : m.positions_edit()}</Dialog.Trigger
             >
+              <Pen />
+              {isEditing ? m.positions_stopEditing() : m.positions_edit()}
+            </Dialog.Trigger>
 
             <Dialog.Content
               class="z-51 max-h-[80vh] overflow-y-scroll rounded-md pt-4 sm:max-w-[625px]"
-              >{#await data.updateForm then form}
+            >
+              {#await data.updateForm then form}
                 <UpdatePositionForm
                   data={form}
                   onSubmit={() => {
                     isEditing = false;
                   }}
                 />
-              {/await}</Dialog.Content
-            >
+              {/await}
+            </Dialog.Content>
           </Dialog.Root>
         {/if}
       </div>
@@ -143,9 +144,9 @@
     {#if data.position.longDescription}
       <Accordion.Root type="single">
         <Accordion.Item>
-          <Accordion.Trigger class="pt-1"
-            >{m.positions_showExtended()}</Accordion.Trigger
-          >
+          <Accordion.Trigger class="pt-1">
+            {m.positions_showExtended()}
+          </Accordion.Trigger>
           <Accordion.Content>
             <MarkdownBody class="pt-0" body={data.position.longDescription} />
           </Accordion.Content>
@@ -228,6 +229,6 @@
   </section>
 {/each}
 
-<Button variant="outline" href="/positions"
-  >{m.positions_all_positions()}</Button
->
+<Button variant="outline" href="/positions">
+  {m.positions_all_positions()}
+</Button>

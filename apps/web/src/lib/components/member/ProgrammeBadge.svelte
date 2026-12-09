@@ -34,6 +34,7 @@
   class={klass}
   {size}
   variant={programmeColors[member.classProgramme ?? "?"] ?? "rosa"}
-  >{(member.classProgramme ?? "?") +
-    (member.classYear?.toString().slice(-2) ?? "??")}</Badge
 >
+  {(member.classProgramme ?? "?") +
+    (member.classYear?.toString().slice(-2) ?? "??")}
+</Badge>
