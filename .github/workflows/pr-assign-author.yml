@@ -1,8 +1,12 @@
-# .github/workflows/auto-author-assign.yml
+# Assigns a pull request to whoever opened it.
+#
+# pull_request, not pull_request_target: GitHub blocks the latter on public
+# repositories unless an Actions policy allows it. A fork's pull_request run
+# only gets a read-only token, so those PRs are skipped.
 name: Auto Author Assign
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -10,6 +14,7 @@ permissions:
 
 jobs:
   assign-author:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: toshimaru/auto-author-assign@v3.1.1
