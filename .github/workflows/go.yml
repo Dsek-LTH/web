@@ -84,3 +84,8 @@ jobs:
       # Some tests attach their data to seeded rows.
       - run: go tool seed
       - run: go test ./...
+      # Known vulnerabilities in code the API actually calls; ones only in
+      # dependencies' unused parts don't fail it (make audit runs it too).
+      # A newly published vulnerability can fail a pull request that didn't
+      # cause it: update the dependency in a pull request of its own.
+      - run: go tool -modfile=../../tools/go.mod govulncheck ./...
