@@ -187,9 +187,10 @@ func main() {
 	pingSvc := pings.NewService(pool, realNotifier)
 	readmeSvc := readme.NewService(pool)
 
-	// Ticket releases' lottery and offer-expiry sweeps run in-process (see
-	// internal/tickets' Scheduler): lottery timers don't survive a restart,
-	// so they're re-armed from the database here.
+	// Ticket releases' lottery and offer-expiry sweeps run in-process on
+	// every replica (see internal/tickets' Scheduler). Lottery timers don't
+	// survive a restart, so they're re-armed from the database here; the
+	// sweep also runs any lottery that's due.
 	ticketSvc := tickets.NewService(pool)
 	ticketScheduler := tickets.NewScheduler(ticketSvc)
 	if err := ticketScheduler.RestoreOnStartup(context.Background()); err != nil {

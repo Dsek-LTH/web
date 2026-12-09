@@ -10,6 +10,13 @@ import (
 // Scheduler drives the two time-based steps of a release's lifecycle
 // in-process: running the grace-window lottery at opens_at+grace_window, and
 // periodically sweeping expired offers so the waitlist keeps advancing.
+//
+// Every replica runs it. Both steps take the release's row lock and do
+// nothing once done, so replicas racing for the same release can't run a
+// lottery twice or expire an offer twice. A lottery's timer lives only on
+// the replica that created the release (or re-armed it at startup), so the
+// sweep also runs any lottery that is due: if that replica stops, another
+// runs the lottery within a sweep interval.
 type Scheduler struct {
 	service *Service
 }
@@ -82,6 +89,8 @@ func (s *Scheduler) RunSweepLoop(ctx context.Context, interval time.Duration) {
 }
 
 func (s *Scheduler) sweepOnce(ctx context.Context) {
+	s.runDueLotteries(ctx)
+
 	ids, err := s.service.ListReleaseIDsWithActiveOffers(ctx)
 	if err != nil {
 		slog.Error("tickets: list releases with active offers", "err", err)
@@ -90,6 +99,29 @@ func (s *Scheduler) sweepOnce(ctx context.Context) {
 	for _, id := range ids {
 		if err := s.service.SweepExpiredOffers(ctx, id); err != nil {
 			slog.Error("tickets: offer sweep failed", "release_id", id, "err", err)
+		}
+	}
+}
+
+// runDueLotteries runs every lottery whose time has come but that hasn't
+// run, which happens when the replica holding its timer stopped first.
+func (s *Scheduler) runDueLotteries(ctx context.Context) {
+	pending, err := s.service.ListScheduledReleases(ctx)
+	if err != nil {
+		slog.Error("tickets: list scheduled releases", "err", err)
+		return
+	}
+	now := time.Now()
+	for _, release := range pending {
+		if release.LotteryAt().After(now) {
+			continue
+		}
+		if err := s.service.RunLottery(
+			ctx,
+			release.ID,
+		); err != nil &&
+			!errors.Is(err, ErrNotFound) {
+			slog.Error("tickets: due lottery failed", "release_id", release.ID, "err", err)
 		}
 	}
 }
