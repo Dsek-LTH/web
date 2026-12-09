@@ -281,8 +281,13 @@ season and keep the one an edited item has.
 
 ## Background work
 
-The backend runs in-process timers (scheduled article announcements, ticket
-lotteries and offer expiry), so exactly one replica runs.
+Every replica runs the in-process timers and sweeps (scheduled article
+announcements, ticket lotteries and offer expiry) and may start the search
+sync, so whatever must happen once has to hold across replicas: claim the
+row (articles' `announced_at`), lock it (`FOR UPDATE`), or take an advisory
+lock (`dbutil.WithXactLock`, or `dbutil.TryLock` for long work) with a
+`dbutil.LockClass` of its own. In-process mutexes, maps and caches may
+speed things up, never keep replicas apart.
 
 ## Gotchas
 
