@@ -27,14 +27,13 @@ var (
 )
 
 type Service struct {
+	dbtx     db.DBTX
 	queries  *db.Queries
 	notifier integrations.Notifier
-	// now is the clock that decides whose birthday it is; tests replace it.
-	now func() time.Time
 }
 
 func NewService(dbtx db.DBTX, notifier integrations.Notifier) *Service {
-	return &Service{queries: db.New(dbtx), notifier: notifier, now: time.Now}
+	return &Service{dbtx: dbtx, queries: db.New(dbtx), notifier: notifier}
 }
 
 // Ping records a ping from the acting member to the member with studentID
@@ -94,52 +93,83 @@ func (s *Service) Ping(ctx context.Context, studentID string) error {
 }
 
 // SendBirthdayWish notifies the member with studentID that the acting
-// member wishes them a happy birthday. It's only allowed on the
-// receiver's birthday (Swedish time, see members.BirthdayOn) and never to
-// yourself. Sending it again the same year notifies nobody: the
-// notification dedupes per sender and year.
-func (s *Service) SendBirthdayWish(ctx context.Context, studentID string) error {
+// member wishes them a happy birthday. members.CheckBirthdayWish decides
+// who may: only on the receiver's birthday (Swedish time) and never to
+// yourself. A sender wishes a receiver at most once a year, recorded in
+// birthday_wishes rather than read from the notification, which the
+// receiver can delete; a repeat notifies nobody and returns Sent false.
+func (s *Service) SendBirthdayWish(
+	ctx context.Context,
+	studentID string,
+) (*BirthdayWishResult, error) {
 	if err := auth.Require(ctx, apinames.MemberPing); err != nil {
-		return err
+		return nil, err
 	}
 	identity, _ := auth.FromContext(ctx)
 	if identity.MemberID == "" {
-		return auth.ErrUnauthenticated
+		return nil, auth.ErrUnauthenticated
 	}
-	fromID, err := dbutil.ParseUUID(identity.MemberID)
+	senderID, err := dbutil.ParseUUID(identity.MemberID)
 	if err != nil {
-		return fmt.Errorf("invalid acting member id: %w", err)
+		return nil, fmt.Errorf("pings: parse acting member id: %w", err)
 	}
 	receiver, err := s.queries.GetMemberProfile(
 		ctx,
 		pgtype.Text{String: studentID, Valid: true},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
 	if err != nil {
-		return fmt.Errorf("pings: get birthday wish receiver %s: %w", studentID, err)
+		return nil, fmt.Errorf("pings: get birthday wish receiver %s: %w", studentID, err)
 	}
-	if receiver.ID == fromID {
-		return fmt.Errorf("%w: you can't send yourself a birthday wish", ErrInvalidInput)
-	}
-	now := s.now()
-	if !members.BirthdayOn(receiver.BirthDate, now) {
-		return fmt.Errorf("%w: it isn't %s's birthday today", ErrInvalidInput, studentID)
+	receiverID := dbutil.UUIDStr(receiver.ID)
+	now := time.Now()
+	err = members.CheckBirthdayWish(identity, receiverID, receiver.BirthDate, now)
+	if err != nil {
+		return nil, err
 	}
 
-	return s.notifier.NotifyBirthdayWish(ctx, integrations.BirthdayWishNotification{
-		FromMemberID: identity.MemberID,
-		ToMemberID:   dbutil.UUIDStr(receiver.ID),
-		ToStudentID:  studentID,
-		Year:         now.In(stockholm).Year(),
+	year := members.BirthdayYear(now)
+	sent := false
+	// The wish is only kept if the notification went out, so a failed send
+	// can be retried the same year.
+	err = s.inTx(ctx, func(q *db.Queries) error {
+		created, err := q.CreateBirthdayWish(ctx, db.CreateBirthdayWishParams{
+			SenderMemberID:   senderID,
+			ReceiverMemberID: receiver.ID,
+			Year:             int32(year), //nolint:gosec // a calendar year fits in int32
+		})
+		if err != nil {
+			return fmt.Errorf("pings: record birthday wish to %s: %w", studentID, err)
+		}
+		if created == 0 {
+			return nil
+		}
+		sent = true
+		return s.notifier.NotifyBirthdayWish(ctx, integrations.BirthdayWishNotification{
+			FromMemberID: identity.MemberID,
+			ToMemberID:   receiverID,
+			ToStudentID:  studentID,
+			Year:         year,
+		})
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &BirthdayWishResult{Sent: sent}, nil
 }
 
-var stockholm = func() *time.Location {
-	location, err := time.LoadLocation("Europe/Stockholm")
-	if err != nil {
-		panic(err)
+// inTx runs fn in a transaction when the service has a pool (or is itself
+// in one, which nests as a savepoint).
+func (s *Service) inTx(ctx context.Context, fn func(q *db.Queries) error) error {
+	beginner, ok := s.dbtx.(interface {
+		Begin(ctx context.Context) (pgx.Tx, error)
+	})
+	if !ok {
+		return fn(s.queries)
 	}
-	return location
-}()
+	return pgx.BeginFunc(ctx, beginner, func(tx pgx.Tx) error {
+		return fn(s.queries.WithTx(tx))
+	})
+}

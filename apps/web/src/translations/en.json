@@ -850,6 +850,7 @@
   "members_birthdayWishSent_9": "Joyeux anniversaire! 🎈",
   "members_birthdayWishSent_10": "Ringing on the doorbell! 🔔",
   "members_birthdayWishUnavailable": "Birthday wishes can only be sent to someone else on their birthday",
+  "members_birthdayWishAlreadySent": "You've already sent them a birthday wish this year",
   "members_birthdayWishFailed": "Couldn't send the birthday wish",
   "members_sendBirthdayWish": "Send birthday wishes",
   "members_onePing": "1 ping",

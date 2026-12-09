@@ -29,7 +29,11 @@
         );
         return;
       }
-      toast(getBirthdayWishSentMessage(), "success");
+      if (res.data.sent) {
+        toast(getBirthdayWishSentMessage(), "success");
+      } else {
+        toast(m.members_birthdayWishAlreadySent(), "info");
+      }
     } finally {
       sending = false;
     }

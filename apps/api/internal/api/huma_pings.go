@@ -32,13 +32,18 @@ func registerPingRoutes(api huma.API, service *pings.Service) {
 		Tags:        []string{"Members"},
 		Summary:     "Wish a member a happy birthday",
 		Description: "As the signed-in member. Needs core:member:ping. Only on the member's " +
-			"birthday (Swedish time), and not to yourself (422). The member is notified, " +
-			"at most once per sender and year.",
-		DefaultStatus: http.StatusNoContent,
-	}, func(ctx context.Context, input *StudentIDPath) (*struct{}, error) {
-		if err := service.SendBirthdayWish(ctx, input.StudentID); err != nil {
+			"birthday (Swedish time), and not to yourself (422). The member is notified " +
+			"under their ping setting, at most once per sender and year: a repeat " +
+			"answers sent false and notifies nobody.",
+	}, func(ctx context.Context, input *StudentIDPath) (*birthdayWishOutput, error) {
+		result, err := service.SendBirthdayWish(ctx, input.StudentID)
+		if err != nil {
 			return nil, humaServiceError(err)
 		}
-		return nil, nil
+		return &birthdayWishOutput{Body: *result}, nil
 	})
+}
+
+type birthdayWishOutput struct {
+	Body pings.BirthdayWishResult
 }

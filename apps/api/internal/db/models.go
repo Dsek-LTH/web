@@ -350,6 +350,14 @@ type Author struct {
 	Type      pgtype.Text        `json:"type"`
 }
 
+type BirthdayWish struct {
+	ID               pgtype.UUID        `json:"id"`
+	SenderMemberID   pgtype.UUID        `json:"sender_member_id"`
+	ReceiverMemberID pgtype.UUID        `json:"receiver_member_id"`
+	Year             int32              `json:"year"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
 type Bookable struct {
 	ID         pgtype.UUID `json:"id"`
 	NameSv     string      `json:"name_sv"`

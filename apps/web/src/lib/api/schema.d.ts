@@ -1607,7 +1607,7 @@ export interface paths {
     put?: never;
     /**
      * Wish a member a happy birthday
-     * @description As the signed-in member. Needs core:member:ping. Only on the member's birthday (Swedish time), and not to yourself (422). The member is notified, at most once per sender and year.
+     * @description As the signed-in member. Needs core:member:ping. Only on the member's birthday (Swedish time), and not to yourself (422). The member is notified under their ping setting, at most once per sender and year: a repeat answers sent false and notifies nobody.
      */
     post: operations["send-birthday-wish"];
     delete?: never;
@@ -3115,6 +3115,10 @@ export interface components {
       /** @description Post as this mandate, which the caller must hold. */
       mandateId?: string;
     };
+    BirthdayWishResult: {
+      /** @description False when the caller already wished the member this year, so nobody was notified. True even when the member has turned off ping notifications. */
+      sent: boolean;
+    };
     BoardPosition: {
       /** @description The current holder. Omitted when vacant. */
       member?: components["schemas"]["Member"];
@@ -4219,6 +4223,8 @@ export interface components {
       birthDate?: string;
       /** @description Whether it's the member's birthday today (Swedish time). False when birthDate is hidden. */
       birthdayToday: boolean;
+      /** @description Whether the caller may send the member a birthday wish now (POST /members/{studentId}/birthday-wish): core:member:ping, not themselves, on the member's birthday. Only on GET /members/{studentId}. */
+      canSendBirthdayWish: boolean;
       /** @description Programme code, e.g. D or C. */
       classProgramme?: string;
       /**
@@ -8650,12 +8656,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": components["schemas"]["BirthdayWishResult"];
+        };
       };
       /** @description Error */
       default: {

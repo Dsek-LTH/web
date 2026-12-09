@@ -11,6 +11,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createBirthdayWish = `-- name: CreateBirthdayWish :execrows
+INSERT INTO birthday_wishes (sender_member_id, receiver_member_id, year)
+VALUES ($1, $2, $3)
+ON CONFLICT (sender_member_id, receiver_member_id, year) DO NOTHING
+`
+
+type CreateBirthdayWishParams struct {
+	SenderMemberID   pgtype.UUID `json:"sender_member_id"`
+	ReceiverMemberID pgtype.UUID `json:"receiver_member_id"`
+	Year             int32       `json:"year"`
+}
+
+// Records a birthday wish; 0 rows means the sender already wished the
+// receiver this year.
+func (q *Queries) CreateBirthdayWish(ctx context.Context, arg CreateBirthdayWishParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createBirthdayWish, arg.SenderMemberID, arg.ReceiverMemberID, arg.Year)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createPing = `-- name: CreatePing :exec
 INSERT INTO pings (from_member, to_member, from_sent_at, created_at, count)
 VALUES ($1, $2, now(), now(), 1)
