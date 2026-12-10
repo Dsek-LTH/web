@@ -6,8 +6,8 @@ import (
 )
 
 func TestSortBoardPositions(t *testing.T) {
-	// The board query returns ids alphabetically. dsek.cpu.mastare is a
-	// board position that boardOrder doesn't list.
+	// The board query returns ids alphabetically; boardOrder is the
+	// editorial order.
 	queryOrder := []string{
 		"dsek.aktu.mastare", "dsek.cafe.mastare", "dsek.cpu.mastare",
 		"dsek.infu.mastare", "dsek.km.mastare", "dsek.nari.mastare",
@@ -21,7 +21,7 @@ func TestSortBoardPositions(t *testing.T) {
 		want  []string
 	}{
 		{
-			name:  "sorts the listed positions and puts an unlisted one last",
+			name:  "sorts every board position",
 			input: slices.Clone(queryOrder),
 			want: []string{
 				"dsek.ordf", "dsek.vice_ordf", "dsek.skattm.mastare",
@@ -31,7 +31,7 @@ func TestSortBoardPositions(t *testing.T) {
 			},
 		},
 		{
-			name:  "keeps several unlisted positions in their original order",
+			name:  "puts unlisted ids last, keeping their original order",
 			input: []string{"dsek.new.b", "dsek.ordf", "dsek.new.a"},
 			want:  []string{"dsek.ordf", "dsek.new.b", "dsek.new.a"},
 		},

@@ -19,6 +19,7 @@ var boardOrder = []string{
 	"dsek.aktu.mastare",
 	"dsek.sex.mastare",
 	"dsek.noll.stab.oph",
+	"dsek.cpu.mastare",
 }
 
 var committeeOrder = map[string][]string{
