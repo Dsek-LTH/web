@@ -4,7 +4,8 @@ import "sort"
 
 // The order positions are listed in within a committee and on the board
 // page. It's an editorial choice (who's listed first) with no database
-// column behind it. Positions not listed here keep their query order.
+// column behind it. Positions not listed here sort after the listed ones,
+// in their query order.
 
 var boardOrder = []string{
 	"dsek.ordf",
@@ -103,30 +104,27 @@ var committeeOrder = map[string][]string{
 	},
 }
 
-func indexOf(order []string, id string) (int, bool) {
+// orderIndex is where an id sorts: its place in order, or after every
+// listed id when order doesn't have it.
+func orderIndex(order []string, id string) int {
 	for i, v := range order {
 		if v == id {
-			return i, true
+			return i
 		}
 	}
-	return 0, false
+	return len(order)
 }
 
-// sortByOrder stably sorts positions in place per order, leaving positions
-// absent from order in their original relative position (query order). id
-// extracts a position's ID - generic over both bare Position (committee
-// list) and the richer PositionDetail (committee/position detail), which
-// can't share a method-based constraint since Position is a type alias for
-// apitypes.Position and Go forbids defining methods on aliased external
-// types.
+// sortByOrder stably sorts positions in place per order, putting positions
+// absent from order after the listed ones in their original relative order
+// (query order). id extracts a position's ID - generic over both bare
+// Position (committee list) and the richer PositionDetail (committee/
+// position detail), which can't share a method-based constraint since
+// Position is a type alias for apitypes.Position and Go forbids defining
+// methods on aliased external types.
 func sortByOrder[T any](positions []T, order []string, id func(T) string) {
 	sort.SliceStable(positions, func(i, j int) bool {
-		iIdx, iOk := indexOf(order, id(positions[i]))
-		jIdx, jOk := indexOf(order, id(positions[j]))
-		if !iOk || !jOk {
-			return false
-		}
-		return iIdx < jIdx
+		return orderIndex(order, id(positions[i])) < orderIndex(order, id(positions[j]))
 	})
 }
 
