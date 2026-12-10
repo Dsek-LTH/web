@@ -41,6 +41,10 @@
   import ChoiceBox from "$lib/components/ChoiceBox.svelte";
   import * as Alert from "$lib/components/ui/alert";
   import DOMPurify from "isomorphic-dompurify";
+  import {
+    groupByCategory,
+    selectableBookables,
+  } from "$lib/bookings/bookables";
 
   const {
     data,
@@ -69,24 +73,13 @@
       validators: zod4Client(bookingSchema),
     }),
   );
-  const bookables = $derived(data.bookables);
+  // Disabled bookables are left out unless the request was saved with them.
+  const bookables = $derived(
+    selectableBookables(data.bookables, data.form.data.bookables ?? []),
+  );
 
   const groupedBookables = $derived(
-    Object.values(
-      bookables.reduce(
-        (acc, bookable) => {
-          const catId = bookable.category?.id ?? "uncategorized";
-          const catName = bookable.category?.name ?? m.booking_other();
-
-          if (!acc[catId]) {
-            acc[catId] = { categoryName: catName, items: [] };
-          }
-          acc[catId].items.push(bookable);
-          return acc;
-        },
-        {} as Record<string, { categoryName: string; items: typeof bookables }>,
-      ),
-    ),
+    groupByCategory(bookables, m.booking_other()),
   );
 
   const doors = $derived(data.doors);
@@ -367,8 +360,8 @@
       </Card.Header>
       <Card.Content>
         <Form.Fieldset {form} name="bookables">
-          {#each groupedBookables as category (category.categoryName)}
-            <h6 class="text-muted-foreground">{category.categoryName}</h6>
+          {#each groupedBookables as category (category.id)}
+            <h6 class="text-muted-foreground">{category.name}</h6>
 
             <div class="grid w-full grid-cols-2 gap-2">
               {#each category.items as bookable (bookable.id)}
