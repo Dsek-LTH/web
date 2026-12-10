@@ -188,9 +188,9 @@
             bind:value={$updateFormData.color}
             class="h-9 w-14 rounded border"
           />
-          <span class="text-muted-foreground text-sm"
-            >{m.news_tags_preview()}:</span
-          >
+          <span class="text-muted-foreground text-sm">
+            {m.news_tags_preview()}:
+          </span>
           <TagChip
             tag={{
               name: $updateFormData.nameSv ?? "",

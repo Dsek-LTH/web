@@ -165,9 +165,9 @@
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="space-y-2">
-              <Label for="start-date"
-                >{m.admin_doors_startDate_optional()}</Label
-              >
+              <Label for="start-date">
+                {m.admin_doors_startDate_optional()}
+              </Label>
               <Input
                 id="start-date"
                 type="datetime-local"

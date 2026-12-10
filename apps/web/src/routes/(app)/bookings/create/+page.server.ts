@@ -19,14 +19,21 @@ export const load: PageServerLoad = async (event) => {
         })
       : null,
   ]);
-  // The booker is pre-selected as someone who should get door access.
-  const currentMemberSearchAttributes = meRes?.data
-    ? toMemberSearchAttributes(meRes.data)
+  // The booker is pre-selected as someone who should get door access. Their
+  // id goes in the initial data too, so the form doesn't start out tainted
+  // (and ask before leaving) once MemberSelector writes it.
+  const me = meRes?.data;
+  const currentMemberSearchAttributes = me
+    ? toMemberSearchAttributes(me)
     : null;
 
   return {
     ...options,
-    form: await superValidate(zod4(bookingSchema)),
+    form: await superValidate(
+      { accessMemberIds: me ? [me.id] : [] },
+      zod4(bookingSchema),
+      { errors: false },
+    ),
     currentMemberSearchAttributes,
   };
 };

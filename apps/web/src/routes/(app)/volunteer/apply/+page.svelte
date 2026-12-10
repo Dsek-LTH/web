@@ -256,9 +256,9 @@
           {m.volunteer_roles_always_title()}
         </Tabs.Trigger>
         <Tabs.Trigger value="htm1" class="py-2.5 text-sm">HTM-1</Tabs.Trigger>
-        <Tabs.Trigger value="htmval" class="py-2.5 text-sm"
-          >HTM-Val</Tabs.Trigger
-        >
+        <Tabs.Trigger value="htmval" class="py-2.5 text-sm">
+          HTM-Val
+        </Tabs.Trigger>
         <Tabs.Trigger value="committee" class="py-2.5 text-sm">
           {m.volunteer_roles_tab_committee()}
         </Tabs.Trigger>

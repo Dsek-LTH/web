@@ -94,8 +94,9 @@
               variant="outline"
               size="sm"
               onclick={() => writer.resetFork()}
-              >{m.actic_forked_reset()}</Button
             >
+              {m.actic_forked_reset()}
+            </Button>
           </div>
         </div>
       {/if}

@@ -156,12 +156,12 @@
             {section.description}
           </p>
           <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-          <a class="mt-0" href={section.link}
-            ><Button variant={section.variant} class="w-fit"
-              ><section.icon />{section.cta}
-              <ArrowRight /></Button
-            ></a
-          >
+          <a class="mt-0" href={section.link}>
+            <Button variant={section.variant} class="w-fit">
+              <section.icon />{section.cta}
+              <ArrowRight />
+            </Button>
+          </a>
         </div>
       </section>
     {/each}
@@ -188,12 +188,12 @@
                 {article.description}
               </p>
               <a href={article.link} class="mt-auto">
-                <Button class="mt-auto w-fit"
-                  ><article.icon />
+                <Button class="mt-auto w-fit">
+                  <article.icon />
                   {article.cta}
-                  <ArrowRight /></Button
-                ></a
-              >
+                  <ArrowRight />
+                </Button>
+              </a>
             </div>
           </article>
         {/each}

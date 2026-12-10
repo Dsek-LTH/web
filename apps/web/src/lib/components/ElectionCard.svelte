@@ -36,7 +36,8 @@
       class="absolute top-2 right-2"
       size="icon-sm"
       variant="lila"
-      ><Pen />
+    >
+      <Pen />
     </Button>
   {/if}
 

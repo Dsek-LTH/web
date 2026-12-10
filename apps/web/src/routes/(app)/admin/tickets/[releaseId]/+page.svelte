@@ -80,12 +80,12 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>{m.ticketRelease_admin_roster_col_name()}</Table.Head>
-            <Table.Head
-              >{m.ticketRelease_admin_roster_col_foodPreference()}</Table.Head
-            >
-            <Table.Head
-              >{m.ticketRelease_admin_roster_col_requestedAt()}</Table.Head
-            >
+            <Table.Head>
+              {m.ticketRelease_admin_roster_col_foodPreference()}
+            </Table.Head>
+            <Table.Head>
+              {m.ticketRelease_admin_roster_col_requestedAt()}
+            </Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>

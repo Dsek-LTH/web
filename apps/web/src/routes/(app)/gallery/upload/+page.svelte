@@ -71,9 +71,10 @@
 
 <SetPageTitle title={m.gallery_upload_album()} />
 <div class="layout-container">
-  <Button href="/gallery" variant="ghost"
-    ><ArrowLeft /> {m.gallery_back()}</Button
-  >
+  <Button href="/gallery" variant="ghost">
+    <ArrowLeft />
+    {m.gallery_back()}
+  </Button>
   <h1 class="text-2xl">{m.gallery_upload_album()}</h1>
   <form
     id="upload-album"

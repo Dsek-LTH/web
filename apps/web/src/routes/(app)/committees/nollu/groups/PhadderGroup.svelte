@@ -32,13 +32,17 @@
       <MembersList
         variant="outline"
         title="{m.nollor_in()} {group.name}"
-        members={group.nollor ?? []}>{m.nollor()}</MembersList
+        members={group.nollor ?? []}
       >
+        {m.nollor()}
+      </MembersList>
       <MembersList
         variant="outline"
         title="{m.phaddrar_in()}  {group.name}"
-        members={group.phaddrar ?? []}>{m.phaddrar()}</MembersList
+        members={group.phaddrar ?? []}
       >
+        {m.phaddrar()}
+      </MembersList>
     </div>
   </div>
 </div>

@@ -250,8 +250,10 @@
             fill="none"
             stroke="currentColor"
             stroke-width="2.4"
-            aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg
+            aria-hidden="true"
           >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         {/if}
       </button>
     </div>
@@ -332,9 +334,9 @@
         {/if}
       </span>
     {:else}
-      <span class="t"
-        >{#if Icon}<Icon size={18} class="icon" />{/if}{child.title}</span
-      >
+      <span class="t">
+        {#if Icon}<Icon size={18} class="icon" />{/if}{child.title}
+      </span>
       {#if child.description}
         <span class="d">{child.description}</span>
       {/if}

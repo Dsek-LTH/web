@@ -75,8 +75,10 @@
         placeholder={m.search_search()}
         bind:value={input}
         bind:ref={inputElement}
-        autocomplete="off"><Search /></Input
+        autocomplete="off"
       >
+        <Search />
+      </Input>
     </div>
     {#each availableSearchIndexes as index (index)}
       <input type="hidden" name={index} value="on" />

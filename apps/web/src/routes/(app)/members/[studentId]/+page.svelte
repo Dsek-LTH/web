@@ -130,24 +130,27 @@
     >
       {#if canEdit}
         <a href={member.studentId + "/edit"}>
-          <Button variant="outline" class="absolute top-2 right-2" size="sm"
-            ><Pen /> {m.member_edit_profile()}</Button
-          ></a
-        >{/if}
+          <Button variant="outline" class="absolute top-2 right-2" size="sm">
+            <Pen />
+            {m.member_edit_profile()}
+          </Button>
+        </a>{/if}
       <div class="field-sizing-content h-24">
         <MemberAvatar
           {member}
           class="border-background relative top-[-50%] size-24 border-4 *:text-xl"
         />
       </div>
-      <span class="-mt-12 flex flex-row items-center gap-0 text-xs"
-        ><code class="text-xs">{member.email}</code><Button
+      <span class="-mt-12 flex flex-row items-center gap-0 text-xs">
+        <code class="text-xs">{member.email}</code><Button
           onclick={() => navigator.clipboard.writeText(member.email ?? "")}
           variant="ghost"
           size="icon-sm"
-          class="ml-1.5 size-4"><Copy /></Button
-        ></span
-      >
+          class="ml-1.5 size-4"
+        >
+          <Copy />
+        </Button>
+      </span>
       <div class="flex flex-row items-center gap-2">
         <h3>{member.firstName} {member.lastName}</h3>
         <a
@@ -237,11 +240,11 @@
             <div class="inline-flex flex-col items-center gap-2">
               <CommitteeIcon class="size-32" committee={undefined} />
               <div class="flex flex-col items-center justify-center">
-                <a href={getMedalLink(medal.after)}
-                  ><h6 class="hover:text-muted-foreground transition-all">
+                <a href={getMedalLink(medal.after)}>
+                  <h6 class="hover:text-muted-foreground transition-all">
                     {medal.medal}
-                  </h6></a
-                >
+                  </h6>
+                </a>
                 <p class="text-muted-foreground mt-0">
                   {m.medals_since() + " " + medal.after}
                 </p>
@@ -280,13 +283,15 @@
   >
     <div class="flex flex-col items-center gap-4">
       <MemberAvatar class="relative size-44! *:text-4xl" {member} />
-      <span class="flex flex-row items-center gap-0"
-        ><code class="text-xs">{member.email}</code>{#if member.email}<Button
+      <span class="flex flex-row items-center gap-0">
+        <code class="text-xs">{member.email}</code>{#if member.email}<Button
             onclick={() => navigator.clipboard.writeText(member.email ?? "")}
             variant="ghost"
-            size="icon-sm"><Copy /></Button
-          >{/if}</span
-      >
+            size="icon-sm"
+          >
+            <Copy />
+          </Button>{/if}
+      </span>
     </div>
     {#if member.bio}
       <div class="flex flex-col">
@@ -305,11 +310,11 @@
             >
               <CommitteeIcon class="size-8" committee={undefined} />
               <div class="flex flex-col justify-center">
-                <a href={getMedalLink(medal.after)}
-                  ><h6 class="hover:text-muted-foreground transition-all">
+                <a href={getMedalLink(medal.after)}>
+                  <h6 class="hover:text-muted-foreground transition-all">
                     {medal.medal}
-                  </h6></a
-                >
+                  </h6>
+                </a>
                 <p class="text-muted-foreground mt-0">
                   {m.medals_since() + " " + medal.after}
                 </p>
@@ -360,8 +365,11 @@
                 class={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
                   "ml-auto self-center",
-                )}><Pen /> {m.member_edit_profile()}</Dialog.Trigger
+                )}
               >
+                <Pen />
+                {m.member_edit_profile()}
+              </Dialog.Trigger>
               <Dialog.Content
                 class="z-51 max-h-[90vh] overflow-y-scroll sm:max-w-[425px]"
               >

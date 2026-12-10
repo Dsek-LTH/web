@@ -75,12 +75,12 @@
           bind:value={$form.nollningGroupId as string | undefined}
           name="nollningGroupId"
         >
-          <Select.Trigger class="w-full"
-            ><Users />{$form.nollningGroupId
+          <Select.Trigger class="w-full">
+            <Users />{$form.nollningGroupId
               ? (phadderGroups.find((g) => g.id == $form.nollningGroupId)
                   ?.name ?? "")
-              : ""}</Select.Trigger
-          >
+              : ""}
+          </Select.Trigger>
           <Select.Content>
             {#each phadderGroups.filter((g) => g.seasonId == currentSeasonId) as group (group.id)}
               <Select.Item value={group.id}>{group.name}</Select.Item>
@@ -111,6 +111,6 @@
           {m.members_save()}
         </Dialog.Close>
       </Dialog.Footer>
-    </form></Dialog.Content
-  >
+    </form>
+  </Dialog.Content>
 </Dialog.Root>

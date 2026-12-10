@@ -98,14 +98,16 @@
               () => $form.birthDate?.toISOString().split("T")[0] ?? "",
               (value) => ($form.birthDate = value ? new Date(value) : null)
             }
-            aria-errormessage={$errors.birthDate?.at(0)}><Calendar /></Input
+            aria-errormessage={$errors.birthDate?.at(0)}
           >
+            <Calendar />
+          </Input>
         </div>
         <div class="grid w-full items-center gap-1.5">
           <Label for="email">{m.onboarding_email()}</Label>
-          <Input id="email" disabled readonly value={data.member.email}
-            ><Mail /></Input
-          >
+          <Input id="email" disabled readonly value={data.member.email}>
+            <Mail />
+          </Input>
         </div>
         <div class="grid w-full items-center gap-1.5">
           <Label for="foodPreference">{m.onboarding_foodPreference()}</Label>
@@ -116,8 +118,9 @@
             {...$constraints.foodPreference}
             placeholder={m.onboarding_foodPreferencePlaceholder()}
             aria-errormessage={$errors.foodPreference?.at(0)}
-            ><UtensilsCrossed /></Input
           >
+            <UtensilsCrossed />
+          </Input>
         </div>
         <div class="flex flex-row gap-2">
           <div class="flex w-full flex-col gap-1.5">
@@ -127,19 +130,20 @@
               name="classProgramme"
               bind:value={$form.classProgramme as string | undefined}
             >
-              <Select.Trigger class="w-full"
-                ><span
+              <Select.Trigger class="w-full">
+                <span
                   class="flex flex-row items-center gap-1.5 {$form.classProgramme
                     ? 'text-foreground'
                     : 'text-muted-foreground'}"
-                  ><Book />{$form.classProgramme ?? m.onboarding_choose()}</span
-                ></Select.Trigger
-              >
+                >
+                  <Book />{$form.classProgramme ?? m.onboarding_choose()}
+                </span>
+              </Select.Trigger>
               <Select.Content>
                 {#each programmes as programme (programme.id)}
-                  <Select.Item value={programme.id}
-                    >{programme.name}</Select.Item
-                  >
+                  <Select.Item value={programme.id}>
+                    {programme.name}
+                  </Select.Item>
                 {/each}
               </Select.Content>
             </Select.Root>
@@ -153,8 +157,10 @@
               aria-invalid={!!$errors.classYear}
               bind:value={$form.classYear}
               {...$constraints.classYear}
-              aria-errormessage={$errors.classYear?.at(0)}><Calendar /></Input
+              aria-errormessage={$errors.classYear?.at(0)}
             >
+              <Calendar />
+            </Input>
           </div>
         </div>
         <div class="flex w-full flex-col gap-1.5">
@@ -168,11 +174,12 @@
               class="w-full {$form.nollningGroupId
                 ? 'text-foreground'
                 : 'text-muted-foreground'}"
-              ><Users />{$form.nollningGroupId
+            >
+              <Users />{$form.nollningGroupId
                 ? (phaddergroups.find((g) => g.id == $form.nollningGroupId)
                     ?.name ?? m.onboarding_choose())
-                : m.onboarding_choose()}</Select.Trigger
-            >
+                : m.onboarding_choose()}
+            </Select.Trigger>
             <Select.Content>
               {#each phaddergroups as group (group.id)}
                 <Select.Item value={group.id}>{group.name}</Select.Item>
@@ -196,8 +203,10 @@
             }}
             size="icon-lg"
             variant="ghost"
-            class="p-1.5"><Languages /></Button
+            class="p-1.5"
           >
+            <Languages />
+          </Button>
         </div>
       </form>
     </div>

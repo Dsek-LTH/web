@@ -137,8 +137,10 @@
             class={cn(
               "absolute top-4 right-4",
               buttonVariants({ size: "icon-sm", variant: "outline" }),
-            )}><Pen /></Dialog.Trigger
+            )}
           >
+            <Pen />
+          </Dialog.Trigger>
 
           <Dialog.Content
             class="z-51 max-h-[80vh] overflow-y-scroll sm:max-w-[425px]"
@@ -159,8 +161,10 @@
       >
         <a
           class="flex flex-row items-center gap-1 font-medium"
-          href="/about#committees"><ArrowLeft class="size-4" />{m.back()}</a
+          href="/about#committees"
         >
+          <ArrowLeft class="size-4" />{m.back()}
+        </a>
         <div
           class="[&_a]:text-muted-foreground [&_a]:hover:text-foreground flex flex-col gap-1 leading-normal [&_a]:transition-all [&_strong]:font-medium"
         >
@@ -169,20 +173,23 @@
             href="/committees/{committee.shortName}"
             aria-current={activeSection === "about" ? "location" : undefined}
             class="aria-[current=location]:text-foreground"
-            >{m.committees_about()}</a
           >
+            {m.committees_about()}
+          </a>
           <a
             href="/committees/{committee.shortName}#members"
             aria-current={activeSection === "members" ? "location" : undefined}
             class="aria-[current=location]:text-foreground"
-            >{m.committees_members()}</a
           >
+            {m.committees_members()}
+          </a>
           <a
             href="/committees/{committee.shortName}#news"
             aria-current={activeSection === "news" ? "location" : undefined}
             class="aria-[current=location]:text-foreground"
-            >{m.committees_news()}</a
           >
+            {m.committees_news()}
+          </a>
           <!-- eslint-disable-next-line svelte/no-at-html-tags -- Sanitized right here -->
           {@html DOMPurify.sanitize(
             breakMarked.parseInline(data.links?.markdown ?? "", {

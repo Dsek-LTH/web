@@ -165,15 +165,15 @@
           {:else}
             <p class="font-medium first-letter:uppercase">
               {start.format("DD MMMM YYYY")}
-              <span class="font-semibold tabular-nums"
-                >{start.format("HH:mm")}</span
-              >
+              <span class="font-semibold tabular-nums">
+                {start.format("HH:mm")}
+              </span>
             </p>
             <p class="font-medium first-letter:uppercase">
               – {end.format("DD MMMM YYYY")}
-              <span class="font-semibold tabular-nums"
-                >{end.format("HH:mm")}</span
-              >
+              <span class="font-semibold tabular-nums">
+                {end.format("HH:mm")}
+              </span>
             </p>
           {/if}
           <p class="text-muted-foreground text-sm">

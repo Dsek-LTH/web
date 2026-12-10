@@ -1,0 +1,72 @@
+# The files outside the apps: Prettier on the docs, workflows, compose files
+# and poppler-server (make lint-root), and actionlint on the workflows
+# (make lint-ci), which catches what formatting can't: bad expressions,
+# unknown action inputs and shellcheck findings in run scripts.
+name: Repository files
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      files: ${{ steps.filter.outputs.files }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          # ROOT_FILES in the Makefile, and what decides the tools' versions.
+          filters: |
+            files:
+              - "*.md"
+              - "docs/**"
+              - ".github/**"
+              - "docker-compose.yml"
+              - "podman-dev.yaml"
+              - "lefthook.yml"
+              - "apps/poppler-server/**"
+              - "Makefile"
+              - "apps/web/package.json"
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.files == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Prettier runs through pnpm dlx, with the web app's pnpm and Node.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+      - run: make lint-root
+      # actionlint is go run at the version the Makefile pins.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache: false
+      - run: make lint-ci

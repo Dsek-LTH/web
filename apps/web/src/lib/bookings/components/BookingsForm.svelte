@@ -394,9 +394,10 @@
 
     {#if showBoardRoomWarning}
       <Alert.Root variant="warning">
-        <Alert.Title class="flex flex-row items-center gap-2 text-lg"
-          ><CircleAlert class="size-6" /> {m.booking_boardRoom()}</Alert.Title
-        >
+        <Alert.Title class="flex flex-row items-center gap-2 text-lg">
+          <CircleAlert class="size-6" />
+          {m.booking_boardRoom()}
+        </Alert.Title>
         <Alert.Description class="inline">
           <!-- eslint-disable-next-line svelte/no-at-html-tags Already sanitized -->
           {@html DOMPurify.sanitize(m.booking_boardRoomWarning())}

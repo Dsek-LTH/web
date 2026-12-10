@@ -50,9 +50,9 @@
     </AlertDialog.Header>
     <AlertDialog.Footer>
       <AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
-      <AlertDialog.Action onclick={removeArticle}
-        >{m.news_delete()}</AlertDialog.Action
-      >
+      <AlertDialog.Action onclick={removeArticle}>
+        {m.news_delete()}
+      </AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>

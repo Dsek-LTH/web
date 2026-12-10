@@ -1,0 +1,91 @@
+# Builds the web, api and poppler images, and pushes them to
+# registry.dsek.se/<namespace>/ when asked. That registry is OKD's own: the
+# ImageStreams of the same names in that namespace (in the dumbo-m
+# repository) deploy whatever lands on :latest. Called by the deploy
+# workflows, and by deploy-pr.yml without pushing, so a broken Dockerfile
+# fails the pull request instead of the next deploy.
+name: Images
+
+on:
+  workflow_call:
+    inputs:
+      namespace:
+        description: The registry namespace, which is the OKD namespace (web, web-staging, web-pr-<n>).
+        type: string
+        required: true
+      backend-url:
+        description: The API's public URL, built into the web app.
+        type: string
+        required: true
+      minio-url:
+        description: MinIO's public URL, built into the web app.
+        type: string
+        required: true
+      push:
+        description: Push the images; without it, only build them.
+        type: boolean
+        default: false
+      tag:
+        description: A tag to push next to latest, such as the release, so a rollback can go back to it.
+        type: string
+        default: ""
+      cache:
+        description: |
+          Write the build cache. Only from main: caches written elsewhere
+          can't be read by other branches, and the repository's 10 GB would
+          fill with them.
+        type: boolean
+        default: false
+    secrets:
+      IMAGEREPO_USERNAME:
+        required: false
+      IMAGEREPO_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: web
+            context: apps/web
+          - image: api
+            context: apps/api
+          - image: poppler
+            context: apps/poppler-server
+    env:
+      IMAGE: registry.dsek.se/${{ inputs.namespace }}/${{ matrix.image }}
+      # Only the web app takes build arguments: its public settings are
+      # compiled into it.
+      WEB_BUILD_ARGS: |
+        PUBLIC_GO_BACKEND_URL=${{ inputs.backend-url }}
+        PUBLIC_MINIO_BASE_URL=${{ inputs.minio-url }}
+        PUBLIC_BUCKETS_ALBUMS=albums
+        PUBLIC_BUCKETS_DOCUMENTS=documents
+        PUBLIC_BUCKETS_FILES=files
+        PUBLIC_BUCKETS_MEMBERS=members
+        VERSION=${{ github.ref_name }}
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - if: inputs.push
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.IMAGEREPO_USERNAME }}
+          password: ${{ secrets.IMAGEREPO_PASSWORD }}
+          registry: registry.dsek.se
+      - uses: docker/build-push-action@v7
+        with:
+          context: "{{defaultContext}}:${{ matrix.context }}"
+          build-args: ${{ matrix.image == 'web' && env.WEB_BUILD_ARGS || '' }}
+          push: ${{ inputs.push }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ inputs.tag != '' && format('{0}:{1}', env.IMAGE, inputs.tag) || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: ${{ inputs.cache && format('type=gha,mode=max,scope={0}', matrix.image) || '' }}

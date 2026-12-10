@@ -15,7 +15,7 @@ changing it; `make` lists every command.
   govulncheck, oasdiff, lefthook), a module of its own so their
   dependencies can't move the API's. Add one with `go get -tool` there and
   keep its `go` line equal to `apps/api`'s. The API's own tools (air, sqlc,
-  golines, goimports, gofumpt, migrate, seed) are `tool` dependencies in
+  migrate, seed) are `tool` dependencies in
   `apps/api/go.mod`. All run with `go tool`; nothing is installed globally.
   actionlint is pinned in the Makefile instead, since its YAML library
   clashes with oasdiff's.
@@ -135,10 +135,24 @@ sending `Authorization: Bearer $METRICS_TOKEN`; without the variable,
 
 `.github/workflows`: `node.js.yml` (frontend), `go.yml` (backend), `e2e.yml`
 (Playwright), `api-breaking.yml` (`oasdiff breaking` against the base
-branch; `make api-diff` runs it locally), and `deploy*.yml`, building the
-`web`, `api` and `poppler` images into `registry.dsek.se/<namespace>/`,
-which the ImageStreams of the same names in the Kubernetes manifests (the
-dumbo-m repository) deploy from.
+branch; `make api-diff` runs it locally), `repo.yml` (`make lint-root` and
+`make lint-ci` on the files outside the apps), and the deploys. The checks
+`build`, `backend`, `oasdiff` and `lint` can be required to merge: their
+workflows run on every pull request and skip the job, which counts as
+passing, when nothing it covers changed. Don't give them `on: paths`, or a
+pull request that doesn't touch those paths can never be merged. `images.yml`
+builds the `web`, `api` and `poppler` images into
+`registry.dsek.se/<namespace>/`, OKD's own registry, which the ImageStreams
+of the same names in the Kubernetes manifests (the dumbo-m repository)
+deploy from. `deploy.yml` pushes to `web` on a published release, also
+tagging each image with the release; `deploy-staging.yml` pushes to
+`web-staging` on every push to `main`; `deploy-pr.yml` builds the images of
+every pull request and, with the `preview` label, pushes them to
+`web-pr-<number>`.
+
+To roll production back, point an image's `latest` at an earlier release:
+`oc tag web/api:<release> web/api:latest` (and the same for `web` and
+`poppler`).
 
 Deployments run `/app/migrate up` before the server (`/app/api`) starts.
 The api image also contains `/app/seed`, which wipes the database and is

@@ -86,8 +86,9 @@
           : "2px"}
       style:opacity={piece.opacity}
       style="--duration: {piece.duration}s; --delay: {piece.delay}s; --drift: {piece.drift}px; --rotation: {piece.rotation}deg"
-      >{content}</span
     >
+      {content}
+    </span>
   {/each}
 </div>
 

@@ -51,9 +51,9 @@
 
     <Dialog.Footer>
       {#if canDelete}
-        <Button variant="outline" onclick={() => (deleteOpen = true)}
-          >{m.info_edit_delete_page()}</Button
-        >
+        <Button variant="outline" onclick={() => (deleteOpen = true)}>
+          {m.info_edit_delete_page()}
+        </Button>
       {/if}
       <Button onclick={() => (open = false)}>{m.info_edit_done()}</Button>
     </Dialog.Footer>
@@ -74,8 +74,10 @@
         onclick={() => {
           deleteOpen = false;
           ondelete();
-        }}>{m.info_edit_delete_confirm()}</AlertDialog.Action
+        }}
       >
+        {m.info_edit_delete_confirm()}
+      </AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>

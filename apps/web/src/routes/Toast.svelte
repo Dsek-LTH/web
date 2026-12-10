@@ -39,15 +39,15 @@
           : 'fade-in slide-in-from-top-8 animate-in'} rounded-md shadow-md duration-300"
       >
         <Alert.Root class="mt-5" variant={t.type}>
-          <Alert.Title class="text-lg"
-            ><span class="flex items-center gap-2"
-              >{@render icon(t.type)}{t.type.charAt(0).toUpperCase() +
-                t.type.slice(1)}</span
-            ></Alert.Title
-          >
-          <Alert.Description class="text-muted-foreground"
-            >{t.message}</Alert.Description
-          >
+          <Alert.Title class="text-lg">
+            <span class="flex items-center gap-2">
+              {@render icon(t.type)}{t.type.charAt(0).toUpperCase() +
+                t.type.slice(1)}
+            </span>
+          </Alert.Title>
+          <Alert.Description class="text-muted-foreground">
+            {t.message}
+          </Alert.Description>
         </Alert.Root>
       </div>
     {/each}

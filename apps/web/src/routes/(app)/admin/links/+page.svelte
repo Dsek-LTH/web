@@ -173,16 +173,17 @@
           </AlertDialog.Trigger>
           <AlertDialog.Content>
             <AlertDialog.Header>
-              <AlertDialog.Title
-                >{m.admin_links_remove_title()}</AlertDialog.Title
-              >
+              <AlertDialog.Title>
+                {m.admin_links_remove_title()}
+              </AlertDialog.Title>
               <AlertDialog.Description>
                 {m.admin_links_remove_confirmation({ amount: selected.length })}
               </AlertDialog.Description>
             </AlertDialog.Header>
             <AlertDialog.Footer>
-              <AlertDialog.Cancel type="button">{m.cancel()}</AlertDialog.Cancel
-              >
+              <AlertDialog.Cancel type="button">
+                {m.cancel()}
+              </AlertDialog.Cancel>
               <form method="POST" action="?/delete" use:deleteEnhance>
                 {#each selected as slug (slug)}
                   <input type="hidden" name="deleting" value={slug} />
@@ -341,8 +342,9 @@
             </div>
           </Table.Cell>
           <Table.Cell>{link.visits}</Table.Cell>
-          <Table.Cell>{dayjs(link.dateCreated).format("YYYY-MM-DD")}</Table.Cell
-          >
+          <Table.Cell>
+            {dayjs(link.dateCreated).format("YYYY-MM-DD")}
+          </Table.Cell>
           <Table.Cell>
             <Button
               variant="ghost"

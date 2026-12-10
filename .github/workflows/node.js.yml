@@ -1,18 +1,50 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
+# The web app: eslint, Prettier, vitest, svelte-check, the translations, a
+# production build, and schema.d.ts being current with the API.
 name: Node.js CI
 
 on:
   push:
-    branches: ["main", "new-design"]
+    branches: ["main"]
   pull_request:
 
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  # apps/api is in it for schema.d.ts, which is generated from the API.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            web:
+              - "apps/web/**"
+              - "apps/api/**"
+              - ".github/workflows/node.js.yml"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -21,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # fetch-tags: true # This should be enough, see https://github.com/actions/checkout/issues/1471
+          # svelte.config.js names the build after `git describe --tags`.
           fetch-depth: 0
       - uses: pnpm/action-setup@v6
         with:
@@ -35,9 +67,6 @@ jobs:
       - run: pnpm i
       - run: pnpm run lint --max-warnings 0
       - run: pnpm run format
-      # The docs, workflows, compose files and poppler-server.
-      - run: make lint-root
-        working-directory: .
       - run: pnpm run test
       - run: pnpm run check --fail-on-warnings
       - run: pnpm run check-translations
@@ -45,7 +74,7 @@ jobs:
       # When adding a step to the list above, please consider adding it to the `ci-check` script in `apps/web/package.json`.
       # schema.d.ts is what pnpm generate:api makes from the backend's
       # OpenAPI document.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api/go.mod
           cache-dependency-path: apps/api/go.sum

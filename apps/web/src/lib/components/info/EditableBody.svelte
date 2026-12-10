@@ -41,9 +41,9 @@
           {#if value && hasContent}
             <MarkdownBody body={value} preview />
           {:else}
-            <span class="text-muted-foreground block italic"
-              >{m.info_edit_add_text()}</span
-            >
+            <span class="text-muted-foreground block italic">
+              {m.info_edit_add_text()}
+            </span>
           {/if}
         </div>
       {/if}
@@ -51,20 +51,22 @@
       <div class="flex items-center justify-between">
         <Tabs.Root bind:value={mode}>
           <Tabs.List class="w-auto">
-            <Tabs.Trigger value="write" class="px-3 py-1.5"
-              >{m.info_edit_write()}</Tabs.Trigger
-            >
-            <Tabs.Trigger value="preview" class="px-3 py-1.5"
-              >{m.info_edit_preview()}</Tabs.Trigger
-            >
+            <Tabs.Trigger value="write" class="px-3 py-1.5">
+              {m.info_edit_write()}
+            </Tabs.Trigger>
+            <Tabs.Trigger value="preview" class="px-3 py-1.5">
+              {m.info_edit_preview()}
+            </Tabs.Trigger>
           </Tabs.List>
         </Tabs.Root>
         <Button
           onclick={() => {
             open = false;
             mode = "write";
-          }}>{m.info_edit_done()}</Button
+          }}
         >
+          {m.info_edit_done()}
+        </Button>
       </div>
     </div>
   {:else}
@@ -76,9 +78,9 @@
       {#if value && hasContent}
         <MarkdownBody body={value} class={klass} />
       {:else}
-        <span class="text-muted-foreground block py-2 italic"
-          >{m.info_edit_add_text()}</span
-        >
+        <span class="text-muted-foreground block py-2 italic">
+          {m.info_edit_add_text()}
+        </span>
       {/if}
     </button>
   {/if}

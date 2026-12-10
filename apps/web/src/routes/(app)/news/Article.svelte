@@ -40,9 +40,9 @@
       {@render children?.()}
     {/snippet}
     {#snippet headerActions()}
-      {#if canEdit}<a href={"/news/" + article.slug + "/edit"}
-          ><Button variant="outline"><Pen /></Button></a
-        >{/if}
+      {#if canEdit}<a href={"/news/" + article.slug + "/edit"}>
+          <Button variant="outline"><Pen /></Button>
+        </a>{/if}
       {#if canDelete}{@render removeArticle()}{/if}
     {/snippet}
   </ArticleContent>
@@ -68,9 +68,9 @@
       <AlertDialog.Footer>
         <AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
         <form action="?/removeArticle" method="POST">
-          <AlertDialog.Action type="submit"
-            >{m.news_delete()}</AlertDialog.Action
-          >
+          <AlertDialog.Action type="submit">
+            {m.news_delete()}
+          </AlertDialog.Action>
         </form>
       </AlertDialog.Footer>
     </AlertDialog.Content>
