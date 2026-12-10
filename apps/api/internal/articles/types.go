@@ -52,7 +52,6 @@ type ArticleAuthor struct {
 	Member       Member        `json:"member"                 doc:"The member who wrote it, whatever the byline."`
 	Position     *Position     `json:"position,omitempty"     doc:"Set for a Mandate byline."`
 	MandateID    *string       `json:"mandateId,omitempty"    doc:"The mandate behind a Mandate byline (what AuthorInput.mandateId takes)."`
-	Electus      bool          `json:"electus,omitempty"      doc:"The article was written before the byline's mandate started: show the position as electus."`
 	CustomAuthor *CustomAuthor `json:"customAuthor,omitempty" doc:"Set for a Custom byline."`
 }
 

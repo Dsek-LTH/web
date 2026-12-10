@@ -2892,8 +2892,6 @@ export interface components {
     ArticleAuthor: {
       /** @description Set for a Custom byline. */
       customAuthor?: components["schemas"]["CustomAuthor"];
-      /** @description The article was written before the byline's mandate started: show the position as electus. */
-      electus?: boolean;
       id: string;
       /** @description The mandate behind a Mandate byline (what AuthorInput.mandateId takes). */
       mandateId?: string;

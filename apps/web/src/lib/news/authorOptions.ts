@@ -23,7 +23,6 @@ export function buildAuthorOptions(
       member: self,
       position: mandate.position,
       mandateId: mandate.id,
-      startDate: mandate.startDate,
     })),
     ...customAuthors.map((customAuthor) => ({
       type: "Custom" as const,

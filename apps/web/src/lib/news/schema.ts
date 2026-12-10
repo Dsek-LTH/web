@@ -29,8 +29,6 @@ export const authorOptionSchema = z.object({
   member: memberSchema,
   position: positionSchema.optional(),
   mandateId: z.string().optional(),
-  // The mandate's first day (YYYY-MM-DD).
-  startDate: z.string().optional(),
   customAuthor: customAuthorSchema.optional(),
 });
 export type AuthorOptionSchema = Infer<typeof authorOptionSchema>;
