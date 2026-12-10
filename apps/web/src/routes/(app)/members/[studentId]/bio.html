@@ -1,0 +1,25 @@
+<html class="%THEME%">
+  <head>
+    <base target="_parent" />
+    %STYLESHEETS%
+
+    <style type="text/css">
+      %CSS%
+    </style>
+    <style type="text/css">
+      html {
+        color-scheme: %THEME% !important;
+        overflow: hidden !important;
+      }
+    </style>
+  </head>
+  <body>
+    <p>%BIO%</p>
+  </body>
+
+  <script>
+    addEventListener("load", function () {
+      window.parent.postMessage({ height: document.body.scrollHeight }, "*");
+    });
+  </script>
+</html>

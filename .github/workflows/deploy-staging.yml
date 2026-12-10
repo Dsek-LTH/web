@@ -1,72 +1,27 @@
-name: Deployment
-permissions:
-  contents: read
+# Staging: every push to main builds the images into
+# registry.dsek.se/web-staging/, which the web-staging namespace deploys from.
+name: Deploy staging
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push cancels the build of an older one, which could otherwise
+# finish last and overwrite :latest with older code.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
 
 jobs:
-  website:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push website
-        uses: docker/build-push-action@v6
-        with:
-          build-args: |
-            "PUBLIC_MINIO_BASE_URL=https://files-sandbox.dsek.se"
-            "PUBLIC_BUCKETS_ALBUMS=albums"
-            "PUBLIC_BUCKETS_DOCUMENTS=documents"
-            "PUBLIC_BUCKETS_FILES=files"
-            "PUBLIC_BUCKETS_MEMBERS=members"
-            "VERSION=${{ github.ref_name }}"
-          push: true
-          tags: registry.dsek.se/web-staging/website:latest
-
-  poppler:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push poppler
-        uses: docker/build-push-action@v6
-        with:
-          context: "{{defaultContext}}:poppler-server"
-          push: true
-          tags: registry.dsek.se/web-staging/poppler:latest
-
-  scheduler:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push scheduler
-        uses: docker/build-push-action@v6
-        with:
-          context: "{{defaultContext}}:scheduler-service"
-          push: true
-          tags: registry.dsek.se/web-staging/scheduler:latest
+  images:
+    uses: ./.github/workflows/images.yml
+    with:
+      namespace: web-staging
+      backend-url: https://api-staging.dsek.se
+      minio-url: https://files-sandbox.dsek.se
+      push: true
+      cache: true
+    secrets: inherit

@@ -1,0 +1,35 @@
+<script lang="ts">
+  import * as Command from "$lib/components/ui/command/index.js";
+
+  import type { ArticleSearchReturnAttributes } from "$lib/search/searchTypes";
+  import { getLocale } from "$paraglide/runtime";
+  const { data }: { data: ArticleSearchReturnAttributes } = $props();
+  import dayjs from "dayjs";
+  import MemberAvatar from "$lib/components/member/MemberAvatar.svelte";
+  import { getFullName } from "$lib/utils/client/member";
+</script>
+
+<Command.LinkItem
+  value={`article-${data.slug}`}
+  class="flex w-full flex-row justify-between"
+  href={`/news/${data.slug}`}
+>
+  <div class="flex w-full flex-col">
+    <div class="flex w-full flex-row justify-between">
+      <span class="line-clamp-1 font-medium">
+        {getLocale() === "sv" ? data.headerSv : data.headerEn}
+      </span>
+      <div class="text-muted-foreground">
+        {dayjs(data.publishedAt).format("YYYY-MM-DD")}
+      </div>
+    </div>
+
+    <div class="flex flex-row items-center gap-1">
+      <MemberAvatar member={data.author} class="size-4" />
+
+      <span class="text-muted-foreground line-clamp-1">
+        {getFullName(data.author)}
+      </span>
+    </div>
+  </div>
+</Command.LinkItem>
