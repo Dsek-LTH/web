@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  codemirror-lang-typst: 572d9ee3cd60717b96fa002d0f8bf16a55152a8e79687f20ef10cf3b03893d92
+
 importers:
 
   .:
@@ -252,7 +255,7 @@ importers:
         version: 0.15.3
       codemirror-lang-typst:
         specifier: ^0.6.0
-        version: 0.6.0
+        version: 0.6.0(patch_hash=572d9ee3cd60717b96fa002d0f8bf16a55152a8e79687f20ef10cf3b03893d92)
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -6548,7 +6551,7 @@ snapshots:
 
   clsx@2.1.1: {}
 
-  codemirror-lang-typst@0.6.0:
+  codemirror-lang-typst@0.6.0(patch_hash=572d9ee3cd60717b96fa002d0f8bf16a55152a8e79687f20ef10cf3b03893d92):
     dependencies:
       '@codemirror/autocomplete': 6.20.4
       '@codemirror/language': 6.13.1
