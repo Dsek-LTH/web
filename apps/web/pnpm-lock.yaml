@@ -219,13 +219,13 @@ importers:
         version: 0.302.0(@opentelemetry/api@1.10.0)(supports-color@10.2.2)
       '@preact/signals':
         specifier: ^2.11.4
-        version: 2.11.4(preact@10.29.0)
+        version: 2.11.4(preact@10.29.6)
       '@prometheus-io/client':
         specifier: ^0.16.1
         version: 0.16.1
       '@schedule-x/calendar':
         specifier: ^3.0.0
-        version: 3.7.3(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)(temporal-polyfill@0.3.0)
+        version: 3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0)
       '@schedule-x/calendar-controls':
         specifier: ^4.9.2
         version: 4.9.2
@@ -234,16 +234,16 @@ importers:
         version: 4.9.2
       '@schedule-x/event-modal':
         specifier: ^4.9.2
-        version: 4.9.2(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)
+        version: 4.9.2(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)
       '@schedule-x/events-service':
         specifier: ^4.9.2
         version: 4.9.2
       '@schedule-x/scroll-controller':
         specifier: ^4.9.2
-        version: 4.9.2(@preact/signals@2.11.4(preact@10.29.0))
+        version: 4.9.2(@preact/signals@2.11.4(preact@10.29.6))
       '@schedule-x/svelte':
         specifier: ^3.0.0
-        version: 3.0.0(@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)(temporal-polyfill@0.3.0))(@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.0)))(svelte@5.60.0(@typescript-eslint/types@8.74.0))
+        version: 3.0.0(@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0))(@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.6)))(svelte@5.60.0(@typescript-eslint/types@8.74.0))
       '@schedule-x/theme-default':
         specifier: ^3.0.0
         version: 3.7.3
@@ -281,8 +281,8 @@ importers:
         specifier: ^10.6.3
         version: 10.6.3
       preact:
-        specifier: ^10.29.0
-        version: 10.29.0
+        specifier: ^10.29.6
+        version: 10.29.6
       simple-icons:
         specifier: ^16.39.0
         version: 16.39.0
@@ -3762,8 +3762,8 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  preact@10.29.0:
-    resolution: {integrity: sha512-wSAGyk2bYR1c7t3SZ3jHcM6xy0lcBcDel6lODcs9ME6Th++Dx2KU+6D3HD8wMMKGA8Wpw7OMd3/4RGzYRpzwRg==}
+  preact@10.29.6:
+    resolution: {integrity: sha512-/UzLXnc1jrAS2uHi89XsSECqXVHYzV1VUL1L3esxrmPRmDvKFWtmbabE2a4QQ5a3bLgBivubRCEOt4GGmncPBQ==}
 
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
@@ -6025,10 +6025,10 @@ snapshots:
 
   '@preact/signals-core@1.14.5': {}
 
-  '@preact/signals@2.11.4(preact@10.29.0)':
+  '@preact/signals@2.11.4(preact@10.29.6)':
     dependencies:
       '@preact/signals-core': 1.14.5
-      preact: 10.29.0
+      preact: 10.29.6
 
   '@prometheus-io/client@0.16.1':
     dependencies:
@@ -6303,33 +6303,33 @@ snapshots:
 
   '@schedule-x/calendar-controls@4.9.2': {}
 
-  '@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)(temporal-polyfill@0.3.0)':
+  '@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0)':
     dependencies:
-      '@preact/signals': 2.11.4(preact@10.29.0)
-      preact: 10.29.0
+      '@preact/signals': 2.11.4(preact@10.29.6)
+      preact: 10.29.6
       temporal-polyfill: 0.3.0
 
   '@schedule-x/current-time@4.9.2': {}
 
-  '@schedule-x/event-modal@4.9.2(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)':
+  '@schedule-x/event-modal@4.9.2(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)':
     dependencies:
-      '@preact/signals': 2.11.4(preact@10.29.0)
-      preact: 10.29.0
+      '@preact/signals': 2.11.4(preact@10.29.6)
+      preact: 10.29.6
 
   '@schedule-x/events-service@4.9.2': {}
 
-  '@schedule-x/scroll-controller@4.9.2(@preact/signals@2.11.4(preact@10.29.0))':
+  '@schedule-x/scroll-controller@4.9.2(@preact/signals@2.11.4(preact@10.29.6))':
     dependencies:
-      '@preact/signals': 2.11.4(preact@10.29.0)
+      '@preact/signals': 2.11.4(preact@10.29.6)
 
-  '@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.0))':
+  '@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.6))':
     dependencies:
-      '@preact/signals': 2.11.4(preact@10.29.0)
+      '@preact/signals': 2.11.4(preact@10.29.6)
 
-  '@schedule-x/svelte@3.0.0(@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)(temporal-polyfill@0.3.0))(@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.0)))(svelte@5.60.0(@typescript-eslint/types@8.74.0))':
+  '@schedule-x/svelte@3.0.0(@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0))(@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.6)))(svelte@5.60.0(@typescript-eslint/types@8.74.0))':
     dependencies:
-      '@schedule-x/calendar': 3.7.3(@preact/signals@2.11.4(preact@10.29.0))(preact@10.29.0)(temporal-polyfill@0.3.0)
-      '@schedule-x/shared': 3.7.3(@preact/signals@2.11.4(preact@10.29.0))
+      '@schedule-x/calendar': 3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0)
+      '@schedule-x/shared': 3.7.3(@preact/signals@2.11.4(preact@10.29.6))
       svelte: 5.60.0(@typescript-eslint/types@8.74.0)
 
   '@schedule-x/theme-default@3.7.3': {}
@@ -7877,7 +7877,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  preact@10.29.0: {}
+  preact@10.29.6: {}
 
   prelude-ls@1.2.1: {}
 
