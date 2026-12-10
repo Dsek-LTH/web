@@ -1,0 +1,49 @@
+# golangci-lint (make lint-api, and CI): the standard linters - errcheck,
+# govet, ineffassign, staticcheck, unused - and varnamelen.
+version: "2"
+
+linters:
+  enable:
+    # Names used far from their declaration must be descriptive (see
+    # "Go style" in AGENTS.md).
+    - varnamelen
+  settings:
+    varnamelen:
+      max-distance: 10
+      ignore-type-assert-ok: true
+      ignore-map-index-ok: true
+      ignore-chan-recv-ok: true
+      # Short names every Go reader knows.
+      ignore-names: [i, j, id, ok, tx, q, tc, wg, fn, me]
+      ignore-decls:
+        - w http.ResponseWriter
+        - r *http.Request
+        - t *testing.T
+        - b *testing.B
+        - tb testing.TB
+    staticcheck:
+      checks:
+        - all
+        # golangci-lint's defaults:
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        # "Could apply De Morgan's law": the negated form often reads as
+        # the rule it implements.
+        - -QF1001
+  exclusions:
+    presets:
+      # Unchecked Close errors and the like.
+      - std-error-handling
+
+# The code's formatting (make fmt applies it, golangci-lint run reports
+# any file that differs): goimports, gofumpt, and golines wrapping lines
+# over 100 columns.
+formatters:
+  enable:
+    - goimports
+    - gofumpt
+    - golines

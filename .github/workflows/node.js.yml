@@ -1,55 +1,82 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
+# The web app: eslint, Prettier, vitest, svelte-check, the translations, a
+# production build, and schema.d.ts being current with the API.
 name: Node.js CI
 
 on:
   push:
-    branches: ["main", "new-design"]
+    branches: ["main"]
   pull_request:
-    branches: ["main", "new-design"]
 
-env:
-  HUSKY: 0
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  # apps/api is in it for schema.d.ts, which is generated from the API.
+  changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            web:
+              - "apps/web/**"
+              - "apps/api/**"
+              - ".github/workflows/node.js.yml"
 
-    services:
-      postgres:
-        image: postgres
-        env:
-          POSTGRES_PASSWORD: postgres
-        # Set health checks to wait until postgres has started
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
+  build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
-          # fetch-tags: true # This should be enough, see https://github.com/actions/checkout/issues/1471
+          # svelte.config.js names the build after `git describe --tags`.
           fetch-depth: 0
-      - uses: pnpm/action-setup@v2
+      - uses: pnpm/action-setup@v6
         with:
-          version: 9
-      - name: Use Node.js latest LTS
-        uses: actions/setup-node@v3
+          package_json_file: apps/web/package.json
+      - name: Use Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: lts/*
+          node-version-file: apps/web/.nvmrc
           cache: "pnpm"
+          cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm i
-      - run: pnpm prisma migrate deploy
-      - run: pnpm snaplet-seed sync
       - run: pnpm run lint --max-warnings 0
       - run: pnpm run format
       - run: pnpm run test
       - run: pnpm run check --fail-on-warnings
       - run: pnpm run check-translations
       - run: pnpm run build
-      # When adding a step to the list above, please consider adding it to the `ci-check` script in `package.json`.
+      # When adding a step to the list above, please consider adding it to the `ci-check` script in `apps/web/package.json`.
+      # schema.d.ts is what pnpm generate:api makes from the backend's
+      # OpenAPI document.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: pnpm generate:api
+      - run: git diff --exit-code src/lib/api/schema.d.ts

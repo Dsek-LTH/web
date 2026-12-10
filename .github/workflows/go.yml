@@ -1,0 +1,91 @@
+name: Go CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            api:
+              - "apps/api/**"
+              - "tools/**"
+              - "Makefile"
+              - ".github/workflows/go.yml"
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dsek
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      # Overrides apps/api/.env, so the tests that need a database use the
+      # service above.
+      POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/dsek?sslmode=disable
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: |
+            apps/api/go.sum
+            tools/go.sum
+      - run: go build ./...
+      # go vet, golangci-lint, the generated code in internal/db matching
+      # schema.sql and queries/, and schema.sql matching the migrations.
+      - run: make lint-api
+        working-directory: .
+      - run: go tool migrate up
+      # Some tests attach their data to seeded rows.
+      - run: go tool seed
+      - run: go test ./...
+      # Known vulnerabilities in code the API actually calls; ones only in
+      # dependencies' unused parts don't fail it (make audit runs it too).
+      # A newly published vulnerability can fail a pull request that didn't
+      # cause it: update the dependency in a pull request of its own.
+      - run: go tool -modfile=../../tools/go.mod govulncheck ./...

@@ -1,0 +1,9 @@
+engineStrict: true
+resolutionMode: highest
+
+# Dependency install scripts are denied by default. The Docker build already
+# runs with --ignore-scripts.
+allowBuilds:
+  "@tailwindcss/oxide": false
+  esbuild: false
+  protobufjs: false
