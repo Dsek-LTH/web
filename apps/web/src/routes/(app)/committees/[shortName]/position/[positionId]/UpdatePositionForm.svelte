@@ -68,6 +68,9 @@
       </Label>
       <span class="text-sm">{m.positions_emailNotice()}</span>
 
+      <!-- No pattern: zod's email regex isn't valid in the `v` mode browsers
+           compile `pattern` with, so they warn and skip it. type="email"
+           still checks the address. -->
       <Input
         name="email"
         id="email"
@@ -76,6 +79,7 @@
         aria-invalid={!!$errors.email}
         aria-errormessage={$errors.email?.at(0)}
         {...$constraints.email}
+        pattern={undefined}
       />
     </div>
   </div>
