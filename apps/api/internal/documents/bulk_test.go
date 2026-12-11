@@ -1,12 +1,15 @@
 package documents
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dsek-lth/web/apps/api/internal/storage"
 )
 
 func bulkFiles(contents ...string) []BulkUploadFile {
@@ -22,7 +25,7 @@ func bulkFiles(contents ...string) []BulkUploadFile {
 
 // How a bulk upload's paths are checked and placed.
 func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
-	service := NewService(newMemStore(), "documents", "files")
+	service := newTestService(newMemStore())
 	year := time.Now().Year()
 	for name, paths := range map[string][]string{
 		"no files":         {"S01/.DS_Store"},
@@ -60,7 +63,7 @@ func TestPlanBulkRejectsWhatMainRejects(t *testing.T) {
 
 func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 	store := newMemStore()
-	service := NewService(store, "documents", "files")
+	service := newTestService(store)
 	year := time.Now().Year()
 	base := "public/" + strconv.Itoa(year) + "/S01/"
 	store.put("documents", base+"Taken.pdf", "old")
@@ -139,7 +142,7 @@ func TestBulkUploadGroupsSubfoldersAndHonoursDecisions(t *testing.T) {
 // upload form is offered every one-level folder.
 func TestRequirementFolders(t *testing.T) {
 	store := newMemStore()
-	service := NewService(store, "documents", "files")
+	service := newTestService(store)
 	for _, key := range []string{
 		"public/kravprofiler/2025/cpu/a.pdf",
 		"public/kravprofiler/2026/HTM1/b.pdf",
@@ -167,4 +170,12 @@ func TestRequirementFolders(t *testing.T) {
 	if !slices.Equal(names, []string{"", "HTM1", "HTM1/sub"}) {
 		t.Errorf("2026's folders = %q", names)
 	}
+}
+
+// newTestService is a Service without a database: sidecar updates skip
+// the advisory lock, which tests running one update at a time don't need.
+func newTestService(store storage.Backend) *Service {
+	service := NewService(nil, store, "documents", "files")
+	service.lockFolder = func(_ context.Context, _ string, fn func() error) error { return fn() }
+	return service
 }

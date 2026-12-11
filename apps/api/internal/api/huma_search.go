@@ -106,7 +106,7 @@ func SearchSyncPasswordHandler(service *search.Service, password string) http.Ha
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		switch err := service.StartSyncUnchecked(); {
+		switch err := service.StartSyncUnchecked(r.Context()); {
 		case errors.Is(err, search.ErrUnavailable):
 			http.Error(w, "search is not configured", http.StatusServiceUnavailable)
 		case errors.Is(err, search.ErrSyncRunning):

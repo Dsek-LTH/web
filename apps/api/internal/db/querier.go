@@ -26,6 +26,8 @@ type Querier interface {
 	AddEventGoing(ctx context.Context, arg AddEventGoingParams) error
 	AddEventInterested(ctx context.Context, arg AddEventInterestedParams) error
 	AddEventTags(ctx context.Context, arg AddEventTagsParams) error
+	AdvisoryUnlock(ctx context.Context, arg AdvisoryUnlockParams) (bool, error)
+	AdvisoryXactLock(ctx context.Context, arg AdvisoryXactLockParams) error
 	// Whether another album (not exclude_id, which may be NULL) has the slug.
 	AlbumSlugTaken(ctx context.Context, arg AlbumSlugTakenParams) (bool, error)
 	AlertExists(ctx context.Context, id pgtype.UUID) (bool, error)
@@ -625,6 +627,9 @@ type Querier interface {
 	SongExists(ctx context.Context, id pgtype.UUID) (bool, error)
 	// Whether song_id already has an entry other than the one being edited.
 	SongInSongBook(ctx context.Context, arg SongInSongBookParams) (bool, error)
+	// Advisory locks (internal/dbutil/locks.go). Each takes a class, which
+	// keeps the users apart, and a name hashed into the second key.
+	TryAdvisoryLock(ctx context.Context, arg TryAdvisoryLockParams) (bool, error)
 	UpdateAlbum(ctx context.Context, arg UpdateAlbumParams) (int64, error)
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) (UpdateArticleRow, error)
 	UpdateBookable(ctx context.Context, arg UpdateBookableParams) (UpdateBookableRow, error)

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
-	"sync"
 
 	"github.com/dsek-lth/web/apps/api/internal/storage"
 )
@@ -69,44 +68,35 @@ func (s *Service) readGroupMap(ctx context.Context, bucket, folder string) group
 
 // updateGroupMap applies mutate to a meeting folder's sidecar and writes it
 // back if mutate reports a change. Updates to one sidecar run one at a
-// time; that's enough because the API runs as a single replica.
+// time across every replica, under an advisory lock on the folder: two
+// overlapping read-modify-writes would lose one of the changes.
 func (s *Service) updateGroupMap(
 	ctx context.Context,
 	bucket, folder string,
 	mutate func(groupMap) bool,
 ) error {
-	lock := s.sidecarLock(bucket + "/" + folder)
-	lock.Lock()
-	defer lock.Unlock()
-
-	groups, err := s.loadGroupMap(ctx, bucket, folder)
-	if err != nil {
+	return s.lockFolder(ctx, bucket+"/"+folder, func() error {
+		groups, err := s.loadGroupMap(ctx, bucket, folder)
+		if err != nil {
+			return err
+		}
+		if !mutate(groups) {
+			return nil
+		}
+		body, err := json.MarshalIndent(struct {
+			Version int      `json:"version"`
+			Files   groupMap `json:"files"`
+		}{1, groups}, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = s.store.Put(
+			ctx,
+			bucket,
+			groupsKey(folder),
+			bytes.NewReader(body),
+			int64(len(body)),
+		)
 		return err
-	}
-	if !mutate(groups) {
-		return nil
-	}
-	body, err := json.MarshalIndent(struct {
-		Version int      `json:"version"`
-		Files   groupMap `json:"files"`
-	}{1, groups}, "", "  ")
-	if err != nil {
-		return err
-	}
-	_, err = s.store.Put(ctx, bucket, groupsKey(folder), bytes.NewReader(body), int64(len(body)))
-	return err
-}
-
-func (s *Service) sidecarLock(id string) *sync.Mutex {
-	s.locksMu.Lock()
-	defer s.locksMu.Unlock()
-	if s.locks == nil {
-		s.locks = map[string]*sync.Mutex{}
-	}
-	lock, ok := s.locks[id]
-	if !ok {
-		lock = &sync.Mutex{}
-		s.locks[id] = lock
-	}
-	return lock
+	})
 }
