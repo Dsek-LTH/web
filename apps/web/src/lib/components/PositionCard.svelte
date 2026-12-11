@@ -2,19 +2,14 @@
   import CommitteeSymbol from "$lib/components/images/CommitteeSymbol.svelte";
   import { getPositionLink } from "$lib/utils/positions";
   import type { components } from "$lib/api/schema";
-  import { isElectus } from "$lib/utils/mandates";
-  import * as m from "$paraglide/messages";
 
   let {
     mandate,
     compact = false,
   }: {
-    // Only `.id`, `.phadderIn`, `.position` and `.startDate` are read -
-    // `startDate` is a Date or the schema's string, since the caller may
-    // hold real `Date` objects for its own grouping logic.
+    // Only `.id`, `.phadderIn` and `.position` are read.
     mandate: Pick<components["schemas"]["Mandate"], "id" | "phadderIn"> & {
       position: components["schemas"]["Position"];
-      startDate?: Date | string;
     };
     compact?: boolean;
   } = $props();
@@ -23,12 +18,6 @@
     mandate.phadderIn
       ? `${mandate.position?.name} i ${mandate.phadderIn.name}`
       : mandate.position?.name,
-  );
-  // A mandate that hasn't started yet: elected, not in office.
-  const title = $derived(
-    positionName && isElectus(mandate.startDate)
-      ? `${positionName} ${m.electus()}`
-      : positionName,
   );
 </script>
 
@@ -54,10 +43,10 @@
     <a href={getPositionLink(mandate.position.id)}>
       {#if compact}
         <h5 class="hover:text-muted-foreground transition-all">
-          {title}
+          {positionName}
         </h5>
       {:else}<h6 class="hover:text-muted-foreground transition-all">
-          {title}
+          {positionName}
         </h6>{/if}
     </a>
     {#if !compact}
