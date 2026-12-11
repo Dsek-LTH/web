@@ -30,6 +30,7 @@ const (
 	TypeCreateMandate        NotificationType = "CREATE_MANDATE"
 	TypeBookingRequest       NotificationType = "BOOKING_REQUEST"
 	TypePing                 NotificationType = "PING"
+	TypeBirthdayWish         NotificationType = "BIRTHDAY_WISH"
 	// TypeAnnouncement is sent by hand from /news/notify, without an
 	// article.
 	TypeAnnouncement NotificationType = "ANNOUNCEMENT"
@@ -51,6 +52,7 @@ func (NotificationType) Schema(r huma.Registry) *huma.Schema {
 		"CREATE_MANDATE",
 		"BOOKING_REQUEST",
 		"PING",
+		"BIRTHDAY_WISH",
 		"ANNOUNCEMENT",
 	)
 }
@@ -112,6 +114,7 @@ var settingTypeFor = map[NotificationType]SettingType{
 	TypeCreateMandate:        SettingCreateMandate,
 	TypeBookingRequest:       SettingBookingRequest,
 	TypePing:                 SettingPing,
+	TypeBirthdayWish:         SettingPing,
 	TypeAnnouncement:         SettingAnnouncement,
 }
 
@@ -140,6 +143,7 @@ var shouldMergeNotifications = map[NotificationType]bool{
 	TypeCreateMandate:        false,
 	TypeBookingRequest:       false,
 	TypePing:                 true,
+	TypeBirthdayWish:         false,
 	TypeAnnouncement:         false,
 }
 

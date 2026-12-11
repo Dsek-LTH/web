@@ -103,6 +103,154 @@ func TestMemberAccess(t *testing.T) {
 	env.check(t, env.gate(http.MethodPost, path+"/ping", nil, ok, apinames.MemberPing))
 }
 
+func TestBirthdayWishAccess(t *testing.T) {
+	env := requireDB(t)
+	receiver := env.members[2]
+	path := "/members/" + receiver.StudentID + "/birthday-wish"
+
+	previous := env.one(
+		t,
+		`SELECT coalesce(birth_date::text, '') FROM members WHERE id = $1`,
+		receiver.ID,
+	)
+	t.Cleanup(func() {
+		_, err := env.pool.Exec(
+			context.Background(),
+			`UPDATE members SET birth_date = nullif($2, '')::date WHERE id = $1`,
+			receiver.ID,
+			previous,
+		)
+		if err != nil {
+			t.Errorf("restore birth date: %v", err)
+		}
+	})
+	// setBirthday moves the receiver's birthday daysFromToday from today in
+	// Sweden. 24 years back is a leap year too, so 29 February survives.
+	setBirthday := func(daysFromToday int) {
+		t.Helper()
+		_, err := env.pool.Exec(context.Background(),
+			`UPDATE members SET birth_date = (now() AT TIME ZONE 'Europe/Stockholm')::date
+				- interval '24 years' + make_interval(days => $2) WHERE id = $1`,
+			receiver.ID, daysFromToday)
+		if err != nil {
+			t.Fatalf("set birth date: %v", err)
+		}
+	}
+
+	// The receiver gets pings, so a wish that's sent shows up as a
+	// notification; a previous run's wishes and notifications are cleared.
+	hadPing := env.one(t, `SELECT (count(*) > 0)::text FROM subscription_settings
+		WHERE member_id = $1 AND type = 'PING'`, receiver.ID)
+	clearWishes := func() {
+		_, err := env.pool.Exec(context.Background(),
+			`WITH wishes AS (DELETE FROM birthday_wishes WHERE receiver_member_id = $1)
+			DELETE FROM notifications WHERE member_id = $1 AND type = 'BIRTHDAY_WISH'`,
+			receiver.ID)
+		if err != nil {
+			t.Fatalf("clear birthday wishes: %v", err)
+		}
+	}
+	clearWishes()
+	_, err := env.pool.Exec(context.Background(),
+		`INSERT INTO subscription_settings (member_id, type) VALUES ($1, 'PING')
+		ON CONFLICT (member_id, type) DO NOTHING`, receiver.ID)
+	if err != nil {
+		t.Fatalf("subscribe receiver to pings: %v", err)
+	}
+	t.Cleanup(func() {
+		clearWishes()
+		if hadPing == "false" {
+			_, err := env.pool.Exec(context.Background(),
+				`DELETE FROM subscription_settings WHERE member_id = $1 AND type = 'PING'`,
+				receiver.ID)
+			if err != nil {
+				t.Errorf("restore ping setting: %v", err)
+			}
+		}
+	})
+
+	notified := func() string {
+		t.Helper()
+		return env.one(t, `SELECT count(*)::text FROM notifications
+			WHERE member_id = $1 AND type = 'BIRTHDAY_WISH'`, receiver.ID)
+	}
+	wish := func(as caller) (status int, sent bool) {
+		t.Helper()
+		response := env.call(t, as, http.MethodPost, path, nil)
+		if response.status == http.StatusOK {
+			var result struct {
+				Sent bool `json:"sent"`
+			}
+			response.decode(t, &result)
+			sent = result.Sent
+		}
+		return response.status, sent
+	}
+	canWish := func(as caller) bool {
+		t.Helper()
+		var profile struct {
+			CanSendBirthdayWish bool `json:"canSendBirthdayWish"`
+		}
+		env.mustCall(t, as, http.MethodGet, "/members/"+receiver.StudentID, nil).
+			decode(t, &profile)
+		return profile.CanSendBirthdayWish
+	}
+	sender := env.as(1, apinames.MemberPing)
+
+	setBirthday(0)
+	for _, tc := range []struct {
+		as   caller
+		want bool
+	}{
+		{sender, true},
+		{env.as(1), false},
+		{env.as(2, apinames.MemberPing), false},
+	} {
+		if got := canWish(tc.as); got != tc.want {
+			t.Errorf("canSendBirthdayWish as %s: got %v, want %v", tc.as.label, got, tc.want)
+		}
+	}
+
+	env.check(t, env.gate(http.MethodPost, path, nil, ok, apinames.MemberPing))
+	if got := notified(); got != "1" {
+		t.Errorf("wish notifications: got %s, want 1", got)
+	}
+	if status, sent := wish(sender); status != http.StatusOK || sent {
+		t.Errorf("repeat wish: got %d sent %v, want 200 sent false", status, sent)
+	}
+	if got := notified(); got != "1" {
+		t.Errorf("repeat wish notifications: got %s, want 1", got)
+	}
+
+	// Deleting the notification doesn't let the same sender wish again.
+	id := env.one(t, `SELECT id::text FROM notifications
+		WHERE member_id = $1 AND type = 'BIRTHDAY_WISH'`, receiver.ID)
+	env.mustCall(t, env.as(2), http.MethodDelete, "/notifications?ids="+id, nil)
+	if status, sent := wish(sender); status != http.StatusOK || sent {
+		t.Errorf("wish after delete: got %d sent %v, want 200 sent false", status, sent)
+	}
+	if got := notified(); got != "0" {
+		t.Errorf("wish after delete notifications: got %s, want 0", got)
+	}
+	if got := env.one(t, `SELECT count(*)::text FROM birthday_wishes
+		WHERE sender_member_id = $1 AND receiver_member_id = $2`,
+		sender.identity.MemberID, receiver.ID); got != "1" {
+		t.Errorf("birthday wishes recorded: got %s, want 1", got)
+	}
+
+	if status, _ := wish(env.as(2, apinames.MemberPing)); status != http.StatusUnprocessableEntity {
+		t.Errorf("wishing yourself: got %d, want 422", status)
+	}
+
+	setBirthday(1)
+	if canWish(sender) {
+		t.Error("canSendBirthdayWish on another day: got true, want false")
+	}
+	if status, _ := wish(sender); status != http.StatusUnprocessableEntity {
+		t.Errorf("wishing on another day: got %d, want 422", status)
+	}
+}
+
 func TestCommitteeAccess(t *testing.T) {
 	env := requireDB(t)
 	shortName := env.one(

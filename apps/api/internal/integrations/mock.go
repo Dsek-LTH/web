@@ -55,6 +55,12 @@ func (MockNotifier) NotifyPing(_ context.Context, n PingNotification) error {
 	return nil
 }
 
+func (MockNotifier) NotifyBirthdayWish(_ context.Context, n BirthdayWishNotification) error {
+	slog.Info("integrations: mock notifier - pretending to notify about a birthday wish",
+		"to", n.ToMemberID, "from", n.FromMemberID)
+	return nil
+}
+
 // MockWebhooker never posts to Discord.
 type MockWebhooker struct{}
 

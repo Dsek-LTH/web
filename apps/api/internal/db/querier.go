@@ -90,6 +90,9 @@ type Querier interface {
 	CreateArticle(ctx context.Context, arg CreateArticleParams) (CreateArticleRow, error)
 	CreateArticleComment(ctx context.Context, arg CreateArticleCommentParams) (CreateArticleCommentRow, error)
 	CreateAuthor(ctx context.Context, arg CreateAuthorParams) (pgtype.UUID, error)
+	// Records a birthday wish; 0 rows means the sender already wished the
+	// receiver this year.
+	CreateBirthdayWish(ctx context.Context, arg CreateBirthdayWishParams) (int64, error)
 	CreateBookable(ctx context.Context, arg CreateBookableParams) (CreateBookableRow, error)
 	CreateBookableCategory(ctx context.Context, arg CreateBookableCategoryParams) (BookableCategory, error)
 	CreateBookingRequest(ctx context.Context, arg CreateBookingRequestParams) (BookingRequest, error)
