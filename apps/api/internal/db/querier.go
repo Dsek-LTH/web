@@ -138,6 +138,7 @@ type Querier interface {
 	// Deletes for good: elections have no removed_at column.
 	DeleteElection(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteEventComment(ctx context.Context, arg DeleteEventCommentParams) error
+	DeleteExpiredSessionRefreshes(ctx context.Context, graceSeconds float64) error
 	DeleteExpoTokens(ctx context.Context, tokens []string) error
 	DeleteInfoPage(ctx context.Context, id pgtype.UUID) error
 	DeleteInfoSectionsExcept(ctx context.Context, arg DeleteInfoSectionsExceptParams) error
@@ -290,6 +291,9 @@ type Querier interface {
 	GetRelease(ctx context.Context, id pgtype.UUID) (TicketRelease, error)
 	GetReleaseCounts(ctx context.Context, id pgtype.UUID) (GetReleaseCountsRow, error)
 	GetSeason(ctx context.Context, id pgtype.UUID) (NollningSeason, error)
+	// The session a refresh that spent this token returned, if within the
+	// grace period.
+	GetSessionRefresh(ctx context.Context, arg GetSessionRefreshParams) (string, error)
 	GetSongBookEntry(ctx context.Context, arg GetSongBookEntryParams) (GetSongBookEntryRow, error)
 	// include_deleted finds the song whether it's deleted or not (unlike
 	// ListSongs' show_deleted), for callers who may see deleted songs.
@@ -605,6 +609,7 @@ type Querier interface {
 	ReplaceSubscribedTags(ctx context.Context, a pgtype.UUID) error
 	ReplaceSubscriptionSettings(ctx context.Context, memberID pgtype.UUID) error
 	RestoreSong(ctx context.Context, id pgtype.UUID) error
+	SaveSessionRefresh(ctx context.Context, arg SaveSessionRefreshParams) error
 	SeasonYearTaken(ctx context.Context, arg SeasonYearTakenParams) (bool, error)
 	SetEventSlug(ctx context.Context, arg SetEventSlugParams) error
 	SetMandatePhadderGroup(ctx context.Context, arg SetMandatePhadderGroupParams) error

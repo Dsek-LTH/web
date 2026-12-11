@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/gob"
 	"errors"
@@ -17,10 +18,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/oauth2"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/dsek-lth/web/apps/api/internal/db"
+	"github.com/dsek-lth/web/apps/api/internal/dbutil"
 )
 
 // AuthentikProfile is the part of Authentik's ID token claims this API
@@ -53,9 +56,12 @@ func init() {
 // OIDCClient owns the OAuth2/OIDC handshake with Authentik: login,
 // callback, logout.
 type OIDCClient struct {
-	oauth2Config  oauth2.Config
-	verifier      *oidc.IDTokenVerifier
-	sessionCodec  *SessionCodec
+	oauth2Config oauth2.Config
+	verifier     *oidc.IDTokenVerifier
+	sessionCodec *SessionCodec
+	// pool shares refreshes between replicas (see Refresh); nil in tests,
+	// where they're only remembered in this process.
+	pool          *pgxpool.Pool
 	queries       *db.Queries
 	endSessionURL string
 	frontendURL   string
@@ -64,7 +70,8 @@ type OIDCClient struct {
 	// refresh token into a single upstream call - see Refresh's doc comment.
 	refreshGroup singleflight.Group
 	// recentRefreshes remembers each refresh's result by the refresh token
-	// it used, for refreshGrace - see Refresh's doc comment.
+	// it used, for refreshGrace, in this process - see Refresh's doc
+	// comment.
 	recentRefreshesMu sync.Mutex
 	recentRefreshes   map[string]recentRefresh
 }
@@ -93,7 +100,7 @@ func NewOIDCClient(
 	ctx context.Context,
 	issuer, clientID, clientSecret, callbackURL, endSessionURL, frontendURL string,
 	sessionCodec *SessionCodec,
-	queries *db.Queries,
+	pool *pgxpool.Pool,
 	seeder MemberSeeder,
 ) (*OIDCClient, error) {
 	provider, err := oidc.NewProvider(ctx, issuer)
@@ -140,7 +147,8 @@ func NewOIDCClient(
 		},
 		verifier:      verifier,
 		sessionCodec:  sessionCodec,
-		queries:       queries,
+		pool:          pool,
+		queries:       db.New(pool),
 		endSessionURL: endSessionURL,
 		frontendURL:   frontendURL,
 		seeder:        seeder,
@@ -266,9 +274,7 @@ func (c *OIDCClient) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // Refresh exchanges session's refresh token for a new access token,
-// returning an updated SessionData. The groups come from the refreshed ID
-// token, verified like CallbackHandler verifies the first one; if Authentik
-// returns no new ID token, the groups stay as they were.
+// returning an updated SessionData (see exchange).
 //
 // Concurrent calls sharing the same refresh token (e.g. several requests
 // from the same browser arriving right as the session expires) are
@@ -291,14 +297,17 @@ func (c *OIDCClient) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 // returns promptly without waiting the full refreshTimeout, but without
 // cancelling the in-flight exchange out from under any other waiter.
 //
-// singleflight only helps while the exchange is in flight. A request that
-// still carries the old cookie can arrive after it finished: a page's
-// SvelteKit server and the browser both calling with the cookie they had,
-// or a second tab. Authentik has already rotated that refresh token, so
+// singleflight only helps while the exchange is in flight, and only
+// within one replica. A request that still carries the old cookie can
+// arrive after it finished, or at another replica: a page's SvelteKit
+// server and the browser both calling with the cookie they had, or a
+// second tab. Authentik has already rotated that refresh token, so
 // exchanging it again fails with invalid_grant - the same spurious logout.
 // So the result is also kept for refreshGrace, keyed by the token that was
 // spent, and a late caller gets the same refreshed session (and its cookie
-// re-issued). In memory, which is enough with the one replica this runs as.
+// re-issued): in this process, and in session_refreshes for the other
+// replicas. Across replicas, refreshes of one token take an advisory lock
+// on it, so the second one waits for the first and then finds its result.
 const (
 	refreshTimeout = 10 * time.Second
 	refreshGrace   = time.Minute
@@ -312,26 +321,9 @@ func (c *OIDCClient) Refresh(ctx context.Context, session SessionData) (SessionD
 	done := c.refreshGroup.DoChan(session.RefreshToken, func() (any, error) {
 		refreshCtx, cancel := context.WithTimeout(context.Background(), refreshTimeout)
 		defer cancel()
-
-		token, err := c.oauth2Config.TokenSource(refreshCtx, &oauth2.Token{
-			RefreshToken: session.RefreshToken,
-		}).Token()
+		updated, err := c.refreshShared(refreshCtx, session)
 		if err != nil {
 			return SessionData{}, err
-		}
-
-		updated := session
-		updated.ExpiresAt = token.Expiry
-		if token.RefreshToken != "" {
-			updated.RefreshToken = token.RefreshToken
-		}
-		if rawIDToken, ok := token.Extra("id_token").(string); ok {
-			if idToken, err := c.verifier.Verify(refreshCtx, rawIDToken); err == nil {
-				var profile AuthentikProfile
-				if err := idToken.Claims(&profile); err == nil {
-					updated.GroupList = profile.Groups
-				}
-			}
 		}
 		c.rememberRefresh(session.RefreshToken, updated)
 		return updated, nil
@@ -346,6 +338,118 @@ func (c *OIDCClient) Refresh(ctx context.Context, session SessionData) (SessionD
 	case <-ctx.Done():
 		return SessionData{}, ctx.Err()
 	}
+}
+
+// refreshShared is exchange, run at most once per refresh token across
+// every replica: under an advisory lock on the token, it returns what an
+// earlier refresh of the token saved in session_refreshes, or exchanges
+// it and saves the result.
+//
+// The lock is only there to keep a spent token from reaching Authentik
+// again, so if the database fails before the exchange, this exchanges
+// anyway, and if saving the result fails, it still returns it: the caller
+// gets a working session either way.
+func (c *OIDCClient) refreshShared(ctx context.Context, session SessionData) (SessionData, error) {
+	if c.pool == nil {
+		return c.exchange(ctx, session)
+	}
+	spent := sha256.Sum256([]byte(session.RefreshToken))
+	lockName := base64.RawURLEncoding.EncodeToString(spent[:])
+	var (
+		updated   SessionData
+		exchanged bool
+	)
+	err := dbutil.WithXactLock(
+		ctx,
+		c.pool,
+		dbutil.LockSessionRefresh,
+		lockName,
+		func(tx pgx.Tx) error {
+			queries := db.New(tx)
+			saved, err := queries.GetSessionRefresh(ctx, db.GetSessionRefreshParams{
+				SpentTokenHash: spent[:],
+				GraceSeconds:   refreshGrace.Seconds(),
+			})
+			if err == nil {
+				updated, err = c.sessionCodec.Decode(saved)
+				if err == nil {
+					return nil
+				}
+				slog.Warn("auth: decode a saved session refresh", "err", err)
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+
+			updated, err = c.exchange(ctx, session)
+			if err != nil {
+				return err
+			}
+			exchanged = true
+			encoded, err := c.sessionCodec.Encode(updated)
+			if err != nil {
+				return err
+			}
+			if err := queries.SaveSessionRefresh(ctx, db.SaveSessionRefreshParams{
+				SpentTokenHash: spent[:],
+				Session:        encoded,
+			}); err != nil {
+				return err
+			}
+			return queries.DeleteExpiredSessionRefreshes(ctx, refreshGrace.Seconds())
+		},
+	)
+	switch {
+	case err == nil:
+		return updated, nil
+	case exchanged:
+		slog.Error("auth: save a session refresh for the other replicas", "err", err)
+		return updated, nil
+	case isExchangeError(err):
+		return SessionData{}, err
+	default:
+		slog.Error("auth: share a session refresh, refreshing without it", "err", err)
+		return c.exchange(ctx, session)
+	}
+}
+
+// exchangeError is the token endpoint failing, as opposed to the database
+// around it.
+type exchangeError struct{ err error }
+
+func (e *exchangeError) Error() string { return e.err.Error() }
+func (e *exchangeError) Unwrap() error { return e.err }
+
+func isExchangeError(err error) bool {
+	var exchange *exchangeError
+	return errors.As(err, &exchange)
+}
+
+// exchange spends session's refresh token at Authentik's token endpoint.
+// The groups come from the refreshed ID token, verified like
+// CallbackHandler verifies the first one; if Authentik returns no new ID
+// token, the groups stay as they were.
+func (c *OIDCClient) exchange(ctx context.Context, session SessionData) (SessionData, error) {
+	token, err := c.oauth2Config.TokenSource(ctx, &oauth2.Token{
+		RefreshToken: session.RefreshToken,
+	}).Token()
+	if err != nil {
+		return SessionData{}, &exchangeError{err}
+	}
+
+	updated := session
+	updated.ExpiresAt = token.Expiry
+	if token.RefreshToken != "" {
+		updated.RefreshToken = token.RefreshToken
+	}
+	if rawIDToken, ok := token.Extra("id_token").(string); ok {
+		if idToken, err := c.verifier.Verify(ctx, rawIDToken); err == nil {
+			var profile AuthentikProfile
+			if err := idToken.Claims(&profile); err == nil {
+				updated.GroupList = profile.Groups
+			}
+		}
+	}
+	return updated, nil
 }
 
 func (c *OIDCClient) recentRefresh(refreshToken string) (SessionData, bool) {
