@@ -100,7 +100,7 @@
     "@schedule-x/events-service": "^4.9.2",
     "@schedule-x/scroll-controller": "^4.9.2",
     "@schedule-x/svelte": "^3.0.0",
-    "@schedule-x/theme-default": "^3.0.0",
+    "@schedule-x/theme-default": "^4.9.2",
     "@typstyle/typstyle-wasm-bundler": "^0.15.1",
     "codemirror-lang-typst": "^0.6.0",
     "dayjs": "^1.11.23",
