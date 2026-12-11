@@ -27,15 +27,19 @@
       "https://raw.githubusercontent.com/Dsek-LTH/grafik/refs/heads/main/guild/dsek/color.svg",
   };
 
-  /** Fallback to D-sektionen icon if the committee icon is not found */
+  /**
+   * Fall back to the guild logo if the committee icon doesn't load. Only
+   * once: if the logo fails too, setting it again would fail again and
+   * request it in an endless loop.
+   */
   const onError =
-    (imageUrl: string): EventHandler =>
+    (fallback: string): EventHandler =>
     (event) => {
       if (
         event.target instanceof HTMLImageElement &&
-        (imageUrl != FALLBACK.mono || imageUrl != FALLBACK.color)
+        event.target.src !== fallback
       ) {
-        event.target.src = imageUrl;
+        event.target.src = fallback;
       }
     };
 
