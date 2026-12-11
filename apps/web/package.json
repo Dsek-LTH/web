@@ -86,7 +86,7 @@
     "@lezer/highlight": "^1.2.5",
     "@myriaddreamin/typst-ts-renderer": "0.8.0-rc4",
     "@myriaddreamin/typst-ts-web-compiler": "0.8.0-rc4",
-    "@myriaddreamin/typst.ts": "0.8.0-rc3",
+    "@myriaddreamin/typst.ts": "0.8.0-rc4",
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
     "@opentelemetry/instrumentation": "^0.302.0",
