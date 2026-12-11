@@ -105,7 +105,8 @@ roles or student ids in `api_access_policies`. `hooks.server.ts` calls
   drops the caller's cookies fails the test (local dev, where every request
   is the mock member, never shows it). `routes.spec.ts` opens every page and
   fails on an error status, an uncaught exception or a console error;
-  `publish.spec.ts` writes an article and an event through their forms.
+  `publish.spec.ts` writes an article and an event and creates and edits a
+  nollning season through their forms.
   One test: `pnpm test:integration -g "publish an event"`.
 
 ## Migrations
