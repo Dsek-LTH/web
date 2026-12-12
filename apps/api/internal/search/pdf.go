@@ -13,11 +13,12 @@ import (
 	"time"
 )
 
-// maxPDFSize caps how much of a single document is read into memory.
+// maxPDFSize caps how much of a single document is read into memory. The
+// poppler service takes PDFs up to the same size.
 const maxPDFSize = 50 << 20
 
-// popplerClient extracts text from PDFs through the poppler-server
-// service (apps/poppler-server, POPPLER_SERVER_URL).
+// popplerClient extracts text from PDFs through the poppler service
+// (cmd/poppler, POPPLER_SERVER_URL).
 type popplerClient struct {
 	url  string
 	http *http.Client
@@ -44,8 +45,8 @@ func (p *popplerClient) healthy(ctx context.Context) bool {
 func (p *popplerClient) toText(ctx context.Context, pdf []byte, fileName string) (string, error) {
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
-	// poppler-server rejects any part not typed application/pdf, which
-	// CreateFormFile's octet-stream default would be.
+	// Typed application/pdf rather than CreateFormFile's
+	// application/octet-stream.
 	header := textproto.MIMEHeader{}
 	header.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename=%q`, fileName))
 	header.Set("Content-Type", "application/pdf")

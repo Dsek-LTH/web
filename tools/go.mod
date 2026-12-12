@@ -5,7 +5,7 @@
 // are in apps/api/go.mod.
 module github.com/dsek-lth/web/tools
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	github.com/evilmartians/lefthook/v2

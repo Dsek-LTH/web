@@ -26,10 +26,11 @@ services:
     volumes:
       - meilisearch:/data.ms
 
-  poppler-server:
+  # Extracts the text of PDFs for search (apps/api/cmd/poppler).
+  poppler:
     build:
-      context: ./apps/poppler-server
-      dockerfile: Dockerfile
+      context: ./apps/api
+      target: poppler
     container_name: dsek-poppler
     restart: always
     environment:

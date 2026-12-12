@@ -37,7 +37,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: npm
-    directories: [/apps/web, /apps/poppler-server]
+    directory: /apps/web
     schedule:
       interval: weekly
     cooldown:

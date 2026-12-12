@@ -43,7 +43,8 @@ is the exception).
 
 - `cmd/api/main.go` wires everything: config, the pool, each domain's
   `NewService`, and `api.Services` for the router. The other `cmd/`s are
-  separate binaries (migrate, seed, openapi, seed-documents).
+  separate binaries (migrate, seed, openapi, seed-documents, and poppler,
+  which runs in its own container).
 - `internal/api/huma_<domain>.go` holds one domain's routes: a
   `register<Domain>Routes(api, service)` called from `registerRoutes`, its
   unexported `...Input`/`...Output` wrapper structs (path, query, `Body`),

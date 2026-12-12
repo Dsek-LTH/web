@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 // Writing an article and an event through their forms: the SvelteKit
 // action, the Go API and the redirect to the new page, end to end.

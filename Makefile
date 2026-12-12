@@ -4,7 +4,6 @@
 
 API := apps/api
 WEB := apps/web
-POPPLER := apps/poppler-server
 
 # Tools for the whole repo are `tool` dependencies in tools/go.mod, a
 # module of their own so their dependencies can't move the API's. From
@@ -18,7 +17,7 @@ ACTIONLINT := go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 # the version apps/web locks, without a package.json in the root.
 PRETTIER := pnpm --silent dlx prettier@3.9.10
 ROOT_FILES := README.md AGENTS.md docs .github docker-compose.yml podman-dev.yaml \
-	lefthook.yml $(POPPLER)/*.js $(POPPLER)/*.md $(POPPLER)/package.json
+	lefthook.yml
 
 # What make api-diff compares against.
 BASE ?= main
@@ -56,8 +55,6 @@ help: ## List the targets
 setup: ## Install dependencies, Go modules and Playwright's Chromium
 	$(call step,web app: pnpm install)
 	cd $(WEB) && pnpm install
-	$(call step,poppler-server: pnpm install)
-	cd $(POPPLER) && pnpm install
 	$(call step,api: go mod download)
 	cd $(API) && go mod download
 	$(call step,tools: go mod download)
@@ -67,7 +64,7 @@ setup: ## Install dependencies, Go modules and Playwright's Chromium
 
 db: ## Start Postgres, Meilisearch and poppler, then migrate and seed (wipes the dev data)
 	$(call step,docker compose up)
-	docker compose up -d
+	docker compose up -d --remove-orphans
 	$(call step,waiting for Postgres)
 	until docker exec dsek-db pg_isready --quiet; do sleep 0.5; done
 	$(MAKE) migrate seed
@@ -153,7 +150,7 @@ lint-ci: ## actionlint on the GitHub workflows
 	$(call step,actionlint)
 	$(ACTIONLINT)
 
-lint-root: ## Prettier on the docs, workflows, compose files and poppler-server
+lint-root: ## Prettier on the docs, workflows and compose files
 	$(call step,Prettier)
 	$(PRETTIER) --check $(ROOT_FILES)
 
@@ -185,9 +182,8 @@ api-diff: ## Breaking API changes against BASE (default main), as CI checks
 		&& (cd $(API) && go run ./cmd/openapi -3.0) > "$$tmp/head.json" \
 		&& cd tools && go tool oasdiff breaking "$$tmp/base.json" "$$tmp/head.json" --fail-on ERR
 
-audit: ## Known vulnerabilities: govulncheck, and pnpm audit for both Node apps
+audit: ## Known vulnerabilities: govulncheck and the web app's pnpm audit
 	status=0; \
 		$(call header,govulncheck); (cd $(API) && $(TOOL) govulncheck ./...) || status=1; \
 		$(call header,web app: pnpm audit); (cd $(WEB) && pnpm audit) || status=1; \
-		$(call header,poppler-server: pnpm audit); (cd $(POPPLER) && pnpm audit) || status=1; \
 		exit $$status

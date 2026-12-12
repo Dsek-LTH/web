@@ -1,10 +1,6 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from "@playwright/test";
+import { type APIRequestContext, type Page } from "@playwright/test";
 import { globSync } from "node:fs";
+import { expect, test } from "./fixtures";
 import { API_URL, SESSION_COOKIE, WEB_URL } from "./servers";
 
 // Opens every page in a real browser and checks that it loads without an
