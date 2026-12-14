@@ -16,6 +16,7 @@ export const loadRoster = async (event: RequestEvent, releaseId: string) => {
     memberId: entry.studentId,
     requestedAt: entry.requestedAt,
     updatedAt: entry.updatedAt,
+    checkedInAt: entry.checkedInAt,
     // Only a ticket held by a student id with no member has none; a member
     // without a name still has their picture and food preference.
     member: entry.isMember

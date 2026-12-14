@@ -2712,6 +2712,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/ticket-releases/{id}/roster/{studentId}/check-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check in a ticket holder
+     * @description Marks the holder's accepted ticket as used, recording the signed-in member as who did it. Already checked in is not an error. 409 if the ticket isn't accepted. Needs webshop:manage.
+     */
+    post: operations["check-in-ticket-holder"];
+    /**
+     * Undo a ticket holder's check-in
+     * @description Not being checked in is not an error. Needs webshop:manage.
+     */
+    delete: operations["undo-ticket-holder-check-in"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4933,6 +4957,11 @@ export interface components {
       | "expired"
       | "cancelled";
     TicketRosterEntry: {
+      /**
+       * Format: date-time
+       * @description When the ticket holder was checked in at the event.
+       */
+      checkedInAt?: string;
       firstName?: string;
       /** @description Free text, e.g. allergies. */
       foodPreference?: string;
@@ -11049,6 +11078,68 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["TicketRosterEntry"][];
         };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "check-in-ticket-holder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description The ticket holder's student id. */
+        studentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "undo-ticket-holder-check-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description The ticket holder's student id. */
+        studentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       default: {

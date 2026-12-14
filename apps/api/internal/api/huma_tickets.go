@@ -111,17 +111,24 @@ type MemberTicket struct {
 	TicketQueueEntry
 }
 
+// RosterEntryPath addresses one ticket holder on a release's roster.
+type RosterEntryPath struct {
+	IDPath
+	StudentID string `path:"studentId" doc:"The ticket holder's student id."`
+}
+
 // TicketRosterEntry is a member with a confirmed ticket.
 type TicketRosterEntry struct {
-	StudentID      string    `json:"studentId"`
-	FirstName      *string   `json:"firstName,omitempty"`
-	LastName       *string   `json:"lastName,omitempty"`
-	Nickname       *string   `json:"nickname,omitempty"       doc:"Only for signed-in members."`
-	PicturePath    *string   `json:"picturePath,omitempty"    doc:"Profile picture URL."`
-	FoodPreference *string   `json:"foodPreference,omitempty" doc:"Free text, e.g. allergies."`
-	RequestedAt    time.Time `json:"requestedAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
-	IsMember       bool      `json:"isMember"                 doc:"Whether studentId belongs to a member; the name fields are empty when it doesn't."`
+	StudentID      string     `json:"studentId"`
+	FirstName      *string    `json:"firstName,omitempty"`
+	LastName       *string    `json:"lastName,omitempty"`
+	Nickname       *string    `json:"nickname,omitempty"       doc:"Only for signed-in members."`
+	PicturePath    *string    `json:"picturePath,omitempty"    doc:"Profile picture URL."`
+	FoodPreference *string    `json:"foodPreference,omitempty" doc:"Free text, e.g. allergies."`
+	RequestedAt    time.Time  `json:"requestedAt"`
+	UpdatedAt      time.Time  `json:"updatedAt"`
+	CheckedInAt    *time.Time `json:"checkedInAt,omitempty"    doc:"When the ticket holder was checked in at the event."`
+	IsMember       bool       `json:"isMember"                 doc:"Whether studentId belongs to a member; the name fields are empty when it doesn't."`
 }
 
 // CreateTicketReleaseInput is a new release.
@@ -256,6 +263,36 @@ func registerTicketRoutes(api huma.API, service *tickets.Service, scheduler *tic
 			out[i] = TicketRosterEntry(e)
 		}
 		return &struct{ Body []TicketRosterEntry }{Body: out}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "check-in-ticket-holder",
+		Method:        http.MethodPost,
+		Path:          "/ticket-releases/{id}/roster/{studentId}/check-in",
+		Tags:          tags,
+		Summary:       "Check in a ticket holder",
+		Description:   "Marks the holder's accepted ticket as used, recording the signed-in member as who did it. Already checked in is not an error. 409 if the ticket isn't accepted. Needs webshop:manage.",
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, in *RosterEntryPath) (*struct{}, error) {
+		if err := service.CheckIn(ctx, in.ID, in.StudentID); err != nil {
+			return nil, humaServiceError(err)
+		}
+		return nil, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "undo-ticket-holder-check-in",
+		Method:        http.MethodDelete,
+		Path:          "/ticket-releases/{id}/roster/{studentId}/check-in",
+		Tags:          tags,
+		Summary:       "Undo a ticket holder's check-in",
+		Description:   "Not being checked in is not an error. Needs webshop:manage.",
+		DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, in *RosterEntryPath) (*struct{}, error) {
+		if err := service.UndoCheckIn(ctx, in.ID, in.StudentID); err != nil {
+			return nil, humaServiceError(err)
+		}
+		return nil, nil
 	})
 
 	memberAction := func(
