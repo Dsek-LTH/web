@@ -21,7 +21,7 @@
       </span>
     </div>
   </div>
-  <Badge variant={getBadgeVariantFromProgramme(data.classProgramme)}
-    >{`${data.classProgramme}${data.classYear?.toString().slice(2)}`}</Badge
-  >
+  <Badge variant={getBadgeVariantFromProgramme(data.classProgramme)}>
+    {`${data.classProgramme}${data.classYear?.toString().slice(2)}`}
+  </Badge>
 </Command.LinkItem>

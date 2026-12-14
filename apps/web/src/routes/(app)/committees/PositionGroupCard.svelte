@@ -37,24 +37,27 @@
   <a
     href={getPositionLink(position.id)}
     class="hover:text-muted-foreground flex flex-row items-baseline gap-1 transition-all"
-    ><h4>{position.name}</h4>
-    {#if mandates.length > 1}<span class="font-medium"
-        >({mandates.length}&nbsp;st)</span
-      >{/if}</a
   >
+    <h4>{position.name}</h4>
+    {#if mandates.length > 1}<span class="font-medium">
+        ({mandates.length}&nbsp;st)
+      </span>{/if}
+  </a>
   <a
     class="text-muted-foreground transition-all hover:opacity-80"
-    href="mailto:{position.email}">{position.email}</a
+    href="mailto:{position.email}"
   >
+    {position.email}
+  </a>
   {#if position.description}
     <p class="mt-1">{position.description}</p>
   {/if}
   {#if position.longDescription}
     <Accordion.Root type="single">
       <Accordion.Item>
-        <Accordion.Trigger class="pt-1"
-          >{m.positions_showExtended()}</Accordion.Trigger
-        >
+        <Accordion.Trigger class="pt-1">
+          {m.positions_showExtended()}
+        </Accordion.Trigger>
         <Accordion.Content>
           <MarkdownBody class="pt-0" body={position.longDescription} />
         </Accordion.Content>
@@ -79,14 +82,17 @@
               class={dayjs(mandate.startDate).year() == new Date().getFullYear()
                 ? ""
                 : "italic"}
-              >{dayjs(mandate.startDate).format("YYYY-MM-DD")}</span
             >
+              {dayjs(mandate.startDate).format("YYYY-MM-DD")}
+            </span>
             -
             <span
               class={dayjs(mandate.endDate).year() == new Date().getFullYear()
                 ? ""
-                : "italic"}>{dayjs(mandate.endDate).format("YYYY-MM-DD")}</span
+                : "italic"}
             >
+              {dayjs(mandate.endDate).format("YYYY-MM-DD")}
+            </span>
           </div>
         </div>
       </a>

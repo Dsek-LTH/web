@@ -4,7 +4,7 @@ import { API_URL, SESSION_COOKIE, WEB_URL } from "./e2e/servers";
 const [cookieName = "", cookieValue = ""] = SESSION_COOKIE.split("=");
 
 // End-to-end tests (pnpm test:integration): a production build in a real
-// browser against a real backend. See "End-to-end tests" in AGENTS.md.
+// browser against a real backend. See docs/development.md.
 export default defineConfig({
   testDir: "e2e",
   // The flow tests write to the shared database; the route sweep is quick

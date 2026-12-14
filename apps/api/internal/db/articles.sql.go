@@ -39,9 +39,6 @@ func (q *Queries) CountArticleSlugsWithPrefix(ctx context.Context, dollar_1 pgty
 
 const countArticles = `-- name: CountArticles :one
 SELECT count(*) FROM articles a
-JOIN authors au ON au.id = a.author_id
-JOIN members m ON m.id = au.member_id
-LEFT JOIN mandates mn ON mn.id = au.mandate_id
 WHERE (a.removed_at IS NULL OR a.removed_at > now())
   -- Published articles, or with only_unpublished the scheduled ones
   -- instead: everyone's with all_authors, otherwise only those written by
@@ -57,7 +54,11 @@ WHERE (a.removed_at IS NULL OR a.removed_at > now())
       AND a.published_datetime > now()
       AND (
         $2::bool
-        OR m.id = $3::uuid
+        OR EXISTS (
+            SELECT 1 FROM authors au
+            WHERE au.id = a.author_id
+              AND au.member_id = $3::uuid
+        )
       )
     )
   )
@@ -76,24 +77,33 @@ WHERE (a.removed_at IS NULL OR a.removed_at > now())
     )
   )
   AND ($6::uuid IS NULL OR a.committee_id = $6::uuid)
-  AND ($7::text IS NULL OR m.student_id = $7::text)
-  -- A staben byline the caller may not see doesn't count as the member's
-  -- (see author_is_staben above): their profile doesn't list it.
   AND (
     $7::text IS NULL
-    OR NOT $8::bool
-    OR au.custom_id IS NOT NULL
-    OR au.member_id = $3::uuid
-    OR NOT (
-          COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
-          OR EXISTS (
-              SELECT 1 FROM mandates sm
-              WHERE sm.member_id = au.member_id
-                AND sm.position_id LIKE 'dsek.noll.stab.%'
-                AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
-                AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+    OR EXISTS (
+        SELECT 1 FROM authors au
+        JOIN members m ON m.id = au.member_id
+        LEFT JOIN mandates mn ON mn.id = au.mandate_id
+        WHERE au.id = a.author_id
+          AND m.student_id = $7::text
+          -- A staben byline the caller may not see doesn't count as the
+          -- member's (see author_is_staben in ListArticles): their profile
+          -- doesn't list it.
+          AND (
+            NOT $8::bool
+            OR au.custom_id IS NOT NULL
+            OR au.member_id = $3::uuid
+            OR NOT (
+                  COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
+                  OR EXISTS (
+                      SELECT 1 FROM mandates sm
+                      WHERE sm.member_id = au.member_id
+                        AND sm.position_id LIKE 'dsek.noll.stab.%'
+                        AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                        AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                  )
+              )
           )
-      )
+    )
   )
   AND (
     $9::uuid IS NULL
@@ -121,6 +131,7 @@ type CountArticlesParams struct {
 	IncludeNollning  bool          `json:"include_nollning"`
 }
 
+// The same filters as ListArticles.
 func (q *Queries) CountArticles(ctx context.Context, arg CountArticlesParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countArticles,
 		arg.OnlyUnpublished,
@@ -523,6 +534,92 @@ func (q *Queries) GetLiveArticleIDBySlug(ctx context.Context, slug string) (pgty
 
 const listArticles = `-- name: ListArticles :many
 
+WITH page AS (
+    SELECT a.id, a.published_datetime
+    FROM articles a
+    WHERE (a.removed_at IS NULL OR a.removed_at > now())
+      -- Published articles, or with only_unpublished the scheduled ones
+      -- instead: everyone's with all_authors, otherwise only those written by
+      -- viewer_member_id (none if it's unset).
+      AND (
+        (
+          NOT $1::bool
+          AND a.published_datetime IS NOT NULL
+          AND a.published_datetime <= now()
+        )
+        OR (
+          $1::bool
+          AND a.published_datetime > now()
+          AND (
+            $2::bool
+            OR EXISTS (
+                SELECT 1 FROM authors au
+                WHERE au.id = a.author_id
+                  AND au.member_id = $3::uuid
+            )
+          )
+        )
+      )
+      AND (
+        $4::text IS NULL
+        OR a.header_sv ILIKE '%' || $4::text || '%'
+        OR a.header_en ILIKE '%' || $4::text || '%'
+        OR a.body_sv ILIKE '%' || $4::text || '%'
+        OR a.body_en ILIKE '%' || $4::text || '%'
+      )
+      AND (
+        $5::uuid[] IS NULL
+        OR EXISTS (
+            SELECT 1 FROM _article_tags t
+            WHERE t."A" = a.id AND t."B" = ANY($5::uuid[])
+        )
+      )
+      AND ($6::uuid IS NULL OR a.committee_id = $6::uuid)
+      AND (
+        $7::text IS NULL
+        OR EXISTS (
+            SELECT 1 FROM authors au
+            JOIN members m ON m.id = au.member_id
+            LEFT JOIN mandates mn ON mn.id = au.mandate_id
+            WHERE au.id = a.author_id
+              AND m.student_id = $7::text
+              -- A staben byline the caller may not see doesn't count as the
+              -- member's (see author_is_staben in ListArticles): their profile
+              -- doesn't list it.
+              AND (
+                NOT $8::bool
+                OR au.custom_id IS NOT NULL
+                OR au.member_id = $3::uuid
+                OR NOT (
+                      COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
+                      OR EXISTS (
+                          SELECT 1 FROM mandates sm
+                          WHERE sm.member_id = au.member_id
+                            AND sm.position_id LIKE 'dsek.noll.stab.%'
+                            AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                            AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                      )
+                  )
+              )
+        )
+      )
+      AND (
+        $9::uuid IS NULL
+        OR a.nollning_season_id = $9::uuid
+      )
+      -- Nollning content stays out of the general feeds (it has its own
+      -- pages), unless asked for or filtered to one season.
+      AND (
+        $10::bool
+        OR $9::uuid IS NOT NULL
+        OR a.nollning_season_id IS NULL
+      )
+    -- Scheduled articles soonest first, published ones newest first.
+    ORDER BY
+        CASE WHEN $1::bool THEN a.published_datetime END ASC,
+        a.published_datetime DESC
+    LIMIT $12 OFFSET $11
+)
 SELECT
     a.id, a.header_sv, a.header_en, a.body_sv, a.body_en, a.image_url,
     a.author_id, a.published_datetime, a.latest_edit_datetime, a.slug,
@@ -555,7 +652,8 @@ SELECT
               AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
         )
     )::bool AS author_is_staben
-FROM articles a
+FROM page
+JOIN articles a ON a.id = page.id
 JOIN authors au ON au.id = a.author_id
 JOIN members m ON m.id = au.member_id
 LEFT JOIN mandates mn ON mn.id = au.mandate_id
@@ -568,74 +666,9 @@ LEFT JOIN LATERAL (
 LEFT JOIN LATERAL (
     SELECT count(*) AS n FROM _article_likes WHERE "A" = a.id
 ) lk ON true
-WHERE (a.removed_at IS NULL OR a.removed_at > now())
-  -- Published articles, or with only_unpublished the scheduled ones
-  -- instead: everyone's with all_authors, otherwise only those written by
-  -- viewer_member_id (none if it's unset).
-  AND (
-    (
-      NOT $1::bool
-      AND a.published_datetime IS NOT NULL
-      AND a.published_datetime <= now()
-    )
-    OR (
-      $1::bool
-      AND a.published_datetime > now()
-      AND (
-        $2::bool
-        OR m.id = $3::uuid
-      )
-    )
-  )
-  AND (
-    $4::text IS NULL
-    OR a.header_sv ILIKE '%' || $4::text || '%'
-    OR a.header_en ILIKE '%' || $4::text || '%'
-    OR a.body_sv ILIKE '%' || $4::text || '%'
-    OR a.body_en ILIKE '%' || $4::text || '%'
-  )
-  AND (
-    $5::uuid[] IS NULL
-    OR EXISTS (
-        SELECT 1 FROM _article_tags t
-        WHERE t."A" = a.id AND t."B" = ANY($5::uuid[])
-    )
-  )
-  AND ($6::uuid IS NULL OR a.committee_id = $6::uuid)
-  AND ($7::text IS NULL OR m.student_id = $7::text)
-  -- A staben byline the caller may not see doesn't count as the member's
-  -- (see author_is_staben above): their profile doesn't list it.
-  AND (
-    $7::text IS NULL
-    OR NOT $8::bool
-    OR au.custom_id IS NOT NULL
-    OR au.member_id = $3::uuid
-    OR NOT (
-          COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
-          OR EXISTS (
-              SELECT 1 FROM mandates sm
-              WHERE sm.member_id = au.member_id
-                AND sm.position_id LIKE 'dsek.noll.stab.%'
-                AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
-                AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
-          )
-      )
-  )
-  AND (
-    $9::uuid IS NULL
-    OR a.nollning_season_id = $9::uuid
-  )
-  -- Nollning content stays out of the general feeds (it has its own
-  -- pages), unless asked for or filtered to one season.
-  AND (
-    $10::bool
-    OR $9::uuid IS NOT NULL
-    OR a.nollning_season_id IS NULL
-  )
 ORDER BY
-    CASE WHEN $1::bool THEN a.published_datetime END ASC,
-    a.published_datetime DESC
-LIMIT $12 OFFSET $11
+    CASE WHEN $1::bool THEN page.published_datetime END ASC,
+    page.published_datetime DESC
 `
 
 type ListArticlesParams struct {
@@ -703,7 +736,12 @@ type ListArticlesRow struct {
 // author (member / mandate+position / custom author) + comment & like
 // counts. Duplicated across ListArticles/GetArticleBySlug/GetArticleRowBySlug
 // because sqlc has no macro/fragment support.
-// Scheduled articles soonest first, published ones newest first.
+// The page is picked from articles alone, with the author filters as
+// EXISTS subqueries that only run when they're set, and only the page's
+// rows get the joins and counts. Joining authors and members while
+// filtering let a bad plan compare every article with every member
+// (millions of rows for a page of ten); see the plan_cache_mode comment
+// in pool.go.
 func (q *Queries) ListArticles(ctx context.Context, arg ListArticlesParams) ([]ListArticlesRow, error) {
 	rows, err := q.db.Query(ctx, listArticles,
 		arg.OnlyUnpublished,

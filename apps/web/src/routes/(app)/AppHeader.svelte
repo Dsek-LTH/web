@@ -31,8 +31,10 @@
       size="icon-lg"
       variant="ghost"
       class="ml-auto p-1.5"
-      onclick={() => (commandDialogOpen = true)}><Search /></Button
+      onclick={() => (commandDialogOpen = true)}
     >
+      <Search />
+    </Button>
   </nav>
 </div>
 

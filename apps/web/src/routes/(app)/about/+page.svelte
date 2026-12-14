@@ -114,9 +114,9 @@
           {m.about_guild_prose_dchip()}
         </span>
       </div>
-      <Button class="mb-4 ml-4 flex w-fit sm:hidden" variant="rosa"
-        >www.dchip.se <ArrowRight /></Button
-      >
+      <Button class="mb-4 ml-4 flex w-fit sm:hidden" variant="rosa">
+        www.dchip.se <ArrowRight />
+      </Button>
       <div
         class="before:to-[rgba(0, 0, 0, 1)] before:from-accent bg-rosa-300 relative hidden w-1/2 rounded-r-md bg-cover bg-center before:absolute before:left-0 before:mr-0 before:h-full before:w-60 before:bg-linear-to-r sm:block"
         style="background-image: url('https://files.dsek.se/files/public/photos/dchip.webp')"

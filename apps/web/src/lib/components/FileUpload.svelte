@@ -116,9 +116,9 @@
             </AlertDialog.Description>
           </AlertDialog.Header>
           <AlertDialog.Footer>
-            <AlertDialog.Cancel type="button"
-              >{m.dialog_cancel()}</AlertDialog.Cancel
-            >
+            <AlertDialog.Cancel type="button">
+              {m.dialog_cancel()}
+            </AlertDialog.Cancel>
             <AlertDialog.Action
               type="button"
               onclick={async () => {
@@ -142,8 +142,10 @@
                   urlDialogOpen = false;
                   urlInput!.value = "";
                 }
-              }}>{m.dialog_submit()}</AlertDialog.Action
+              }}
             >
+              {m.dialog_submit()}
+            </AlertDialog.Action>
           </AlertDialog.Footer>
         </AlertDialog.Content>
       </AlertDialog.Root>

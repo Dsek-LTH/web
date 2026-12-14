@@ -91,9 +91,9 @@
 
     <div>
       <h2>
-        <a class="hover:text-muted-foreground transition-colors" href="/news"
-          >{m.news()}</a
-        >
+        <a class="hover:text-muted-foreground transition-colors" href="/news">
+          {m.news()}
+        </a>
       </h2>
       <div class="mt-4 flex flex-col gap-4 lg:flex-row">
         {#each data.news.slice(0, 3) as newsArticle (newsArticle.id)}
@@ -117,17 +117,18 @@
         {/each}
       </div>
       <div class="mt-2 flex">
-        <Button variant="outline" class="w-full" href="/news"
-          >{m.home_more_news()} <ArrowRight /></Button
-        >
+        <Button variant="outline" class="w-full" href="/news">
+          {m.home_more_news()}
+          <ArrowRight />
+        </Button>
       </div>
     </div>
 
     <div>
       <h2>
-        <a class="hover:text-muted-foreground transition-colors" href="/events"
-          >{m.events()}</a
-        >
+        <a class="hover:text-muted-foreground transition-colors" href="/events">
+          {m.events()}
+        </a>
       </h2>
       <HomeCalendar
         events={data.events.map((e) => ({

@@ -48,15 +48,16 @@
           return `?${searchParams.toString()}`;
         }}
         class="h-[inherit]! w-full py-2!"
-        >{programmes[programme]}</Select.Trigger
       >
+        {programmes[programme]}
+      </Select.Trigger>
       <Select.Content>
         {#each Object.entries(programmes) as classProgramme (classProgramme[0])}
-          <a href={getProgrammeLink(classProgramme[0])}
-            ><Select.Item value={classProgramme[0]}
-              >{classProgramme[1]}</Select.Item
-            ></a
-          >
+          <a href={getProgrammeLink(classProgramme[0])}>
+            <Select.Item value={classProgramme[0]}>
+              {classProgramme[1]}
+            </Select.Item>
+          </a>
         {/each}
       </Select.Content>
     </Select.Root>

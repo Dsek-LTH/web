@@ -113,8 +113,10 @@
         size="icon-lg"
         variant="ghost"
         class="p-1.5"
-        onclick={() => (commandDialogOpen = true)}><Search /></Button
+        onclick={() => (commandDialogOpen = true)}
       >
+        <Search />
+      </Button>
       <Button
         aria-label="languages"
         onclick={async () => {
@@ -124,8 +126,10 @@
         }}
         size="icon-lg"
         variant="ghost"
-        class="p-1.5"><Languages /></Button
+        class="p-1.5"
       >
+        <Languages />
+      </Button>
       {#if page.data.member}
         <NotificationBell {unreadCount} />
         <HoverCard.Root bind:open={memberOpen} openDelay={0} closeDelay={125}>
@@ -148,23 +152,30 @@
                 aria-label="profile"
                 variant="outline"
                 class="text-muted-foreground"
-                ><User /> {m.navbar_userMenu_profile()}</Button
-              ></a
-            >
+              >
+                <User />
+                {m.navbar_userMenu_profile()}
+              </Button>
+            </a>
             <a href="/settings">
               <Button
                 aria-label="settings"
                 variant="outline"
                 class="text-muted-foreground"
-                ><Settings /> {m.navbar_userMenu_settings()}</Button
-              ></a
-            >
+              >
+                <Settings />
+                {m.navbar_userMenu_settings()}
+              </Button>
+            </a>
             <Button
               aria-label="sign out"
               variant="outline"
               class="text-muted-foreground"
-              onclick={signOut}><LogOut /> {m.navbar_userMenu_logOut()}</Button
+              onclick={signOut}
             >
+              <LogOut />
+              {m.navbar_userMenu_logOut()}
+            </Button>
           </HoverCard.Content>
         </HoverCard.Root>
       {:else}
@@ -205,14 +216,16 @@
         direction="bottom"
       >
         {#if navOpen}
-          <Drawer.Close
-            ><Button
+          <Drawer.Close>
+            <Button
               aria-label="menubar"
               size="icon-lg"
               variant="ghost"
-              class="md-nav:hidden inline-flex p-1.5"><X /></Button
-            ></Drawer.Close
-          >
+              class="md-nav:hidden inline-flex p-1.5"
+            >
+              <X />
+            </Button>
+          </Drawer.Close>
         {:else}
           <Drawer.Trigger
             class={cn(
@@ -220,12 +233,14 @@
               "hover:bg-secondary-hover text-muted-foreground hover:text-secondary-foreground",
               "md-nav:hidden inline-flex size-10 p-1.5",
             )}
-            aria-label="menubar"><Menu /></Drawer.Trigger
-          >{/if}
+            aria-label="menubar"
+          >
+            <Menu />
+          </Drawer.Trigger>{/if}
         <Drawer.Content class="mb-[64px] overscroll-contain" compact>
           <Drawer.Header class="overflow-y-scroll">
-            <Drawer.Title class="flex flex-col"
-              ><div class="flex flex-row justify-between">
+            <Drawer.Title class="flex flex-col">
+              <div class="flex flex-row justify-between">
                 <div class="flex flex-row items-center gap-2">
                   {#if page.data.member}
                     <a
@@ -247,16 +262,19 @@
                         size="icon-lg"
                         variant="outline"
                         class="text-muted-foreground size-9"
-                        ><Settings /></Button
-                      ></a
-                    >
+                      >
+                        <Settings />
+                      </Button>
+                    </a>
                     <Button
                       onclick={signOut}
                       aria-label="sign out"
                       size="icon-lg"
                       variant="outline"
-                      class="text-muted-foreground size-9"><LogOut /></Button
+                      class="text-muted-foreground size-9"
                     >
+                      <LogOut />
+                    </Button>
                   {:else}
                     <a href="https://auth.dsek.se/if/flow/lu-signup/?next=%2F">
                       <Button
@@ -264,7 +282,9 @@
                         aria-label="sign in"
                         variant="outline"
                         class="text-muted-foreground h-9"
-                        ><User /> {m.navbar_register()}
+                      >
+                        <User />
+                        {m.navbar_register()}
                       </Button>
                     </a>
                     <Button
@@ -272,8 +292,10 @@
                       aria-label="sign in"
                       variant="outline"
                       class="text-muted-foreground h-9"
-                      ><LogIn /> {m.navbar_logIn()}</Button
                     >
+                      <LogIn />
+                      {m.navbar_logIn()}
+                    </Button>
                   {/if}
                 </div>
               </div>
@@ -287,14 +309,15 @@
                   class="flex flex-row items-center"
                   variant="outline"
                   href="/nollning"
-                  ><img
+                >
+                  <img
                     class="h-lh"
                     src={getFileUrl(
                       "minio/files/public/photos/staben26_logo.webp",
                     )}
                     alt="nollning"
-                  />Nollning <ArrowRight /></Button
-                >
+                  />Nollning <ArrowRight />
+                </Button>
                 {@render mobileLinks()}
               </div>
             </Drawer.Description>

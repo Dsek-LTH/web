@@ -120,12 +120,12 @@
       </div>
 
       <div class="flex w-full flex-row justify-between gap-1.5">
-        <Button onclick={() => history.back()} variant="outline"
-          >{m.cancel()}</Button
-        >
-        <Button type="submit" class="block grow"
-          >{m.elections_save()}{#if $delayed}<Spinner />{/if}</Button
-        >
+        <Button onclick={() => history.back()} variant="outline">
+          {m.cancel()}
+        </Button>
+        <Button type="submit" class="block grow">
+          {m.elections_save()}{#if $delayed}<Spinner />{/if}
+        </Button>
       </div>
     </form>
     <div class="w-[300px]">

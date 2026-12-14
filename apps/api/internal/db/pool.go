@@ -22,6 +22,18 @@ func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	}
 	// A span per query when tracing is on (a no-op otherwise).
 	config.ConnConfig.Tracer = otelpgx.NewTracer()
+	// pgx prepares each query once per connection, and after five runs
+	// Postgres may switch that connection to a generic plan, made without
+	// the parameter values. The queries' optional filters
+	// (`sqlc.narg('x') IS NULL OR ...`) make a generic plan expect almost
+	// no rows, so it picks nested loops without indexes: ListArticles went
+	// from 5 ms to over a second on production that way. Planning each run
+	// costs a few milliseconds and avoids it.
+	config.ConnConfig.RuntimeParams["plan_cache_mode"] = "force_custom_plan"
+	// JIT compiling a query pays off for long analytical queries, not for a
+	// web app's: when a plan's cost estimate came out high, compiling it
+	// took about 0.6 s of a query that runs in milliseconds.
+	config.ConnConfig.RuntimeParams["jit"] = "off"
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		return nil, fmt.Errorf("create pool: %w", err)

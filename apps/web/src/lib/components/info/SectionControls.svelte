@@ -111,8 +111,10 @@
             onclick={() => {
               deleteOpen = false;
               ondelete();
-            }}>{m.info_edit_delete_confirm()}</AlertDialog.Action
+            }}
           >
+            {m.info_edit_delete_confirm()}
+          </AlertDialog.Action>
         </AlertDialog.Footer>
       </AlertDialog.Content>
     </AlertDialog.Root>

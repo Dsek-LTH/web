@@ -140,10 +140,10 @@
 <WriteShell {writer}>
   <div class="flex items-start gap-3">
     <div class="flex flex-1 flex-col gap-1.5">
-      <Label for="position"
-        >{m.actic_field_position()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label for="position">
+        {m.actic_field_position()}
+        <span class="text-destructive">*</span>
+      </Label>
       <PositionInput
         id="position"
         bind:position
@@ -160,10 +160,10 @@
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div class="flex flex-col gap-1.5">
       <!-- Required: star always, and the box goes red while it's empty. -->
-      <Label
-        >{m.actic_field_requirements()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label>
+        {m.actic_field_requirements()}
+        <span class="text-destructive">*</span>
+      </Label>
       <RowsBox
         ids={requirements.map((r) => r.id)}
         group="requirements"

@@ -19,9 +19,9 @@
 >
   <ChevronLeft class="sx-calendar:size-5 size-7" />
 </Button>
-<span class="text-primary not-sx-calendar:hidden font-semibold uppercase"
-  >{m.booking_week() + " " + currentWeek}</span
->
+<span class="text-primary not-sx-calendar:hidden font-semibold uppercase">
+  {m.booking_week() + " " + currentWeek}
+</span>
 
 <Button
   variant="ghost"
@@ -35,5 +35,6 @@
   class="not-sx-calendar:hidden -ml-3 p-4 uppercase"
   variant="ghost"
   onclick={() => (currentDate = Temporal.Now.plainDateISO(APP_TIMEZONE))}
-  >{m.booking_today()}</Button
 >
+  {m.booking_today()}
+</Button>

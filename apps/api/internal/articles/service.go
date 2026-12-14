@@ -9,6 +9,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -57,6 +58,9 @@ type Service struct {
 	notifier  integrations.Notifier
 	webhooker integrations.Webhooker
 	uploader  integrations.Uploader
+	// announcements tracks the announcements saves started in the
+	// background (see WaitForAnnouncements).
+	announcements sync.WaitGroup
 }
 
 func NewService(
@@ -329,7 +333,7 @@ func (s *Service) Create(ctx context.Context, input ArticleInput) (*ArticleDetai
 		return nil, err
 	}
 
-	announced, err := s.syncNotifications(
+	err = s.syncNotifications(
 		ctx,
 		created.Slug,
 		dbutil.UUIDStr(created.ID),
@@ -346,7 +350,6 @@ func (s *Service) Create(ctx context.Context, input ArticleInput) (*ArticleDetai
 	if err != nil {
 		return nil, err
 	}
-	detail.AnnouncementFailed = !announced
 	return detail, nil
 }
 
@@ -457,7 +460,7 @@ func (s *Service) Update(
 	}
 
 	previous := previousState{publishedAt: dbutil.TimePtr(current.PublishedDatetime)}
-	announced, err := s.syncNotifications(
+	err = s.syncNotifications(
 		ctx,
 		updated.Slug,
 		dbutil.UUIDStr(updated.ID),
@@ -474,7 +477,6 @@ func (s *Service) Update(
 	if err != nil {
 		return nil, err
 	}
-	detail.AnnouncementFailed = !announced
 	return detail, nil
 }
 

@@ -141,9 +141,9 @@
         name="mode"
         onValueChange={(value) => setMode(value as "dark" | "light" | "system")}
       >
-        <Select.Trigger class="w-36"
-          >{modeTranslation(mode.current ?? data.theme)}</Select.Trigger
-        >
+        <Select.Trigger class="w-36">
+          {modeTranslation(mode.current ?? data.theme)}
+        </Select.Trigger>
         <Select.Content>
           <Select.Group>
             <Select.Label>{m.setting_mode()}</Select.Label>

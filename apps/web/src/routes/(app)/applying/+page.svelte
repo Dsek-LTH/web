@@ -85,12 +85,12 @@
       <p class="">
         {programme.description}
       </p>
-      <a class="mt-0" href={programme.link}
-        ><Button variant={programme.variant} class="w-fit"
-          >{m.applying_cta()}
-          <ArrowRight /></Button
-        ></a
-      >
+      <a class="mt-0" href={programme.link}>
+        <Button variant={programme.variant} class="w-fit">
+          {m.applying_cta()}
+          <ArrowRight />
+        </Button>
+      </a>
     </div>
   </section>
 {/each}
@@ -109,9 +109,10 @@
       <p class="mt-0 w-84">
         {info.description}
       </p>
-      <Button class="w-fit" variant={info.variant} href={info.link}
-        >{info.cta} <ArrowRight /></Button
-      >
+      <Button class="w-fit" variant={info.variant} href={info.link}>
+        {info.cta}
+        <ArrowRight />
+      </Button>
     </div>
   {/each}
 </section>

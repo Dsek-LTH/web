@@ -50,8 +50,10 @@
         variant="outline"
         href="/events/{event.slug}/edit"
         aria-label={m.events_edit()}
-        title={m.events_edit()}><Pen /></Button
+        title={m.events_edit()}
       >
+        <Pen />
+      </Button>
     {/if}
     {#if data.canDelete && !isRemoved}
       {@render removeEvent()}
@@ -117,9 +119,9 @@
             name="removeType"
             value={isRecurring ? removeType : "THIS"}
           />
-          <AlertDialog.Action type="submit"
-            >{m.events_delete()}</AlertDialog.Action
-          >
+          <AlertDialog.Action type="submit">
+            {m.events_delete()}
+          </AlertDialog.Action>
         </form>
       </AlertDialog.Footer>
     </AlertDialog.Content>

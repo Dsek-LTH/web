@@ -59,5 +59,7 @@
   onchange={formatValue}
   oninput={eachInput}
   placeholder="hh:mm"
-  {...restProps}><ClockIcon class="h-4 w-full" /></Input
+  {...restProps}
 >
+  <ClockIcon class="h-4 w-full" />
+</Input>

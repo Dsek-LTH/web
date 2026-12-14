@@ -54,12 +54,13 @@
       </label>
     {:else if value?.mode === "custom"}
       <div class="flex items-center gap-2">
-        <span class="text-muted-foreground text-sm"
-          >{m.actic_mandate_from()}</span
-        >
+        <span class="text-muted-foreground text-sm">
+          {m.actic_mandate_from()}
+        </span>
         <DatePicker bind:value={value.fromIso} iso class="h-9" />
-        <span class="text-muted-foreground text-sm">{m.actic_mandate_to()}</span
-        >
+        <span class="text-muted-foreground text-sm">
+          {m.actic_mandate_to()}
+        </span>
         <DatePicker bind:value={value.toIso} iso class="h-9" />
       </div>
     {/if}

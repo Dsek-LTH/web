@@ -83,9 +83,11 @@
         ? 'election-countdown-soon'
         : ''}"
     />
-    <b class="text-primary text-sm leading-none font-semibold whitespace-nowrap"
-      >{remainingTimeLabel}</b
+    <b
+      class="text-primary text-sm leading-none font-semibold whitespace-nowrap"
     >
+      {remainingTimeLabel}
+    </b>
   </div>
 </div>
 

@@ -24,25 +24,31 @@
 
   <div class="flex flex-col gap-2 rounded-md bg-[#101828] p-4 text-white">
     <div class="flex flex-row items-center gap-3">
-      <span class="text-3xl font-bold"
-        ><span class="text-rosa-400">&gt;</span> DELTΔ<span
-          class="text-rosa-400 animate-caret-blink">_</span
-        ></span
-      >
+      <span class="text-3xl font-bold">
+        <span class="text-rosa-400">&gt;</span> DELTΔ<span
+          class="text-rosa-400 animate-caret-blink"
+        >
+          _
+        </span>
+      </span>
     </div>
     <span>
       {m.contact_delta_prose()}
     </span>
-    <span
-      >{m.contact_delta_email_pre()}
+    <span>
+      {m.contact_delta_email_pre()}
       <a
         class="underline transition-all hover:opacity-80"
-        href="https://delta.dsek.se">delta.dsek.se</a
-      >{m.contact_delta_email_after()}<a
+        href="https://delta.dsek.se"
+      >
+        delta.dsek.se
+      </a>{m.contact_delta_email_after()}<a
         class="underline transition-all hover:opacity-80"
-        href="mailto:delta@dsek.se">delta@dsek.se</a
-      ></span
-    >
+        href="mailto:delta@dsek.se"
+      >
+        delta@dsek.se
+      </a>
+    </span>
   </div>
 
   <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -53,9 +59,9 @@
       </div>
 
       <span>{m.contact_wellbeing()} </span>
-      <a class="link" href="https://bit.ly/trivselkontakt"
-        >bit.ly/trivselkontakt</a
-      >
+      <a class="link" href="https://bit.ly/trivselkontakt">
+        bit.ly/trivselkontakt
+      </a>
     </div>
 
     <div class="flex flex-col gap-4 rounded-md border-[1px] p-4">
@@ -73,27 +79,27 @@
       <span>{m.contact_pm_prose()}</span>
       <div class="flex flex-col">
         <span class="font-bold">{data.pm?.position?.name ?? ""}</span>
-        <span
-          >{data.pm
+        <span>
+          {data.pm
             ? data.pm.member.firstName + " " + data.pm.member.lastName
-            : m.vacant()}</span
-        >
-        <a class="link" href="mailto:{data.pm?.position?.email}"
-          >{data.pm?.position?.email ?? ""}</a
-        >
+            : m.vacant()}
+        </span>
+        <a class="link" href="mailto:{data.pm?.position?.email}">
+          {data.pm?.position?.email ?? ""}
+        </a>
       </div>
 
       <span>{m.contact_root_prose()}</span>
       <div class="flex flex-col">
         <span class="font-bold">{data.root?.position?.name ?? ""}</span>
-        <span
-          >{data.root
+        <span>
+          {data.root
             ? data.root.member.firstName + " " + data.root.member.lastName
-            : m.vacant()}</span
-        >
-        <a class="link" href="mailto:{data.root?.position?.email ?? ''}"
-          >{data.root?.position?.email ?? ""}</a
-        >
+            : m.vacant()}
+        </span>
+        <a class="link" href="mailto:{data.root?.position?.email ?? ''}">
+          {data.root?.position?.email ?? ""}
+        </a>
       </div>
     </div>
     <div class="flex flex-col gap-4 rounded-md border-[1px] p-4">
@@ -145,8 +151,10 @@
         <span>{description}</span>
         <a
           class="link mt-2 break-words"
-          href="mailto:{position?.position.email}">{position?.position.email}</a
+          href="mailto:{position?.position.email}"
         >
+          {position?.position.email}
+        </a>
       </div>
     </div>
   {/if}

@@ -149,8 +149,9 @@
                 width="20"
                 viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
-                ><title>{social.name}</title><path d={social.icon.path} /></svg
               >
+                <title>{social.name}</title><path d={social.icon.path} />
+              </svg>
               <span class="text-sm">{social.name}</span>
             </a>
           {/each}
@@ -167,8 +168,9 @@
               width="20"
               viewBox="0 0 24 24"
               xmlns="http://www.w3.org/2000/svg"
-              ><title>Discord</title><path d={siDiscord.path} /></svg
             >
+              <title>Discord</title><path d={siDiscord.path} />
+            </svg>
             <span class="text-sm">Discord</span>
           </a>
         </div>

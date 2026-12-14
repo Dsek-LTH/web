@@ -142,9 +142,9 @@
           <div class="flex flex-col gap-6">
             {#if grouped.committees.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_committees()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_committees()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.committees as result (`committee-${(result.data as { shortName: string }).shortName}`)}
                     <CommitteeSearchResult data={result.data as never} />
@@ -154,9 +154,9 @@
             {/if}
             {#if grouped.positions.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_positions()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_positions()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.positions as result (`position-${(result.data as { dsekId: string }).dsekId}`)}
                     <PositionSearchResult data={result.data as never} />
@@ -166,9 +166,9 @@
             {/if}
             {#if grouped.members.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_members()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_members()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.members as result (`member-${(result.data as { studentId: string | null }).studentId}`)}
                     <MemberSearchResult data={result.data as never} />
@@ -178,9 +178,9 @@
             {/if}
             {#if grouped.events.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_events()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_events()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.events as result (`event-${(result.data as { slug: string }).slug}`)}
                     <EventSearchResult data={result.data as never} />
@@ -190,9 +190,9 @@
             {/if}
             {#if grouped.articles.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_articles()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_articles()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.articles as result (`article-${(result.data as { slug: string }).slug}`)}
                     <ArticleSearchResult data={result.data as never} />
@@ -202,9 +202,9 @@
             {/if}
             {#if grouped.songs.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_songs()}</CardTitle></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_songs()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.songs as result (`song-${(result.data as { slug: string }).slug}`)}
                     <SongSearchResult data={result.data as never} />
@@ -214,10 +214,9 @@
             {/if}
             {#if grouped.governingDocuments.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_governing_documents()}</CardTitle
-                  ></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_governing_documents()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.governingDocuments as result (`govdoc-${(result.data as { url: string }).url}`)}
                     <DocumentSearchResult
@@ -230,10 +229,9 @@
             {/if}
             {#if grouped.meetingDocuments.length > 0}
               <Card>
-                <CardHeader
-                  ><CardTitle>{m.search_meeting_documents()}</CardTitle
-                  ></CardHeader
-                >
+                <CardHeader>
+                  <CardTitle>{m.search_meeting_documents()}</CardTitle>
+                </CardHeader>
                 <CardContent class="flex flex-col gap-1">
                   {#each grouped.meetingDocuments as result (`meetdoc-${(result.data as { url: string }).url}`)}
                     <DocumentSearchResult

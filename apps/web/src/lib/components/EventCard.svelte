@@ -74,8 +74,8 @@
       class:line-through={event.isCancelled}
     >
       {event.description}
-    </div></a
-  >
+    </div>
+  </a>
   <div class="mt-auto flex flex-row items-center justify-between pt-2">
     {#if event.committee}
       <span

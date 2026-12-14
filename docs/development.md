@@ -9,18 +9,20 @@ changing it; `make` lists every command.
   paraglide for sv/en translations in `src/translations`).
 - `apps/api/` - the Go API. `cmd/api` is the server; `cmd/migrate`,
   `cmd/seed`, `cmd/seed-documents` and `cmd/openapi` are the other commands.
-- `apps/poppler-server/` - a small Node service that extracts text from PDFs
-  for search.
+  `cmd/poppler` is a service of its own: it extracts the text of PDFs for
+  search with poppler's `pdftotext`, in a container apart from the API
+  (the Dockerfile's `poppler` target), so a C PDF parser runs without the
+  API's secrets and memory.
 - `tools/` - a Go module holding the repo-wide tools (golangci-lint,
   govulncheck, oasdiff, lefthook), a module of its own so their
   dependencies can't move the API's. Add one with `go get -tool` there and
   keep its `go` line equal to `apps/api`'s. The API's own tools (air, sqlc,
-  golines, goimports, gofumpt, migrate, seed) are `tool` dependencies in
+  migrate, seed) are `tool` dependencies in
   `apps/api/go.mod`. All run with `go tool`; nothing is installed globally.
   actionlint is pinned in the Makefile instead, since its YAML library
   clashes with oasdiff's.
 - `docker-compose.yml` - local Postgres (`dsek-db`), Meilisearch and
-  poppler-server; `podman-dev.yaml` is the same for podman.
+  poppler; `podman-dev.yaml` is the same for podman.
 - `lefthook.yml` - the opt-in pre-push hook (`make hooks`), running the
   linters for what a push touches.
 
@@ -57,7 +59,12 @@ Mocks, each opt-in, logged loudly, and never on in a deployment:
   exactly `false`. In-app notifications are always real.
 
 Search needs Meilisearch (without `MEILISEARCH_HOST` it answers 503) and an
-index build: `POST /search/sync` as an admin.
+index build: `POST /search/sync` as an admin. Each index is built in a copy
+that replaces it once full, so searches keep working during a build. The
+governing and meeting documents need poppler; `make db` builds its image
+once, so after changing `cmd/poppler` rebuild it with
+`docker compose up -d --build poppler`. Its tests need `pdftotext`
+(poppler-utils) installed and skip without it.
 
 ## Auth
 
@@ -98,7 +105,8 @@ roles or student ids in `api_access_policies`. `hooks.server.ts` calls
   drops the caller's cookies fails the test (local dev, where every request
   is the mock member, never shows it). `routes.spec.ts` opens every page and
   fails on an error status, an uncaught exception or a console error;
-  `publish.spec.ts` writes an article and an event through their forms.
+  `publish.spec.ts` writes an article and an event and creates and edits a
+  nollning season through their forms.
   One test: `pnpm test:integration -g "publish an event"`.
 
 ## Migrations
@@ -135,10 +143,25 @@ sending `Authorization: Bearer $METRICS_TOKEN`; without the variable,
 
 `.github/workflows`: `node.js.yml` (frontend), `go.yml` (backend), `e2e.yml`
 (Playwright), `api-breaking.yml` (`oasdiff breaking` against the base
-branch; `make api-diff` runs it locally), and `deploy*.yml`, building the
-`web`, `api` and `poppler` images into `registry.dsek.se/<namespace>/`,
-which the ImageStreams of the same names in the Kubernetes manifests (the
-dumbo-m repository) deploy from.
+branch; `make api-diff` runs it locally), `repo.yml` (`make lint-root` and
+`make lint-ci` on the files outside the apps), and the deploys. The checks
+`build`, `backend`, `playwright`, `oasdiff` and `lint` can be required to
+merge: their workflows run on every pull request and skip the job, which
+counts as passing, when nothing it covers changed. Don't give them
+`on: paths`, or a pull request that doesn't touch those paths can never be
+merged. `images.yml`
+builds the `web`, `api` and `poppler` images into
+`registry.dsek.se/<namespace>/`, OKD's own registry, which the ImageStreams
+of the same names in the Kubernetes manifests (the dumbo-m repository)
+deploy from. `deploy.yml` pushes to `web` on a published release, also
+tagging each image with the release; `deploy-staging.yml` pushes to
+`web-staging` on every push to `main`; `deploy-pr.yml` builds the images of
+every pull request and, with the `preview` label, pushes them to
+`web-pr-<number>`.
+
+To roll production back, point an image's `latest` at an earlier release:
+`oc tag web/api:<release> web/api:latest` (and the same for `web` and
+`poppler`).
 
 Deployments run `/app/migrate up` before the server (`/app/api`) starts.
 The api image also contains `/app/seed`, which wipes the database and is

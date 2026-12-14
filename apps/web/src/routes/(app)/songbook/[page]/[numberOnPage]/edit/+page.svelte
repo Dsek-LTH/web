@@ -80,9 +80,9 @@
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="flex flex-col gap-2">
-            <Label for="page" class="text-base font-medium"
-              >{m.songbook_page()}</Label
-            >
+            <Label for="page" class="text-base font-medium">
+              {m.songbook_page()}
+            </Label>
             <Input
               id="page"
               name="page"
@@ -101,9 +101,9 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <Label for="numberOnPage" class="text-base font-medium"
-              >{m.songbook_numberOnPage()}</Label
-            >
+            <Label for="numberOnPage" class="text-base font-medium">
+              {m.songbook_numberOnPage()}
+            </Label>
             <Input
               id="numberOnPage"
               name="numberOnPage"
@@ -137,9 +137,9 @@
               </AlertDialog.Trigger>
               <AlertDialog.Content>
                 <AlertDialog.Header>
-                  <AlertDialog.Title
-                    >{m.songbook_removeSong()}</AlertDialog.Title
-                  >
+                  <AlertDialog.Title>
+                    {m.songbook_removeSong()}
+                  </AlertDialog.Title>
                   <AlertDialog.Description>
                     {m.songbook_areYouSure()} "{song.title}"?
                   </AlertDialog.Description>

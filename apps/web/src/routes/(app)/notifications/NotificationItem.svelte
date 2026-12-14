@@ -102,7 +102,9 @@
       size="icon"
       variant="ghost"
       class="text-muted-foreground ml-2 size-10 shrink-0"
-      type="submit"><Trash class="size-4" /></Button
+      type="submit"
     >
+      <Trash class="size-4" />
+    </Button>
   </form>
 </div>

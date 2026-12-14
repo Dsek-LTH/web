@@ -12,10 +12,11 @@
     variant="outline"
     data-sveltekit-reload
     href="/nollning"
-    ><img
+  >
+    <img
       class="h-lh"
       src={getFileUrl("minio/files/public/photos/staben26_logo.webp")}
       alt="nollning"
-    />{m.nav_nollning()} 2026 <ArrowRight /></Button
-  >
+    />{m.nav_nollning()} 2026 <ArrowRight />
+  </Button>
 </div>

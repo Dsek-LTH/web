@@ -1,73 +1,29 @@
-name: Deployment
-permissions:
-  contents: read
+# Production: a published release builds the images into registry.dsek.se/web/,
+# which the web namespace deploys from. Each image is also tagged with the
+# release, so going back to an earlier one means pointing the ImageStream's
+# latest at its tag (oc tag web/api:<release> web/api:latest).
+name: Deploy production
 
 on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
+# One release at a time and in order, so an earlier release can't finish
+# last and overwrite :latest.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push web
-        uses: docker/build-push-action@v7
-        with:
-          context: "{{defaultContext}}:apps/web"
-          build-args: |
-            "PUBLIC_GO_BACKEND_URL=https://api.dsek.se"
-            "PUBLIC_MINIO_BASE_URL=https://files.dsek.se"
-            "PUBLIC_BUCKETS_ALBUMS=albums"
-            "PUBLIC_BUCKETS_DOCUMENTS=documents"
-            "PUBLIC_BUCKETS_FILES=files"
-            "PUBLIC_BUCKETS_MEMBERS=members"
-            "VERSION=${{ github.ref_name }}"
-          push: true
-          tags: registry.dsek.se/web/web:latest
-
-  poppler:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push poppler
-        uses: docker/build-push-action@v7
-        with:
-          context: "{{defaultContext}}:apps/poppler-server"
-          push: true
-          tags: registry.dsek.se/web/poppler:latest
-
-  api:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to image registry
-        id: registry-login
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.IMAGEREPO_USERNAME }}
-          password: ${{ secrets.IMAGEREPO_PASSWORD }}
-          registry: registry.dsek.se
-      - name: Build and push api
-        uses: docker/build-push-action@v7
-        with:
-          context: "{{defaultContext}}:apps/api"
-          push: true
-          tags: registry.dsek.se/web/api:latest
+  images:
+    uses: ./.github/workflows/images.yml
+    with:
+      namespace: web
+      backend-url: https://api.dsek.se
+      minio-url: https://files.dsek.se
+      push: true
+      tag: ${{ github.event.release.tag_name }}
+    secrets: inherit

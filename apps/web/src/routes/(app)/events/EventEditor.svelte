@@ -62,8 +62,9 @@
     {cancelHref}
   />
   <section class="flex flex-col gap-2">
-    <span class="text-muted-foreground italic">{m.events_create_preview()}</span
-    >
+    <span class="text-muted-foreground italic">
+      {m.events_create_preview()}
+    </span>
     <Event
       event={{
         title: localized($form.titleSv, $form.titleEn ?? undefined),

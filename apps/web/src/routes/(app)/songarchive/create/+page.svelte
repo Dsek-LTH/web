@@ -36,9 +36,9 @@
 
   <Card class="border-border shadow-xl">
     <CardHeader class="bg-primary/5 border-border border-b-[1px] pb-6">
-      <CardTitle class="text-3xl font-bold"
-        >{m.songbook_createNewSong()}</CardTitle
-      >
+      <CardTitle class="text-3xl font-bold">
+        {m.songbook_createNewSong()}
+      </CardTitle>
       <CardDescription>{m.songbook_hereYoullFind()}</CardDescription>
     </CardHeader>
     <CardContent class="pt-6">
@@ -49,9 +49,9 @@
         class="flex flex-col gap-6"
       >
         <div class="flex flex-col gap-2">
-          <Label for="title" class="text-base font-medium"
-            >{m.songbook_title()}</Label
-          >
+          <Label for="title" class="text-base font-medium">
+            {m.songbook_title()}
+          </Label>
           <Input
             id="title"
             name="title"
@@ -70,9 +70,9 @@
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="flex flex-col gap-2">
-            <Label for="category" class="text-base font-medium"
-              >{m.songbook_category()}</Label
-            >
+            <Label for="category" class="text-base font-medium">
+              {m.songbook_category()}
+            </Label>
             <Input
               id="category"
               name="category"
@@ -97,9 +97,9 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <Label for="melody" class="text-base font-medium"
-              >{m.songbook_melody()}</Label
-            >
+            <Label for="melody" class="text-base font-medium">
+              {m.songbook_melody()}
+            </Label>
             <Input
               id="melody"
               name="melody"
@@ -125,9 +125,9 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label for="video" class="text-base font-medium"
-            >{m.songbook_videoUrlLabel()}</Label
-          >
+          <Label for="video" class="text-base font-medium">
+            {m.songbook_videoUrlLabel()}
+          </Label>
           <Input
             id="video"
             name="video"
@@ -145,9 +145,9 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label for="lyrics" class="text-base font-medium"
-            >{m.songbook_lyrics()}</Label
-          >
+          <Label for="lyrics" class="text-base font-medium">
+            {m.songbook_lyrics()}
+          </Label>
           <Textarea
             id="lyrics"
             name="lyrics"

@@ -137,22 +137,26 @@
 >
   <div class="flex flex-col gap-1.5">
     <div class="flex flex-row items-end justify-between gap-2">
-      <Label for={activeTab === "sv" ? "titleSv" : "titleEn"}
-        >{m.events_title()}</Label
-      >
+      <Label for={activeTab === "sv" ? "titleSv" : "titleEn"}>
+        {m.events_title()}
+      </Label>
       <ButtonGroup.Root>
         <Button
           type="button"
           class={activeTab === "sv" ? "bg-neutral-100 dark:bg-neutral-900" : ""}
           onclick={() => (activeTab = "sv")}
-          variant="outline">{m.language_swedish()}</Button
+          variant="outline"
         >
+          {m.language_swedish()}
+        </Button>
         <Button
           type="button"
           class={activeTab === "en" ? "bg-neutral-100 dark:bg-neutral-900" : ""}
           onclick={() => (activeTab = "en")}
-          variant="outline">{m.language_english()}</Button
+          variant="outline"
         >
+          {m.language_english()}
+        </Button>
       </ButtonGroup.Root>
     </div>
     {#if activeTab === "sv"}
@@ -164,8 +168,10 @@
         required
         aria-invalid={!!$errors.titleSv}
         aria-errormessage={$errors.titleSv?.at(0)}
-        placeholder={m.events_title()}><Pen /></Input
+        placeholder={m.events_title()}
       >
+        <Pen />
+      </Input>
     {:else}
       <Input
         bind:value={$form.titleEn as string | undefined}
@@ -174,16 +180,19 @@
         type="text"
         aria-invalid={!!$errors.titleEn}
         aria-errormessage={$errors.titleEn?.at(0)}
-        placeholder={m.events_title()}><Pen /></Input
+        placeholder={m.events_title()}
       >
+        <Pen />
+      </Input>
     {/if}
   </div>
 
   <div class="flex flex-col gap-1.5">
     <Label
       for={activeTab === "sv" ? "shortDescriptionSv" : "shortDescriptionEn"}
-      >{m.events_subtitle()}</Label
     >
+      {m.events_subtitle()}
+    </Label>
     {#if activeTab === "sv"}
       <Input
         bind:value={$form.shortDescriptionSv as string | undefined}
@@ -238,9 +247,9 @@
           <div class="overflow-hidden text-ellipsis">{organizerLabel}</div>
         </Select.Trigger>
         <Select.Content>
-          <Select.Item value={NO_COMMITTEE}
-            >{m.events_noCommittee()}</Select.Item
-          >
+          <Select.Item value={NO_COMMITTEE}>
+            {m.events_noCommittee()}
+          </Select.Item>
           {#each sortedCommittees as committee (committee.id)}
             <Select.Item value={committee.id}>{committee.name}</Select.Item>
           {/each}
@@ -256,8 +265,10 @@
         type="text"
         aria-invalid={!!$errors.location}
         aria-errormessage={$errors.location?.at(0)}
-        placeholder={m.events_location()}><MapPin /></Input
+        placeholder={m.events_location()}
       >
+        <MapPin />
+      </Input>
     </div>
     <div class="flex flex-col gap-1.5">
       <Label for="link">{m.events_link()}</Label>
@@ -268,8 +279,10 @@
         type="url"
         aria-invalid={!!$errors.link}
         aria-errormessage={$errors.link?.at(0)}
-        placeholder="https://..."><Link /></Input
+        placeholder="https://..."
       >
+        <Link />
+      </Input>
     </div>
   </div>
 
@@ -299,8 +312,10 @@
           variant="ghost"
           aria-label={m.events_delete()}
           title={m.events_delete()}
-          onclick={() => ($form.imageUrl = null)}><X /></Button
+          onclick={() => ($form.imageUrl = null)}
         >
+          <X />
+        </Button>
       </div>
     {/if}
     <FileUpload
@@ -413,13 +428,14 @@
         <AlertDialog.Trigger
           type="button"
           class={buttonVariants({ class: "grow" })}
-          >{m.save()}</AlertDialog.Trigger
         >
+          {m.save()}
+        </AlertDialog.Trigger>
         <AlertDialog.Content>
           <AlertDialog.Header>
-            <AlertDialog.Title class="text-lg"
-              >{m.events_thisIsRecurring()}</AlertDialog.Title
-            >
+            <AlertDialog.Title class="text-lg">
+              {m.events_thisIsRecurring()}
+            </AlertDialog.Title>
           </AlertDialog.Header>
           <AlertDialog.Description>
             <RadioGroup.Root
@@ -443,17 +459,16 @@
           <AlertDialog.Footer>
             <AlertDialog.Cancel type="button">{m.cancel()}</AlertDialog.Cancel>
             <!-- The dialog is portalled outside of the form -->
-            <AlertDialog.Action type="submit" form={formId}
-              >{m.save()}{#if $delayed}<Spinner />{/if}</AlertDialog.Action
-            >
+            <AlertDialog.Action type="submit" form={formId}>
+              {m.save()}{#if $delayed}<Spinner />{/if}
+            </AlertDialog.Action>
           </AlertDialog.Footer>
         </AlertDialog.Content>
       </AlertDialog.Root>
     {:else}
-      <Button type="submit" class="block grow"
-        >{creating ? m.events_create() : m.save()}{#if $delayed}<Spinner
-          />{/if}</Button
-      >
+      <Button type="submit" class="block grow">
+        {creating ? m.events_create() : m.save()}{#if $delayed}<Spinner />{/if}
+      </Button>
     {/if}
   </div>
 </form>

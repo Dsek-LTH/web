@@ -4,6 +4,98 @@
 -- because sqlc has no macro/fragment support.
 
 -- name: ListArticles :many
+-- The page is picked from articles alone, with the author filters as
+-- EXISTS subqueries that only run when they're set, and only the page's
+-- rows get the joins and counts. Joining authors and members while
+-- filtering let a bad plan compare every article with every member
+-- (millions of rows for a page of ten); see the plan_cache_mode comment
+-- in pool.go.
+WITH page AS (
+    SELECT a.id, a.published_datetime
+    FROM articles a
+    WHERE (a.removed_at IS NULL OR a.removed_at > now())
+      -- Published articles, or with only_unpublished the scheduled ones
+      -- instead: everyone's with all_authors, otherwise only those written by
+      -- viewer_member_id (none if it's unset).
+      AND (
+        (
+          NOT sqlc.arg('only_unpublished')::bool
+          AND a.published_datetime IS NOT NULL
+          AND a.published_datetime <= now()
+        )
+        OR (
+          sqlc.arg('only_unpublished')::bool
+          AND a.published_datetime > now()
+          AND (
+            sqlc.arg('all_authors')::bool
+            OR EXISTS (
+                SELECT 1 FROM authors au
+                WHERE au.id = a.author_id
+                  AND au.member_id = sqlc.narg('viewer_member_id')::uuid
+            )
+          )
+        )
+      )
+      AND (
+        sqlc.narg('search')::text IS NULL
+        OR a.header_sv ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR a.header_en ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR a.body_sv ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR a.body_en ILIKE '%' || sqlc.narg('search')::text || '%'
+      )
+      AND (
+        sqlc.narg('tag_ids')::uuid[] IS NULL
+        OR EXISTS (
+            SELECT 1 FROM _article_tags t
+            WHERE t."A" = a.id AND t."B" = ANY(sqlc.narg('tag_ids')::uuid[])
+        )
+      )
+      AND (sqlc.narg('committee_id')::uuid IS NULL OR a.committee_id = sqlc.narg('committee_id')::uuid)
+      AND (
+        sqlc.narg('author_student_id')::text IS NULL
+        OR EXISTS (
+            SELECT 1 FROM authors au
+            JOIN members m ON m.id = au.member_id
+            LEFT JOIN mandates mn ON mn.id = au.mandate_id
+            WHERE au.id = a.author_id
+              AND m.student_id = sqlc.narg('author_student_id')::text
+              -- A staben byline the caller may not see doesn't count as the
+              -- member's (see author_is_staben in ListArticles): their profile
+              -- doesn't list it.
+              AND (
+                NOT sqlc.arg('hide_staben')::bool
+                OR au.custom_id IS NOT NULL
+                OR au.member_id = sqlc.narg('viewer_member_id')::uuid
+                OR NOT (
+                      COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
+                      OR EXISTS (
+                          SELECT 1 FROM mandates sm
+                          WHERE sm.member_id = au.member_id
+                            AND sm.position_id LIKE 'dsek.noll.stab.%'
+                            AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                            AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                      )
+                  )
+              )
+        )
+      )
+      AND (
+        sqlc.narg('nollning_season_id')::uuid IS NULL
+        OR a.nollning_season_id = sqlc.narg('nollning_season_id')::uuid
+      )
+      -- Nollning content stays out of the general feeds (it has its own
+      -- pages), unless asked for or filtered to one season.
+      AND (
+        sqlc.arg('include_nollning')::bool
+        OR sqlc.narg('nollning_season_id')::uuid IS NOT NULL
+        OR a.nollning_season_id IS NULL
+      )
+    -- Scheduled articles soonest first, published ones newest first.
+    ORDER BY
+        CASE WHEN sqlc.arg('only_unpublished')::bool THEN a.published_datetime END ASC,
+        a.published_datetime DESC
+    LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset')
+)
 SELECT
     a.id, a.header_sv, a.header_en, a.body_sv, a.body_en, a.image_url,
     a.author_id, a.published_datetime, a.latest_edit_datetime, a.slug,
@@ -36,7 +128,8 @@ SELECT
               AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
         )
     )::bool AS author_is_staben
-FROM articles a
+FROM page
+JOIN articles a ON a.id = page.id
 JOIN authors au ON au.id = a.author_id
 JOIN members m ON m.id = au.member_id
 LEFT JOIN mandates mn ON mn.id = au.mandate_id
@@ -49,81 +142,13 @@ LEFT JOIN LATERAL (
 LEFT JOIN LATERAL (
     SELECT count(*) AS n FROM _article_likes WHERE "A" = a.id
 ) lk ON true
-WHERE (a.removed_at IS NULL OR a.removed_at > now())
-  -- Published articles, or with only_unpublished the scheduled ones
-  -- instead: everyone's with all_authors, otherwise only those written by
-  -- viewer_member_id (none if it's unset).
-  AND (
-    (
-      NOT sqlc.arg('only_unpublished')::bool
-      AND a.published_datetime IS NOT NULL
-      AND a.published_datetime <= now()
-    )
-    OR (
-      sqlc.arg('only_unpublished')::bool
-      AND a.published_datetime > now()
-      AND (
-        sqlc.arg('all_authors')::bool
-        OR m.id = sqlc.narg('viewer_member_id')::uuid
-      )
-    )
-  )
-  AND (
-    sqlc.narg('search')::text IS NULL
-    OR a.header_sv ILIKE '%' || sqlc.narg('search')::text || '%'
-    OR a.header_en ILIKE '%' || sqlc.narg('search')::text || '%'
-    OR a.body_sv ILIKE '%' || sqlc.narg('search')::text || '%'
-    OR a.body_en ILIKE '%' || sqlc.narg('search')::text || '%'
-  )
-  AND (
-    sqlc.narg('tag_ids')::uuid[] IS NULL
-    OR EXISTS (
-        SELECT 1 FROM _article_tags t
-        WHERE t."A" = a.id AND t."B" = ANY(sqlc.narg('tag_ids')::uuid[])
-    )
-  )
-  AND (sqlc.narg('committee_id')::uuid IS NULL OR a.committee_id = sqlc.narg('committee_id')::uuid)
-  AND (sqlc.narg('author_student_id')::text IS NULL OR m.student_id = sqlc.narg('author_student_id')::text)
-  -- A staben byline the caller may not see doesn't count as the member's
-  -- (see author_is_staben above): their profile doesn't list it.
-  AND (
-    sqlc.narg('author_student_id')::text IS NULL
-    OR NOT sqlc.arg('hide_staben')::bool
-    OR au.custom_id IS NOT NULL
-    OR au.member_id = sqlc.narg('viewer_member_id')::uuid
-    OR NOT (
-          COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
-          OR EXISTS (
-              SELECT 1 FROM mandates sm
-              WHERE sm.member_id = au.member_id
-                AND sm.position_id LIKE 'dsek.noll.stab.%'
-                AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
-                AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
-          )
-      )
-  )
-  AND (
-    sqlc.narg('nollning_season_id')::uuid IS NULL
-    OR a.nollning_season_id = sqlc.narg('nollning_season_id')::uuid
-  )
-  -- Nollning content stays out of the general feeds (it has its own
-  -- pages), unless asked for or filtered to one season.
-  AND (
-    sqlc.arg('include_nollning')::bool
-    OR sqlc.narg('nollning_season_id')::uuid IS NOT NULL
-    OR a.nollning_season_id IS NULL
-  )
--- Scheduled articles soonest first, published ones newest first.
 ORDER BY
-    CASE WHEN sqlc.arg('only_unpublished')::bool THEN a.published_datetime END ASC,
-    a.published_datetime DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+    CASE WHEN sqlc.arg('only_unpublished')::bool THEN page.published_datetime END ASC,
+    page.published_datetime DESC;
 
 -- name: CountArticles :one
+-- The same filters as ListArticles.
 SELECT count(*) FROM articles a
-JOIN authors au ON au.id = a.author_id
-JOIN members m ON m.id = au.member_id
-LEFT JOIN mandates mn ON mn.id = au.mandate_id
 WHERE (a.removed_at IS NULL OR a.removed_at > now())
   -- Published articles, or with only_unpublished the scheduled ones
   -- instead: everyone's with all_authors, otherwise only those written by
@@ -139,7 +164,11 @@ WHERE (a.removed_at IS NULL OR a.removed_at > now())
       AND a.published_datetime > now()
       AND (
         sqlc.arg('all_authors')::bool
-        OR m.id = sqlc.narg('viewer_member_id')::uuid
+        OR EXISTS (
+            SELECT 1 FROM authors au
+            WHERE au.id = a.author_id
+              AND au.member_id = sqlc.narg('viewer_member_id')::uuid
+        )
       )
     )
   )
@@ -158,24 +187,33 @@ WHERE (a.removed_at IS NULL OR a.removed_at > now())
     )
   )
   AND (sqlc.narg('committee_id')::uuid IS NULL OR a.committee_id = sqlc.narg('committee_id')::uuid)
-  AND (sqlc.narg('author_student_id')::text IS NULL OR m.student_id = sqlc.narg('author_student_id')::text)
-  -- A staben byline the caller may not see doesn't count as the member's
-  -- (see author_is_staben above): their profile doesn't list it.
   AND (
     sqlc.narg('author_student_id')::text IS NULL
-    OR NOT sqlc.arg('hide_staben')::bool
-    OR au.custom_id IS NOT NULL
-    OR au.member_id = sqlc.narg('viewer_member_id')::uuid
-    OR NOT (
-          COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
-          OR EXISTS (
-              SELECT 1 FROM mandates sm
-              WHERE sm.member_id = au.member_id
-                AND sm.position_id LIKE 'dsek.noll.stab.%'
-                AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
-                AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+    OR EXISTS (
+        SELECT 1 FROM authors au
+        JOIN members m ON m.id = au.member_id
+        LEFT JOIN mandates mn ON mn.id = au.mandate_id
+        WHERE au.id = a.author_id
+          AND m.student_id = sqlc.narg('author_student_id')::text
+          -- A staben byline the caller may not see doesn't count as the
+          -- member's (see author_is_staben in ListArticles): their profile
+          -- doesn't list it.
+          AND (
+            NOT sqlc.arg('hide_staben')::bool
+            OR au.custom_id IS NOT NULL
+            OR au.member_id = sqlc.narg('viewer_member_id')::uuid
+            OR NOT (
+                  COALESCE(mn.position_id LIKE 'dsek.noll.stab.%', false)
+                  OR EXISTS (
+                      SELECT 1 FROM mandates sm
+                      WHERE sm.member_id = au.member_id
+                        AND sm.position_id LIKE 'dsek.noll.stab.%'
+                        AND sm.start_date <= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                        AND sm.end_date >= (now() AT TIME ZONE 'Europe/Stockholm')::date
+                  )
+              )
           )
-      )
+    )
   )
   AND (
     sqlc.narg('nollning_season_id')::uuid IS NULL

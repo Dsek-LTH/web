@@ -77,10 +77,10 @@
 <WriteShell {writer}>
   <div class="flex items-start gap-3">
     <div class="flex flex-1 flex-col gap-1.5">
-      <Label for="title"
-        >{m.actic_field_title()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label for="title">
+        {m.actic_field_title()}
+        <span class="text-destructive">*</span>
+      </Label>
       <Input
         id="title"
         class={FIELD_BG}
@@ -94,10 +94,10 @@
       />
     </div>
     <div class="flex w-36 flex-col gap-1.5">
-      <Label for="meeting"
-        >{m.actic_field_meeting()}
-        <span class="text-destructive">*</span></Label
-      >
+      <Label for="meeting">
+        {m.actic_field_meeting()}
+        <span class="text-destructive">*</span>
+      </Label>
       <Input
         id="meeting"
         class={FIELD_BG}
@@ -110,10 +110,10 @@
   </div>
 
   <div class="flex flex-col gap-2">
-    <Label
-      >{m.actic_field_candidates()}
-      <span class="text-destructive">*</span></Label
-    >
+    <Label>
+      {m.actic_field_candidates()}
+      <span class="text-destructive">*</span>
+    </Label>
     <CandidatesBuilder
       bind:candidates
       bind:statsEnabled

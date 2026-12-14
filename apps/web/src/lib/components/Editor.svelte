@@ -77,32 +77,40 @@
           onclick={() => {
             cycleHeader(textarea);
             countChar();
-          }}><title>{m.editor_heading()}</title></Heading
+          }}
         >
+          <title>{m.editor_heading()}</title>
+        </Heading>
         <Bold
           aria-label={m.editor_bold()}
           role="button"
           onclick={() => {
             toggleBold(textarea);
             countChar();
-          }}><title>{m.editor_bold()}</title></Bold
+          }}
         >
+          <title>{m.editor_bold()}</title>
+        </Bold>
         <Italic
           aria-label={m.editor_italic()}
           role="button"
           onclick={() => {
             toggleItalic(textarea);
             countChar();
-          }}><title>{m.editor_italic()}</title></Italic
+          }}
         >
+          <title>{m.editor_italic()}</title>
+        </Italic>
         <Strikethrough
           aria-label={m.editor_strikethrough()}
           role="button"
           onclick={() => {
             toggleStrikethrough(textarea);
             countChar();
-          }}><title>{m.editor_strikethrough()}</title></Strikethrough
+          }}
         >
+          <title>{m.editor_strikethrough()}</title>
+        </Strikethrough>
       </div>
       <div
         class="border-border flex flex-row items-center justify-between border-r-[1px] *:mx-[12px] *:size-4 *:cursor-pointer"
@@ -113,8 +121,10 @@
           onclick={() => {
             insertImage(textarea);
             countChar();
-          }}><title>{m.editor_image()}</title></Image
+          }}
         >
+          <title>{m.editor_image()}</title>
+        </Image>
 
         <Link
           aria-label={m.editor_link()}
@@ -122,48 +132,60 @@
           onclick={() => {
             insertLink(textarea);
             countChar();
-          }}><title>{m.editor_link()}</title></Link
+          }}
         >
+          <title>{m.editor_link()}</title>
+        </Link>
         <Code
           aria-label={m.editor_inlinecode()}
           role="button"
           onclick={() => {
             toggleInlineCode(textarea);
             countChar();
-          }}><title>{m.editor_inlinecode()}</title></Code
+          }}
         >
+          <title>{m.editor_inlinecode()}</title>
+        </Code>
         <SquareCode
           aria-label={m.editor_codeblock()}
           role="button"
           onclick={() => {
             toggleFencedCode(textarea);
             countChar();
-          }}><title>{m.editor_codeblock()}</title></SquareCode
+          }}
         >
+          <title>{m.editor_codeblock()}</title>
+        </SquareCode>
         <Table
           aria-label={m.editor_table()}
           role="button"
           onclick={() => {
             insertTable(textarea);
             countChar();
-          }}><title>{m.editor_table()}</title></Table
+          }}
         >
+          <title>{m.editor_table()}</title>
+        </Table>
         <TextQuote
           aria-label={m.editor_quote()}
           role="button"
           onclick={() => {
             toggleQuote(textarea);
             countChar();
-          }}><title>{m.editor_quote()}</title></TextQuote
+          }}
         >
+          <title>{m.editor_quote()}</title>
+        </TextQuote>
         <Minus
           aria-label={m.editor_separator()}
           role="button"
           onclick={() => {
             toggleSeparator(textarea);
             countChar();
-          }}><title>{m.editor_separator()}</title></Minus
+          }}
         >
+          <title>{m.editor_separator()}</title>
+        </Minus>
       </div>
       <div
         class="border-border flex flex-row items-center justify-between border-r-[1px] *:mx-[12px] *:size-4 *:cursor-pointer"
@@ -174,24 +196,30 @@
           onclick={() => {
             toggleUList(textarea);
             countChar();
-          }}><title>{m.editor_ulist()}</title></List
+          }}
         >
+          <title>{m.editor_ulist()}</title>
+        </List>
         <ListOrdered
           aria-label={m.editor_olist()}
           role="button"
           onclick={() => {
             toggleOList(textarea);
             countChar();
-          }}><title>{m.editor_olist()}</title></ListOrdered
+          }}
         >
+          <title>{m.editor_olist()}</title>
+        </ListOrdered>
         <ListTodo
           aria-label={m.editor_tasklist()}
           role="button"
           onclick={() => {
             toggleTaskList(textarea);
             countChar();
-          }}><title>{m.editor_tasklist()}</title></ListTodo
+          }}
         >
+          <title>{m.editor_tasklist()}</title>
+        </ListTodo>
       </div>
     </div>
     <Textarea
@@ -208,9 +236,11 @@
       <div
         class="flex flex-row items-center justify-between rounded-bl-lg border-r-[1px] px-6 font-medium"
       >
-        <span class=""
-          >{words} {m.editor_words()}, {chars} {m.editor_chars()}</span
-        >
+        <span class="">
+          {words}
+          {m.editor_words()}, {chars}
+          {m.editor_chars()}
+        </span>
       </div>
       <a
         target="_blank"
@@ -224,10 +254,11 @@
           width="16"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"
-          ><title>Markdown</title><path
-            d="M22.27 19.385H1.73A1.73 1.73 0 010 17.655V6.345a1.73 1.73 0 011.73-1.73h20.54A1.73 1.73 0 0124 6.345v11.308a1.73 1.73 0 01-1.73 1.731zM5.769 15.923v-4.5l2.308 2.885 2.307-2.885v4.5h2.308V8.078h-2.308l-2.307 2.885-2.308-2.885H3.46v7.847zM21.232 12h-2.309V8.077h-2.307V12h-2.308l3.461 4.039z"
-          /></svg
         >
+          <title>Markdown</title><path
+            d="M22.27 19.385H1.73A1.73 1.73 0 010 17.655V6.345a1.73 1.73 0 011.73-1.73h20.54A1.73 1.73 0 0124 6.345v11.308a1.73 1.73 0 01-1.73 1.731zM5.769 15.923v-4.5l2.308 2.885 2.307-2.885v4.5h2.308V8.078h-2.308l-2.307 2.885-2.308-2.885H3.46v7.847zM21.232 12h-2.309V8.077h-2.307V12h-2.308l3.461 4.039z"
+          />
+        </svg>
         <span class="">{m.editor_markdown_help()}</span>
       </a>
     </div>

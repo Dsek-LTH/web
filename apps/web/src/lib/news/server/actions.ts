@@ -87,16 +87,12 @@ export const createArticle: Action = async (event) => {
 
   throw redirect(
     publishTimeIsInFuture ? "/news" : `/news/${created.data.slug}`,
-    // The article is saved either way; Go only reports whether announcing
-    // it (notification/Discord) went through.
-    created.data.announcementFailed
-      ? { message: m.news_errors_notificationFailed(), type: "error" }
-      : {
-          message: publishTimeIsInFuture
-            ? m.news_articleScheduled()
-            : m.news_articleCreated(),
-          type: "success",
-        },
+    {
+      message: publishTimeIsInFuture
+        ? m.news_articleScheduled()
+        : m.news_articleCreated(),
+      type: "success",
+    },
     event,
   );
 };
@@ -202,9 +198,7 @@ export const updateArticle: Action<{ slug: string }> = async (event) => {
 
   throw redirect(
     `/news/${publishedAt <= new Date() ? event.params.slug : ""}`,
-    updated.data.announcementFailed
-      ? { message: m.news_errors_notificationFailed(), type: "error" }
-      : { message: m.news_articleUpdated(), type: "success" },
+    { message: m.news_articleUpdated(), type: "success" },
     event,
   );
 };

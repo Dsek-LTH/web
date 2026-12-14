@@ -36,11 +36,10 @@
       <CardTitle class="text-3xl font-bold">
         {m.songbook_addSongToSongbook()}
       </CardTitle>
-      <CardDescription
-        >{m.songbook_addSongToSongbookMoreInfo()}.
-        <a class="text-primary" href="/songarchive">{m.songBook()}↗</a
-        ></CardDescription
-      >
+      <CardDescription>
+        {m.songbook_addSongToSongbookMoreInfo()}.
+        <a class="text-primary" href="/songarchive">{m.songBook()}↗</a>
+      </CardDescription>
     </CardHeader>
     <CardContent class="pt-6">
       <form
@@ -88,9 +87,9 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <Label for="numberOnPage" class="text-base font-medium"
-              >{m.songbook_numberOnPage()}</Label
-            >
+            <Label for="numberOnPage" class="text-base font-medium">
+              {m.songbook_numberOnPage()}
+            </Label>
             <Input
               id="numberOnPage"
               name="numberOnPage"

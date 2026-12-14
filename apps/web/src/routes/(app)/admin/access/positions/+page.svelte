@@ -101,9 +101,9 @@
                       </AlertDialog.Description>
                     </AlertDialog.Header>
                     <AlertDialog.Footer>
-                      <AlertDialog.Cancel type="button"
-                        >{m.cancel()}</AlertDialog.Cancel
-                      >
+                      <AlertDialog.Cancel type="button">
+                        {m.cancel()}
+                      </AlertDialog.Cancel>
                       <form
                         method="POST"
                         action="?/deletePolicy"

@@ -45,8 +45,9 @@
           }}
           variant="outline"
           size="icon-sm"
-          >{#if isEditing}<X />{:else}<Pen />{/if}</Button
         >
+          {#if isEditing}<X />{:else}<Pen />{/if}
+        </Button>
       {/if}
     </h3>
     <span class="text-muted-foreground">{m.committees_cafe_thecafe()}</span>

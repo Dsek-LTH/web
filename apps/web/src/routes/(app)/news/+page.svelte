@@ -36,9 +36,9 @@
   {/if}
   {#if data.user?.policies?.includes(apiNames.NOTIFICATION.SEND)}
     <a href="/news/notify">
-      <Button variant="outline"
-        ><Megaphone class="size-4" />{m.news_notify_send()}</Button
-      >
+      <Button variant="outline">
+        <Megaphone class="size-4" />{m.news_notify_send()}
+      </Button>
     </a>
   {/if}
 </div>

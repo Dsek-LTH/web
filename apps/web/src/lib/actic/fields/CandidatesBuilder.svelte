@@ -173,9 +173,9 @@
     />
     <span class="flex flex-col gap-1">
       <span>{m.actic_stats_toggle()}</span>
-      <span class="text-muted-foreground text-xs"
-        >{m.actic_stats_description()}</span
-      >
+      <span class="text-muted-foreground text-xs">
+        {m.actic_stats_description()}
+      </span>
     </span>
   </label>
 

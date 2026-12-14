@@ -119,9 +119,10 @@
               <CardTitle class="flex flex-col gap-1">
                 <span>{song.title}</span>
               </CardTitle>
-              <Badge variant="outline" class="shrink-0"
-                >{m.songbook_page()} {page}</Badge
-              >
+              <Badge variant="outline" class="shrink-0">
+                {m.songbook_page()}
+                {page}
+              </Badge>
             </div>
           </CardHeader>
           <CardContent>

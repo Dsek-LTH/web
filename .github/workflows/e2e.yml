@@ -1,20 +1,50 @@
 # The Playwright tests (apps/web/e2e): a production build of the frontend in
-# a real browser against the backend on a seeded database. Not a required
-# check while the suite settles; see "End-to-end tests" in AGENTS.md.
+# a real browser against the backend on a seeded database. `make e2e` runs
+# it locally; see docs/development.md.
 name: End-to-end tests
 
 on:
   push:
     branches: ["main"]
-    paths: ["apps/web/**", "apps/api/**", ".github/workflows/e2e.yml"]
   pull_request:
-    paths: ["apps/web/**", "apps/api/**", ".github/workflows/e2e.yml"]
 
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run; on main, every
+# commit is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The next job is a required check, so this workflow runs on every pull
+  # request: a required check that never reports blocks the merge, while a
+  # skipped job counts as passed. Instead of on: paths, this job decides
+  # whether the next one has anything to do.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      apps: ${{ steps.filter.outputs.apps }}
+    steps:
+      # Pull requests are compared through the API; pushes need the history.
+      - if: github.event_name == 'push'
+        uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            apps:
+              - "apps/web/**"
+              - "apps/api/**"
+              - ".github/workflows/e2e.yml"
+
   playwright:
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -43,7 +73,7 @@ jobs:
         with:
           # svelte.config.js names the build after `git describe --tags`.
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api/go.mod
           cache-dependency-path: apps/api/go.sum
@@ -58,7 +88,7 @@ jobs:
       - run: pnpm i
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:integration
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report

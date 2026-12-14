@@ -131,8 +131,8 @@
   </svelte:element>
   <div class="mt-auto flex flex-row items-center justify-between pt-2">
     <AuthorCard author={article.author} links={!isPreview} />
-    <span class="text-muted-foreground"
-      >{dayjs(article.createdAt).format("YYYY-MM-DD")}</span
-    >
+    <span class="text-muted-foreground">
+      {dayjs(article.createdAt).format("YYYY-MM-DD")}
+    </span>
   </div>
 </div>

@@ -59,14 +59,18 @@
 
   const activeBookingIds = new SvelteSet<CalendarEventExternal["id"]>();
   const currentStudentId = $derived(page.data.user?.studentId ?? null);
+  // The filters are read into primitives so that a URL change which leaves
+  // them alone (like navigating away from this page) doesn't recompute the
+  // list and push events into a calendar that is being torn down.
   const currentCategoryValue = $derived(
     getCategoryFilterValue(page.url.searchParams, defaultCategory.value),
   );
+  const mineOnly = $derived(isMineFilterActive(page.url.searchParams));
   const filteredBookings = $derived.by(() => {
     return filterBookingEvents(bookings, {
       categoryValue: currentCategoryValue,
       defaultCategoryValue: defaultCategory.value,
-      mineOnly: isMineFilterActive(page.url.searchParams),
+      mineOnly,
       currentStudentId,
     });
   });

@@ -38,8 +38,8 @@
       <li>
         Version:
         <pre class="inline">{version}</pre>
-        <Tooltip.Provider
-          ><Tooltip.Root>
+        <Tooltip.Provider>
+          <Tooltip.Root>
             <Tooltip.Trigger>
               <Badge variant="outline">?</Badge>
             </Tooltip.Trigger>
@@ -52,8 +52,8 @@
                 recent commit (i.e -g<hash>).</hash>
               </p>
             </Tooltip.Content>
-          </Tooltip.Root></Tooltip.Provider
-        >
+          </Tooltip.Root>
+        </Tooltip.Provider>
       </li>
       <li>Is nollning: {data.isNollning}</li>
       <li>

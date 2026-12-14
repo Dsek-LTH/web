@@ -38,3 +38,12 @@ linters:
     presets:
       # Unchecked Close errors and the like.
       - std-error-handling
+
+# The code's formatting (make fmt applies it, golangci-lint run reports
+# any file that differs): goimports, gofumpt, and golines wrapping lines
+# over 100 columns.
+formatters:
+  enable:
+    - goimports
+    - gofumpt
+    - golines

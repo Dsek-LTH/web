@@ -150,8 +150,9 @@
           {/if}
           <span
             class="text-muted-foreground flex h-9 items-center self-start text-sm font-bold"
-            >{m.actic_yrkanden_att({}, { locale: lang })}</span
           >
+            {m.actic_yrkanden_att({}, { locale: lang })}
+          </span>
           <div
             class="relative flex min-w-0 flex-1 flex-col"
             use:helpers.trackInput={row.id}

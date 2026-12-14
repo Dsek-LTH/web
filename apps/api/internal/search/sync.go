@@ -53,9 +53,8 @@ func (s *Service) StartSyncUnchecked() error {
 	return nil
 }
 
-// sync rebuilds every index from scratch: for each index, delete every
-// document, apply the settings, then add everything back. Each index is
-// empty for the few seconds that takes.
+// sync rebuilds every index from scratch, each in a copy that replaces
+// it once full (see replaceIndex).
 func (s *Service) sync(ctx context.Context) error {
 	start := time.Now()
 	slog.Info("search: syncing Meilisearch")
@@ -102,23 +101,39 @@ func (s *Service) sync(ctx context.Context) error {
 	return nil
 }
 
+// rebuildSuffix names the copy of an index a sync fills before swapping
+// it in.
+const rebuildSuffix = "_rebuild"
+
+// replaceIndex fills a fresh copy of the index with docs and swaps it in,
+// so searches keep finding the old documents until the new ones are all
+// there. If any step fails, the live index is left as it was.
 func (s *Service) replaceIndex(ctx context.Context, index string, docs []map[string]any) error {
-	if err := s.meili.deleteAllDocuments(ctx, index); err != nil {
+	rebuild := index + rebuildSuffix
+	// A sync that failed part way can have left its copy behind.
+	if err := s.meili.deleteIndex(ctx, rebuild); err != nil {
 		return err
 	}
-	if err := s.meili.updateSettings(ctx, index, indexDefs[index].settings); err != nil {
+	if err := s.meili.ensureIndex(ctx, rebuild); err != nil {
+		return err
+	}
+	if err := s.meili.updateSettings(ctx, rebuild, indexDefs[index].settings); err != nil {
 		return err
 	}
 	for i := 0; i < len(docs); i += batchSize {
 		if err := s.meili.addDocuments(
 			ctx,
-			index,
+			rebuild,
 			docs[i:min(i+batchSize, len(docs))],
 		); err != nil {
 			return err
 		}
 	}
-	return nil
+	if err := s.meili.swapIndexes(ctx, index, rebuild); err != nil {
+		return err
+	}
+	// After the swap, the copy holds the old documents.
+	return s.meili.deleteIndex(ctx, rebuild)
 }
 
 // The loaders below build each index's documents. The frontend's result

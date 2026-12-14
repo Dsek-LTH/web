@@ -442,11 +442,11 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <Label
-        >{$form.type === "requirement"
+      <Label>
+        {$form.type === "requirement"
           ? m.documents_writePositionName()
-          : m.documents_fileName()}</Label
-      >
+          : m.documents_fileName()}
+      </Label>
       <Input
         id="name"
         name="name"
@@ -482,9 +482,9 @@
     {/if}
 
     <div class="flex flex-row gap-2">
-      <Button class="px-8" onclick={() => history.back()} variant="outline"
-        >{m.cancel()}</Button
-      >
+      <Button class="px-8" onclick={() => history.back()} variant="outline">
+        {m.cancel()}
+      </Button>
       <Button type="submit" class="block grow" form="upload-file">
         {m.documents_upload()}
       </Button>
@@ -585,32 +585,32 @@
           >
             <div class="flex flex-wrap gap-x-6 gap-y-1">
               <span>
-                <span class="text-muted-foreground"
-                  >{m.documents_bulkMeeting()}:</span
-                >
+                <span class="text-muted-foreground">
+                  {m.documents_bulkMeeting()}:
+                </span>
                 <strong>{bulkPreview.check.meeting}</strong>
               </span>
               <span>
-                <span class="text-muted-foreground"
-                  >{m.documents_bulkDestination()}:</span
-                >
-                <span class="font-mono text-xs"
-                  >{typeToPath[bulkType].bucket}/{typeToPath[bulkType].path(
+                <span class="text-muted-foreground">
+                  {m.documents_bulkDestination()}:
+                </span>
+                <span class="font-mono text-xs">
+                  {typeToPath[bulkType].bucket}/{typeToPath[bulkType].path(
                     bulkYear,
                     bulkPreview.check.meeting,
-                  )}</span
-                >
+                  )}
+                </span>
               </span>
               <span>
-                <span class="text-muted-foreground"
-                  >{m.documents_bulkItems()}:</span
-                >
+                <span class="text-muted-foreground">
+                  {m.documents_bulkItems()}:
+                </span>
                 <strong>{bulkGroups.length}</strong>
               </span>
               <span>
-                <span class="text-muted-foreground"
-                  >{m.documents_bulkFileCount()}:</span
-                >
+                <span class="text-muted-foreground">
+                  {m.documents_bulkFileCount()}:
+                </span>
                 <strong>{bulkPreview.check.files}</strong>
               </span>
             </div>
@@ -720,18 +720,18 @@
         </AlertDialog.Description>
       </AlertDialog.Header>
       <AlertDialog.Footer>
-        <Button variant="outline" onclick={() => answerConflict("no")}
-          >{m.documents_bulkConflictNo()}</Button
-        >
-        <Button variant="outline" onclick={() => answerConflict("cancel")}
-          >{m.documents_bulkConflictCancel()}</Button
-        >
-        <Button variant="destructive" onclick={() => answerConflict("yesAll")}
-          >{m.documents_bulkConflictYesAll()}</Button
-        >
-        <Button onclick={() => answerConflict("yes")}
-          >{m.documents_bulkConflictYes()}</Button
-        >
+        <Button variant="outline" onclick={() => answerConflict("no")}>
+          {m.documents_bulkConflictNo()}
+        </Button>
+        <Button variant="outline" onclick={() => answerConflict("cancel")}>
+          {m.documents_bulkConflictCancel()}
+        </Button>
+        <Button variant="destructive" onclick={() => answerConflict("yesAll")}>
+          {m.documents_bulkConflictYesAll()}
+        </Button>
+        <Button onclick={() => answerConflict("yes")}>
+          {m.documents_bulkConflictYes()}
+        </Button>
       </AlertDialog.Footer>
     </AlertDialog.Content>
   </AlertDialog.Root>

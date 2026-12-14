@@ -58,9 +58,10 @@
 <SetPageTitle title={m.gallery_edit_album()} />
 
 <div class="layout-container">
-  <Button href={`/gallery/album/${data.slug}`} variant="ghost"
-    ><ArrowLeft /> {m.gallery_back()}</Button
-  >
+  <Button href={`/gallery/album/${data.slug}`} variant="ghost">
+    <ArrowLeft />
+    {m.gallery_back()}
+  </Button>
   <div class="flex items-center justify-between gap-4">
     <h1 class="text-2xl font-bold">{m.gallery_edit_album()}</h1>
     <DeleteAlbumForm slug={data.slug} canDelete={data.canDelete} />

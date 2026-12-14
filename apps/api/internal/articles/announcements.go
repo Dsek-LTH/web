@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -14,9 +15,13 @@ import (
 
 // An article's go-live announcement (in-app/push notification and Discord
 // post) is sent once, when it goes live, tracked by articles.announced_at.
-// A save that publishes right away announces immediately; a future-dated
-// article is announced by AnnounceDue, which RunAnnouncementLoop calls
-// every minute.
+// A save that publishes right away starts announcing in the background,
+// since the sends take seconds; a future-dated article is announced by
+// AnnounceDue, which RunAnnouncementLoop calls every minute.
+
+// announceTimeout bounds one announcement, so a hanging webhook can't keep
+// a background send (and the shutdown waiting for it) going.
+const announceTimeout = 2 * time.Minute
 
 // announceRetryWindow is how long after going live a failed announcement
 // keeps being retried. Past it the article is marked as handled, so a
@@ -37,17 +42,17 @@ type previousState struct {
 //   - a future publish waits for AnnounceDue.
 //
 // Announcing never fails the save: the article exists by then, and an
-// error would only make the author submit again. announced reports
-// whether the announcement went through.
+// error would only make the author submit again. The save doesn't wait
+// for the announcement either; a failed one is retried by AnnounceDue.
 func (s *Service) syncNotifications(
 	ctx context.Context,
 	slug, articleID, authorMemberID, authorID string,
 	input ArticleInput,
 	previous previousState,
-) (announced bool, err error) {
+) error {
 	id, err := dbutil.ParseUUID(articleID)
 	if err != nil {
-		return false, fmt.Errorf("parse article id: %w", err)
+		return fmt.Errorf("parse article id: %w", err)
 	}
 
 	now := time.Now()
@@ -59,12 +64,12 @@ func (s *Service) syncNotifications(
 		// Its moment to be announced has passed (or it doesn't want one);
 		// make sure the sweep never picks it up later.
 		if _, err := s.queries.ClaimArticleAnnouncement(ctx, id); err != nil {
-			return false, fmt.Errorf("mark article announced: %w", err)
+			return fmt.Errorf("mark article announced: %w", err)
 		}
-		return true, nil
+		return nil
 	}
 	if !publishesNow {
-		return true, nil
+		return nil
 	}
 
 	notification := integrations.ArticleNotification{
@@ -80,15 +85,51 @@ func (s *Service) syncNotifications(
 	if input.NotificationText != nil {
 		notification.NotificationText = *input.NotificationText
 	}
-	return s.announce(ctx, id, notification), nil
+	s.announceInBackground(ctx, id, notification)
+	return nil
+}
+
+// announceInBackground announces an article without making the request
+// wait. The context keeps the request's values (its trace) but not its
+// cancellation, which comes as soon as the response is sent.
+func (s *Service) announceInBackground(
+	ctx context.Context,
+	id pgtype.UUID,
+	notification integrations.ArticleNotification,
+) {
+	ctx = context.WithoutCancel(ctx)
+	s.announcements.Go(func() {
+		ctx, cancel := context.WithTimeout(ctx, announceTimeout)
+		defer cancel()
+		s.announce(ctx, id, notification)
+	})
+}
+
+// WaitForAnnouncements waits for the announcements saves have started, or
+// until ctx is done. cmd/api calls it on shutdown, after the last request:
+// an announcement cut off between claiming the article and releasing a
+// failed claim would never be retried.
+func (s *Service) WaitForAnnouncements(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() {
+		s.announcements.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("articles: wait for announcements: %w", ctx.Err())
+	}
 }
 
 // announce sends an article's announcement if nobody has yet: it claims
 // announced_at first, so the sweep and a save racing for the same article
-// announce it once. The notification and the Discord post are attempted
-// independently; if either fails the claim is released so the sweep
-// retries (the in-app send skips members who already have it, and Discord
-// has its own once-only claim). Reports false only on a failed send.
+// announce it once. The notification and the Discord post are sent at the
+// same time and independently; if either fails the claim is released so
+// the sweep retries (the in-app send skips members who already have it,
+// and Discord has its own once-only claim). Reports false only on a
+// failed send.
 func (s *Service) announce(
 	ctx context.Context,
 	id pgtype.UUID,
@@ -103,15 +144,18 @@ func (s *Service) announce(
 		return true
 	}
 
-	ok := true
-	if err := s.notifier.NotifyNewArticle(ctx, notification); err != nil {
-		slog.Error("articles: notify subscribers", "slug", notification.Slug, "err", err)
-		ok = false
+	var notifyErr, postErr error
+	var sends sync.WaitGroup
+	sends.Go(func() { notifyErr = s.notifier.NotifyNewArticle(ctx, notification) })
+	sends.Go(func() { postErr = s.webhooker.NotifyNewArticle(ctx, notification) })
+	sends.Wait()
+	if notifyErr != nil {
+		slog.Error("articles: notify subscribers", "slug", notification.Slug, "err", notifyErr)
 	}
-	if err := s.webhooker.NotifyNewArticle(ctx, notification); err != nil {
-		slog.Error("articles: post to Discord", "slug", notification.Slug, "err", err)
-		ok = false
+	if postErr != nil {
+		slog.Error("articles: post to Discord", "slug", notification.Slug, "err", postErr)
 	}
+	ok := notifyErr == nil && postErr == nil
 	if !ok {
 		if err := s.queries.ReleaseArticleAnnouncement(context.WithoutCancel(ctx), id); err != nil {
 			slog.Error(

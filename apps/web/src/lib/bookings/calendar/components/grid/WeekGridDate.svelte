@@ -19,8 +19,9 @@
 <div class="text-center">
   <span
     class={`mb-1 block text-xs font-bold opacity-60 ${today.date() == dayjsDate.date() ? "text-primary opacity-75" : ""}`}
-    >{currentDay}</span
   >
+    {currentDay}
+  </span>
   <span
     class={`text-2xl font-bold ${today.date() == dayjsDate.date() ? "text-primary underline decoration-3 underline-offset-3" : ""}`}
   >

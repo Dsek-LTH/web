@@ -19,8 +19,9 @@ deployment; `make` lists every command.
 
 ## Before you're done
 
-- `make fmt` (goimports + golines/gofumpt for Go - not plain gofmt -
-  Prettier for the rest).
+- `make fmt` (golangci-lint's goimports, gofumpt and golines for Go - not
+  plain gofmt - and Prettier for the rest). `make lint-api` fails on
+  unformatted Go.
 - `make lint-api test-api` and/or `make lint-web test-web` for the half you
   touched, or `make check` for everything CI checks except e2e.
 - After a query or schema change: `make generate`. After an API change:
@@ -42,7 +43,8 @@ is the exception).
 
 - `cmd/api/main.go` wires everything: config, the pool, each domain's
   `NewService`, and `api.Services` for the router. The other `cmd/`s are
-  separate binaries (migrate, seed, openapi, seed-documents).
+  separate binaries (migrate, seed, openapi, seed-documents, and poppler,
+  which runs in its own container).
 - `internal/api/huma_<domain>.go` holds one domain's routes: a
   `register<Domain>Routes(api, service)` called from `registerRoutes`, its
   unexported `...Input`/`...Output` wrapper structs (path, query, `Body`),

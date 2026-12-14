@@ -13,12 +13,13 @@
       <Dialog.Root>
         <Dialog.Trigger
           class="mx-1 block h-full min-h-full shrink-0 cursor-pointer "
-          ><img
+        >
+          <img
             class="relative block h-full object-contain"
             src={image}
             alt={image}
-          /></Dialog.Trigger
-        >
+          />
+        </Dialog.Trigger>
         <Dialog.Content class="sm:max-w-[625px]">
           <Dialog.Header>
             <Dialog.Title class="p-1"></Dialog.Title>

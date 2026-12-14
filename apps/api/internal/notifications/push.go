@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/dsek-lth/web/apps/api/internal/metrics"
 )
 
@@ -18,6 +20,10 @@ const expoPushEndpoint = "https://exp.host/--/api/v2/push/send"
 
 // expoChunkSize is the most messages Expo takes in one request.
 const expoChunkSize = 100
+
+// expoConcurrentChunks is how many requests to Expo are in flight at once,
+// well under its limit of 600 messages a second.
+const expoConcurrentChunks = 4
 
 type pushMessage struct {
 	Token string
@@ -70,70 +76,33 @@ func (s *Service) sendPush(ctx context.Context, messages []pushMessage) {
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	start := time.Now()
-	failed, failedChunks := 0, 0
-	defer func() { metrics.PushSent(len(payload), failed, failedChunks, time.Since(start)) }()
-	var unregistered []string
+	chunks := make([][]expoPushMessage, 0, (len(payload)+expoChunkSize-1)/expoChunkSize)
 	for i := 0; i < len(payload); i += expoChunkSize {
-		end := min(i+expoChunkSize, len(payload))
-		chunk := payload[i:end]
-		body, err := json.Marshal(chunk)
-		if err != nil {
-			slog.Error("notifications: marshal push chunk", "err", err)
-			failed += len(chunk)
-			failedChunks++
-			continue
-		}
-		request, err := http.NewRequestWithContext(
-			ctx,
-			http.MethodPost,
-			expoPushEndpoint,
-			bytes.NewReader(body),
-		)
-		if err != nil {
-			slog.Error("notifications: build push request", "err", err)
-			failed += len(chunk)
-			failedChunks++
-			continue
-		}
-		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Accept", "application/json")
-		response, err := client.Do(request)
-		if err != nil {
-			slog.Error("notifications: send push chunk", "err", err)
-			failed += len(chunk)
-			failedChunks++
-			continue
-		}
-		if response.StatusCode >= 300 {
-			response.Body.Close()
-			slog.Error("notifications: push chunk failed", "status", response.StatusCode)
-			failed += len(chunk)
-			failedChunks++
-			continue
-		}
-		// An accepted chunk can still hold individual messages that failed.
-		var receipt expoPushResponse
-		err = json.NewDecoder(response.Body).Decode(&receipt)
-		response.Body.Close()
-		if err != nil {
-			slog.Error("notifications: decode push response", "err", err)
-			continue
-		}
-		for _, ticket := range receipt.Data {
-			if ticket.Status != "error" {
-				continue
-			}
-			failed++
-			slog.Warn(
-				"notifications: push failed",
-				"error",
-				ticket.Details.Error,
-				"message",
-				ticket.Message,
-			)
-		}
-		unregistered = append(unregistered, unregisteredTokens(receipt.Data)...)
+		chunks = append(chunks, payload[i:min(i+expoChunkSize, len(payload))])
 	}
+	// A few chunks at a time: one after another, an announcement to every
+	// member waited for each of Expo's 0.3-0.8 s answers in turn.
+	results := make([]chunkResult, len(chunks))
+	var group errgroup.Group
+	group.SetLimit(expoConcurrentChunks)
+	for i, chunk := range chunks {
+		group.Go(func() error {
+			results[i] = sendPushChunk(ctx, client, s.pushEndpoint, chunk)
+			return nil
+		})
+	}
+	_ = group.Wait()
+
+	failed, failedChunks := 0, 0
+	var unregistered []string
+	for _, result := range results {
+		failed += result.failed
+		if result.chunkFailed {
+			failedChunks++
+		}
+		unregistered = append(unregistered, result.unregistered...)
+	}
+	metrics.PushSent(len(payload), failed, failedChunks, time.Since(start))
 	if failed > 0 {
 		slog.Warn(
 			"notifications: some push messages failed",
@@ -149,6 +118,74 @@ func (s *Service) sendPush(ctx context.Context, messages []pushMessage) {
 			slog.Error("notifications: delete unregistered push tokens", "err", err)
 		}
 	}
+}
+
+// chunkResult is how one request to Expo went.
+type chunkResult struct {
+	// failed counts the chunk's messages that weren't sent.
+	failed int
+	// chunkFailed is set when the request as a whole failed.
+	chunkFailed  bool
+	unregistered []string
+}
+
+// sendPushChunk sends one request of at most expoChunkSize messages.
+func sendPushChunk(
+	ctx context.Context,
+	client *http.Client,
+	endpoint string,
+	chunk []expoPushMessage,
+) chunkResult {
+	whole := chunkResult{failed: len(chunk), chunkFailed: true}
+	body, err := json.Marshal(chunk)
+	if err != nil {
+		slog.Error("notifications: marshal push chunk", "err", err)
+		return whole
+	}
+	request, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		endpoint,
+		bytes.NewReader(body),
+	)
+	if err != nil {
+		slog.Error("notifications: build push request", "err", err)
+		return whole
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+	response, err := client.Do(request)
+	if err != nil {
+		slog.Error("notifications: send push chunk", "err", err)
+		return whole
+	}
+	defer response.Body.Close()
+	if response.StatusCode >= 300 {
+		slog.Error("notifications: push chunk failed", "status", response.StatusCode)
+		return whole
+	}
+	// An accepted chunk can still hold individual messages that failed.
+	var receipt expoPushResponse
+	if err := json.NewDecoder(response.Body).Decode(&receipt); err != nil {
+		slog.Error("notifications: decode push response", "err", err)
+		return chunkResult{}
+	}
+	var result chunkResult
+	for _, ticket := range receipt.Data {
+		if ticket.Status != "error" {
+			continue
+		}
+		result.failed++
+		slog.Warn(
+			"notifications: push failed",
+			"error",
+			ticket.Details.Error,
+			"message",
+			ticket.Message,
+		)
+	}
+	result.unregistered = unregisteredTokens(receipt.Data)
+	return result
 }
 
 type expoPushTicket struct {

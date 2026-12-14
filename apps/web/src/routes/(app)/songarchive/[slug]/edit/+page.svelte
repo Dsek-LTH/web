@@ -99,9 +99,9 @@
         <input type="hidden" name="id" value={$form.id} />
 
         <div class="flex flex-col gap-2">
-          <Label for="title" class="text-base font-medium"
-            >{m.songbook_title()}</Label
-          >
+          <Label for="title" class="text-base font-medium">
+            {m.songbook_title()}
+          </Label>
           <Input
             id="title"
             name="title"
@@ -120,9 +120,9 @@
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="flex flex-col gap-2">
-            <Label for="category" class="text-base font-medium"
-              >{m.songbook_category()}</Label
-            >
+            <Label for="category" class="text-base font-medium">
+              {m.songbook_category()}
+            </Label>
             <Input
               id="category"
               name="category"
@@ -147,9 +147,9 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <Label for="melody" class="text-base font-medium"
-              >{m.songbook_melody()}</Label
-            >
+            <Label for="melody" class="text-base font-medium">
+              {m.songbook_melody()}
+            </Label>
             <Input
               id="melody"
               name="melody"
@@ -175,9 +175,9 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label for="video" class="text-base font-medium"
-            >{m.songbook_videoUrlLabel()}</Label
-          >
+          <Label for="video" class="text-base font-medium">
+            {m.songbook_videoUrlLabel()}
+          </Label>
           <Input
             id="video"
             name="video"
@@ -195,9 +195,9 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label for="lyrics" class="text-base font-medium"
-            >{m.songbook_lyrics()}</Label
-          >
+          <Label for="lyrics" class="text-base font-medium">
+            {m.songbook_lyrics()}
+          </Label>
           <Textarea
             id="lyrics"
             name="lyrics"
@@ -242,17 +242,17 @@
                 </AlertDialog.Trigger>
                 <AlertDialog.Content>
                   <AlertDialog.Header>
-                    <AlertDialog.Title
-                      >{m.songbook_removeSong()}</AlertDialog.Title
-                    >
+                    <AlertDialog.Title>
+                      {m.songbook_removeSong()}
+                    </AlertDialog.Title>
                     <AlertDialog.Description>
                       {m.songbook_areYouSure()} "{song.title}"?
                     </AlertDialog.Description>
                   </AlertDialog.Header>
                   <AlertDialog.Footer>
-                    <AlertDialog.Cancel
-                      >{m.songbook_cancel()}</AlertDialog.Cancel
-                    >
+                    <AlertDialog.Cancel>
+                      {m.songbook_cancel()}
+                    </AlertDialog.Cancel>
                     <AlertDialog.Action
                       onclick={removeSong}
                       class={buttonVariants({ variant: "destructive" })}

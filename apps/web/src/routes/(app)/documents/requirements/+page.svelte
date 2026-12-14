@@ -104,21 +104,21 @@
     </AlertDialog.Trigger>
     <AlertDialog.Content>
       <AlertDialog.Header>
-        <AlertDialog.Title
-          ><!-- eslint-disable-next-line svelte/no-at-html-tags -->
+        <AlertDialog.Title>
+          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
           {@html m.documents_deleteAreYouSure({
             fileName: escapeHtml(file.name),
-          })}</AlertDialog.Title
-        >
+          })}
+        </AlertDialog.Title>
         <AlertDialog.Description>
           {m.documents_modal_subtitle()}
         </AlertDialog.Description>
       </AlertDialog.Header>
       <AlertDialog.Footer>
         <AlertDialog.Cancel type="button">{m.cancel()}</AlertDialog.Cancel>
-        <AlertDialog.Action onclick={() => removeFile(file.id)}
-          >{m.delete_delete()}</AlertDialog.Action
-        >
+        <AlertDialog.Action onclick={() => removeFile(file.id)}>
+          {m.delete_delete()}
+        </AlertDialog.Action>
       </AlertDialog.Footer>
     </AlertDialog.Content>
   </AlertDialog.Root>

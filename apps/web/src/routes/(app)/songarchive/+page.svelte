@@ -204,8 +204,9 @@
                 {/if}
               </CardTitle>
               {#if song.category}
-                <Badge variant="outline" class="shrink-0">{song.category}</Badge
-                >
+                <Badge variant="outline" class="shrink-0">
+                  {song.category}
+                </Badge>
               {/if}
             </div>
           </CardHeader>

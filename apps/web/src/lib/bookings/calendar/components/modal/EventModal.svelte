@@ -229,9 +229,9 @@
               <form method="POST" action="/bookings?/delete" use:enhance>
                 <input type="hidden" name="id" value={calendarEvent.id} />
                 <AlertDialog.Header>
-                  <AlertDialog.Title
-                    >{m.booking_deleteTitle()}</AlertDialog.Title
-                  >
+                  <AlertDialog.Title>
+                    {m.booking_deleteTitle()}
+                  </AlertDialog.Title>
                   <AlertDialog.Description>
                     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                     {@html isOwner && !isAdmin

@@ -169,9 +169,9 @@
           >
             <Avatar class="size-6">
               <AvatarImage src={getFileUrl(member.picturePath)} alt="" />
-              <AvatarFallback class="text-[10px]"
-                >{initials(member)}</AvatarFallback
-              >
+              <AvatarFallback class="text-[10px]">
+                {initials(member)}
+              </AvatarFallback>
             </Avatar>
             {displayName(member)}
           </button>

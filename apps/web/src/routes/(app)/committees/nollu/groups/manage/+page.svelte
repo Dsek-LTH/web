@@ -74,9 +74,9 @@
           />
         </div>
         <div class="flex flex-col gap-2">
-          <Label for="new-description"
-            >{m.nollu_manage_groupDescription()}</Label
-          >
+          <Label for="new-description">
+            {m.nollu_manage_groupDescription()}
+          </Label>
           <Textarea
             id="new-description"
             name="description"

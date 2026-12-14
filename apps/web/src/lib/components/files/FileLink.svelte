@@ -33,6 +33,7 @@
   class:w-full={full}
   target="_blank"
   data-tip={fileName}
-  ><FileText class="w-[18px]" />
+>
+  <FileText class="w-[18px]" />
   {fileName}
 </a>

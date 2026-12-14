@@ -130,8 +130,10 @@
             name="headerSv"
             aria-invalid={!!$errors.headerSv}
             aria-errormessage={$errors.headerSv?.at(0)}
-            placeholder={m.news_header()}><Pen /></Input
-          >{:else}
+            placeholder={m.news_header()}
+          >
+            <Pen />
+          </Input>{:else}
           <Input
             bind:value={$form.headerEn}
             type="text"
@@ -139,8 +141,10 @@
             name="headerEn"
             aria-invalid={!!$errors.headerEn}
             aria-errormessage={$errors.headerEn?.at(0)}
-            placeholder={m.news_header()}><Pen /></Input
+            placeholder={m.news_header()}
           >
+            <Pen />
+          </Input>
         {/if}
         <ButtonGroup.Root>
           <Button
@@ -149,16 +153,20 @@
               ? "bg-neutral-100 dark:bg-neutral-900"
               : ""}
             onclick={() => (activeTab = "sv")}
-            variant="outline">{m.language_swedish()}</Button
+            variant="outline"
           >
+            {m.language_swedish()}
+          </Button>
           <Button
             type="button"
             class={activeTab == "en"
               ? "bg-neutral-100 dark:bg-neutral-900"
               : ""}
             onclick={() => (activeTab = "en")}
-            variant="outline">{m.language_english()}</Button
+            variant="outline"
           >
+            {m.language_english()}
+          </Button>
         </ButtonGroup.Root>
       </div>
     </div>
@@ -187,27 +195,25 @@
       value={selectedAuthorId}
       onValueChange={selectAuthor}
     >
-      <Select.Trigger class="w-full"
-        ><User
+      <Select.Trigger class="w-full">
+        <User
         />{#if $form.author.type === "Custom" && $form.author.customAuthor != null}{$form
             .author.customAuthor.name}{:else}{$form.author.member.firstName}
           {$form.author.member.lastName}{#if $form.author.position?.name},
-            {$form.author.position.name}{electusSuffix(
-              $form.author,
-            )}{/if}{/if}</Select.Trigger
-      >
+            {$form.author.position.name}{electusSuffix($form.author)}{/if}{/if}
+      </Select.Trigger>
       <Select.Content>
         {#each authorOptions as authorOption, i (i)}
-          <Select.Item value={String(i)}
-            >{#if authorOption.type === "Custom" && authorOption.customAuthor != null}
+          <Select.Item value={String(i)}>
+            {#if authorOption.type === "Custom" && authorOption.customAuthor != null}
               {authorOption.customAuthor.name}
             {:else}
               {authorOption.member.firstName}
               {authorOption.member.lastName}{#if authorOption.position?.name},
                 {authorOption.position.name}{electusSuffix(authorOption)}
               {/if}
-            {/if}</Select.Item
-          >
+            {/if}
+          </Select.Item>
         {/each}
       </Select.Content>
     </Select.Root>
@@ -231,10 +237,9 @@
       bind:value={$form.committeeId as unknown as string}
       name="committeeId"
     >
-      <Select.Trigger class="w-full"
-        ><Users />{committees.find((_) => _.id == $form.committeeId)?.name ??
-          ""}</Select.Trigger
-      >
+      <Select.Trigger class="w-full">
+        <Users />{committees.find((_) => _.id == $form.committeeId)?.name ?? ""}
+      </Select.Trigger>
       <Select.Content side="bottom">
         {#each committees.sort( (c1, c2) => c1.name.localeCompare(c2.name) ) as committee (committee.id)}
           <Select.Item value={committee.id}>{committee.name}</Select.Item>
@@ -300,8 +305,10 @@
       type="text"
       id="notificationText"
       name="notificationText"
-      placeholder="Notistext"><Pen /></Input
+      placeholder="Notistext"
     >
+      <Pen />
+    </Input>
     <span class="text-xs">{m.news_notification_explanation()}</span>
   </div>
 
@@ -313,15 +320,17 @@
       name="youtubeUrl"
       placeholder="https://youtube.com/v/..."
       aria-invalid={!!$errors.youtubeUrl}
-      aria-errormessage={$errors.youtubeUrl?.at(0)}><Play /></Input
+      aria-errormessage={$errors.youtubeUrl?.at(0)}
     >
+      <Play />
+    </Input>
   </div>
   <div class="flex w-full flex-row justify-between gap-1.5">
-    <Button onclick={() => goto(resolve("/news"))} variant="outline"
-      >{m.cancel()}</Button
-    >
-    <Button type="submit" class="flex grow flex-row" disabled={$submitting}
-      >{m.news_publish()}{#if $delayed}<Spinner />{/if}</Button
-    >
+    <Button onclick={() => goto(resolve("/news"))} variant="outline">
+      {m.cancel()}
+    </Button>
+    <Button type="submit" class="flex grow flex-row" disabled={$submitting}>
+      {m.news_publish()}{#if $delayed}<Spinner />{/if}
+    </Button>
   </div>
 </form>

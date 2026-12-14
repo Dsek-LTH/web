@@ -37,9 +37,9 @@
 </script>
 
 <Dialog.Root>
-  <Dialog.Trigger class={cn(klass, buttonVariants({ variant: variant }))}
-    >{@render children?.()}</Dialog.Trigger
-  >
+  <Dialog.Trigger class={cn(klass, buttonVariants({ variant: variant }))}>
+    {@render children?.()}
+  </Dialog.Trigger>
 
   <Dialog.Content>
     {#if title}

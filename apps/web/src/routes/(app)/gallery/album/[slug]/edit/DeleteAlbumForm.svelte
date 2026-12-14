@@ -76,9 +76,9 @@
         </AlertDialog.Description>
       </AlertDialog.Header>
       <AlertDialog.Footer>
-        <AlertDialog.Cancel disabled={downloading}
-          >{m.cancel()}</AlertDialog.Cancel
-        >
+        <AlertDialog.Cancel disabled={downloading}>
+          {m.cancel()}
+        </AlertDialog.Cancel>
         <Button
           variant="outline"
           disabled={downloading}

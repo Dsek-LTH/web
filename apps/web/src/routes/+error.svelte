@@ -55,13 +55,13 @@
           variant="ghost"
           href="https://github.com/Dsek-LTH/web/issues/new/choose"
         >
-          <Bug />{m.error_create_issue()}</Button
-        >
+          <Bug />{m.error_create_issue()}
+        </Button>
 
         <span>{m.error_or()}</span>
-        <Button variant="ghost" href="mailto:dwww@dsek.se"
-          ><Mail />{m.error_contact()}</Button
-        >
+        <Button variant="ghost" href="mailto:dwww@dsek.se">
+          <Mail />{m.error_contact()}
+        </Button>
       </div>
     </div>
   {/if}

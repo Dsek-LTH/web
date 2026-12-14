@@ -93,9 +93,9 @@
     <CardHeader class="border-border border-b-[1px] pb-6">
       <div class="flex items-start justify-between gap-4">
         <div>
-          <CardTitle class="text-4xl font-bold tracking-tight"
-            >{song.title}</CardTitle
-          >
+          <CardTitle class="text-4xl font-bold tracking-tight">
+            {song.title}
+          </CardTitle>
           {#if song.melody}
             <CardDescription class="mt-2 text-lg">
               {m.songbook_melody()}:

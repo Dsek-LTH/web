@@ -152,13 +152,14 @@
           "bg-secondary-background text-secondary-foreground hover:bg-secondary-hover dark:bg-input/30 dark:border-input dark:hover:bg-input/50 border shadow-xs",
           "focus-visible:border-ring focus-visible:ring-ring/50 inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         )}
-        ><CloudUpload /><input
+      >
+        <CloudUpload /><input
           type="file"
           class="hidden"
           accept="image/*"
           onchange={onFileSelected}
-        /></label
-      >
+        />
+      </label>
       {#if member?.picturePath}
         <AlertDialog.Root bind:open={deleteOpen}>
           <AlertDialog.Trigger
@@ -175,17 +176,17 @@
               }}
             >
               <AlertDialog.Header>
-                <AlertDialog.Title
-                  >{m.member_removePicture_title()}</AlertDialog.Title
-                >
+                <AlertDialog.Title>
+                  {m.member_removePicture_title()}
+                </AlertDialog.Title>
                 <AlertDialog.Description>
                   {m.member_removePicture_desc()}
                 </AlertDialog.Description>
               </AlertDialog.Header>
               <AlertDialog.Footer>
-                <AlertDialog.Cancel type="button"
-                  >{m.cancel()}</AlertDialog.Cancel
-                >
+                <AlertDialog.Cancel type="button">
+                  {m.cancel()}
+                </AlertDialog.Cancel>
                 <AlertDialog.Action>{m.delete_delete()}</AlertDialog.Action>
               </AlertDialog.Footer>
             </form>
@@ -208,9 +209,9 @@
       </div>
 
       <div class="flex flex-row gap-2">
-        <Button type="button" variant="outline" onclick={cancel}
-          >{m.cancel()}</Button
-        >
+        <Button type="button" variant="outline" onclick={cancel}>
+          {m.cancel()}
+        </Button>
         <Button type="submit" variant="rosa" disabled={uploading}>
           {m.members_save()}
         </Button>

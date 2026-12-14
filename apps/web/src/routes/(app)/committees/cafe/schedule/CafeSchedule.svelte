@@ -218,11 +218,10 @@
               size="sm"
               class="ml-auto"
               onclick={toggleEdit}
-              ><Sandwich />
-              {editing
-                ? m.committees_stopEditing()
-                : m.cafe_edit_ciabatta()}</Button
             >
+              <Sandwich />
+              {editing ? m.committees_stopEditing() : m.cafe_edit_ciabatta()}
+            </Button>
           {/if}
         </div>
         <article>
@@ -301,8 +300,10 @@
                     disabled ? "hover:bg-unset pointer-events-auto!" : "",
                   )}
                   aria-disabled={disabled}
-                  disabled={false}>{getName(day, timeSlot)}</Tooltip.Trigger
+                  disabled={false}
                 >
+                  {getName(day, timeSlot)}
+                </Tooltip.Trigger>
                 <Tooltip.Content>
                   {getName(day, timeSlot)}
                 </Tooltip.Content>
@@ -315,8 +316,9 @@
                   ? 'border-[1px]'
                   : 'border-dashed'} overflow-ellipsis"
                 {disabled}
-                >{#if !disabled}<UserPlus /> {m.cafe_signup()}{/if}</Button
               >
+                {#if !disabled}<UserPlus /> {m.cafe_signup()}{/if}
+              </Button>
             {/if}
           </form>
         {/snippet}
@@ -365,9 +367,10 @@
 
 {#snippet EditModal()}
   <Dialog.Root>
-    <Dialog.Trigger class={buttonVariants({ variant: "rosa" })}
-      ><Pen /> {m.cafe_edit_schedule()}</Dialog.Trigger
-    >
+    <Dialog.Trigger class={buttonVariants({ variant: "rosa" })}>
+      <Pen />
+      {m.cafe_edit_schedule()}
+    </Dialog.Trigger>
     <Dialog.Content
       class="top-[47vh] z-51 flex max-h-[90vh] max-w-[98vw]! flex-col xl:max-w-[80vw]!"
     >
@@ -472,8 +475,9 @@
         <Dialog.Close
           type="button"
           class={buttonVariants({ variant: "outline" })}
-          >{m.close()}</Dialog.Close
         >
+          {m.close()}
+        </Dialog.Close>
       </Dialog.Footer>
     </Dialog.Content>
   </Dialog.Root>{/snippet}
@@ -504,9 +508,10 @@
         <Select.ScrollUpButton />
         <Select.Group>
           {#each weeks as w (weekKey(w))}
-            <Select.Item value={weekKey(w)}
-              >{m.booking_week()} {w.isoWeek()}</Select.Item
-            >
+            <Select.Item value={weekKey(w)}>
+              {m.booking_week()}
+              {w.isoWeek()}
+            </Select.Item>
           {/each}
         </Select.Group>
         <Select.ScrollDownButton />

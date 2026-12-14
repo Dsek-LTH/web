@@ -18,9 +18,9 @@
 
 <div class="layout-container">
   <div class="flex flex-row items-center justify-between pb-3">
-    <Button href="/gallery" variant="ghost"
-      ><ArrowLeft />{m.gallery_back()}</Button
-    >
+    <Button href="/gallery" variant="ghost">
+      <ArrowLeft />{m.gallery_back()}
+    </Button>
     {#if album.canEdit}
       <a
         href={`/gallery/album/${album.slug}/edit`}

@@ -73,6 +73,11 @@
       },
       events: bookings,
     });
+
+    // schedule-x renders its own Preact tree and runs plugin timers, none of
+    // which Svelte knows about; without this they outlive the page and try
+    // to render custom components into elements that are gone.
+    return () => calendarApp?.destroy();
   });
 </script>
 

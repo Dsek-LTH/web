@@ -48,8 +48,9 @@
         />
         <span
           class="text-foreground ml-2 text-[16px] leading-[24px] font-medium"
-          >D-sektionen inom TLTH</span
         >
+          D-sektionen inom TLTH
+        </span>
       </div>
       <div class="hidden flex-row justify-between *:mx-7 md:flex">
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -71,16 +72,17 @@
     )}
   >
     {#if page.data.member}
-      <a href="https://discord.com/invite/wxHQcvZ38p"
-        ><svg
+      <a href="https://discord.com/invite/wxHQcvZ38p">
+        <svg
           role="img"
           fill="var(--muted-foreground)"
           height="16"
           width="16"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"
-          ><title>Discord</title><path d={siDiscord.path} /></svg
         >
+          <title>Discord</title><path d={siDiscord.path} />
+        </svg>
       </a>
     {/if}
     <a href="https://instagram.com/dseklth">
@@ -91,20 +93,22 @@
         width="16"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
-        ><title>Instagram</title><path d={siInstagram.path} /></svg
-      ></a
-    >
-    <a href="https://facebook.com/Dsektionen"
-      ><svg
+      >
+        <title>Instagram</title><path d={siInstagram.path} />
+      </svg>
+    </a>
+    <a href="https://facebook.com/Dsektionen">
+      <svg
         role="img"
         fill="var(--muted-foreground)"
         height="16"
         width="16"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
-        ><title>Facebook</title><path d={siFacebook.path} /></svg
-      ></a
-    >
+      >
+        <title>Facebook</title><path d={siFacebook.path} />
+      </svg>
+    </a>
     <a href="https://youtube.com/channel/UCqBtN7xlh4_VvywKaRiGfkw">
       <svg
         role="img"
@@ -113,11 +117,12 @@
         width="16"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
-        ><title>YouTube</title><path d={siYoutube.path} /></svg
-      ></a
-    >
-    <a href="https://github.com/Dsek-LTH"
-      ><svg
+      >
+        <title>YouTube</title><path d={siYoutube.path} />
+      </svg>
+    </a>
+    <a href="https://github.com/Dsek-LTH">
+      <svg
         xmlns="http://www.w3.org/2000/svg"
         role="img"
         fill="var(--muted-foreground)"
@@ -125,11 +130,12 @@
         height="16"
         viewBox="0 0 24 24"
         class="lucide lucide-linkedin-icon lucide-linkedin"
-        ><title>Github</title><path d={siGithub.path} /></svg
-      ></a
-    >
-    <a href="https://linkedin.com/company/datatekniksektionen-vid-tlth"
-      ><svg
+      >
+        <title>Github</title><path d={siGithub.path} />
+      </svg>
+    </a>
+    <a href="https://linkedin.com/company/datatekniksektionen-vid-tlth">
+      <svg
         xmlns="http://www.w3.org/2000/svg"
         role="img"
         fill="var(--muted-foreground)"
@@ -137,15 +143,16 @@
         height="16"
         viewBox="0 0 24 24"
         class="lucide lucide-linkedin-icon lucide-linkedin"
-        ><title>LinkedIn</title><path
+      >
+        <title>LinkedIn</title><path
           d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"
         /><rect width="4" height="12" x="2" y="9" /><circle
           cx="4"
           cy="4"
           r="2"
-        /></svg
-      ></a
-    >
+        />
+      </svg>
+    </a>
   </div>
 {/snippet}
 

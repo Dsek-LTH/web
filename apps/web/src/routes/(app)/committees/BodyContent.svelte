@@ -82,11 +82,10 @@
           <MemberAvatar {member} />
         {/each}
         <Avatar.Root>
-          <Avatar.Fallback class="text-xs"
-            >+{(data.uniqueMemberCount ?? 0) -
-              (previewMembers?.length ?? 0)}</Avatar.Fallback
-          ></Avatar.Root
-        >
+          <Avatar.Fallback class="text-xs">
+            +{(data.uniqueMemberCount ?? 0) - (previewMembers?.length ?? 0)}
+          </Avatar.Fallback>
+        </Avatar.Root>
       </div>
       <div class="flex flex-col">
         <h6>{m.committees_all_members()}</h6>
@@ -104,32 +103,41 @@
         class={cn(
           buttonVariants({ size: "sm", variant: "outline" }),
           "ml-auto",
-        )}><Pen /> {m.committees_edit()}</Dialog.Trigger
+        )}
       >
+        <Pen />
+        {m.committees_edit()}
+      </Dialog.Trigger>
       <Dialog.Content class="mt-4 sm:max-w-2xl">
         <form action="?/updateCommitteeMarkdown" use:enhance method="POST">
           <Dialog.Header
             class="space-between mb-2 flex w-full flex-row items-center"
-            ><Dialog.Title>{m.committees_edit_content()}</Dialog.Title
-            ><ButtonGroup.Root class="mr-6 ml-auto">
+          >
+            <Dialog.Title>
+              {m.committees_edit_content()}
+            </Dialog.Title><ButtonGroup.Root class="mr-6 ml-auto">
               <Button
                 type="button"
                 class={activeTab == "sv"
                   ? "bg-neutral-200 dark:bg-neutral-900"
                   : ""}
                 onclick={() => (activeTab = "sv")}
-                variant="outline">{m.language_swedish()}</Button
+                variant="outline"
               >
+                {m.language_swedish()}
+              </Button>
               <Button
                 type="button"
                 class={activeTab == "en"
                   ? "bg-neutral-100 dark:bg-neutral-900"
                   : ""}
                 onclick={() => (activeTab = "en")}
-                variant="outline">{m.language_english()}</Button
+                variant="outline"
               >
-            </ButtonGroup.Root></Dialog.Header
-          >
+                {m.language_english()}
+              </Button>
+            </ButtonGroup.Root>
+          </Dialog.Header>
           <div class="p-4 pt-2">
             <div class={activeTab == "sv" ? "block" : "hidden"}>
               <Editor
@@ -159,12 +167,15 @@
             <Dialog.Close
               type="button"
               class={buttonVariants({ variant: "outline" })}
-              >{m.cancel()}</Dialog.Close
             >
+              {m.cancel()}
+            </Dialog.Close>
             <Dialog.Close
               class={buttonVariants({ variant: "rosa" })}
-              type="submit">{m.save()}</Dialog.Close
+              type="submit"
             >
+              {m.save()}
+            </Dialog.Close>
           </Dialog.Footer>
         </form>
       </Dialog.Content>
