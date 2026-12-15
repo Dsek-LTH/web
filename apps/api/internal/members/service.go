@@ -263,6 +263,11 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 		member.BirthDate = dbutil.DatePtr(row.BirthDate)
 		member.BirthdayToday = BirthdayOn(row.BirthDate, time.Now())
 	}
+	// From the raw birth date, like the write: a hidden birth date doesn't
+	// stop the wish.
+	member.CanSendBirthdayWish = CheckBirthdayWish(
+		identity, memberID, row.BirthDate, time.Now(),
+	) == nil
 
 	return &member, nil
 }

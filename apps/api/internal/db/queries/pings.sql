@@ -17,3 +17,10 @@ SET from_sent_at = CASE WHEN sqlc.arg('sent_by_from_member')::bool THEN now() EL
     to_sent_at   = CASE WHEN sqlc.arg('sent_by_from_member')::bool THEN to_sent_at ELSE now() END,
     count        = count + 1
 WHERE id = sqlc.arg('id');
+
+-- name: CreateBirthdayWish :execrows
+-- Records a birthday wish; 0 rows means the sender already wished the
+-- receiver this year.
+INSERT INTO birthday_wishes (sender_member_id, receiver_member_id, year)
+VALUES (sqlc.arg('sender_member_id'), sqlc.arg('receiver_member_id'), sqlc.arg('year'))
+ON CONFLICT (sender_member_id, receiver_member_id, year) DO NOTHING;

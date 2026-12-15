@@ -14,6 +14,7 @@
   import PhadderGroupModal from "./PhadderGroupModal.svelte";
   import MemberBio from "./MemberBio.svelte";
   import MemberForm from "./MemberForm.svelte";
+  import BirthdayWishButton from "./BirthdayWishButton.svelte";
 
   import Pen from "@lucide/svelte/icons/pen";
   import DoorOpen from "@lucide/svelte/icons/door-open";
@@ -96,6 +97,9 @@
         >
           {m.members_birthdayToday()}
         </span>
+        {#if data.canSendBirthdayWish && member.studentId}
+          <BirthdayWishButton studentId={member.studentId} />
+        {/if}
       {/if}
     </div>
   {/if}

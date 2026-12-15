@@ -121,6 +121,7 @@ export const load: PageServerLoad = async (event) => {
       viewedMember: member, // https://github.com/Dsek-LTH/web/issues/194
       birthday,
       birthdayToday: profile.birthdayToday,
+      canSendBirthdayWish: profile.canSendBirthdayWish,
       doorAccess,
       publishedArticles: publishedArticlesResult.value,
       medals: medalsResult.value.data ?? [],

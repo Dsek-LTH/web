@@ -71,6 +71,16 @@ type PingNotification struct {
 	ToMemberID    string
 }
 
+// BirthdayWishNotification is what Notifier.NotifyBirthdayWish needs: who
+// sent the wish, whose birthday it is, and the year of that birthday, so
+// that next year's wish isn't taken for a duplicate of this one.
+type BirthdayWishNotification struct {
+	FromMemberID string
+	ToMemberID   string
+	ToStudentID  string
+	Year         int
+}
+
 // Notifier sends push notifications (e.g. to subscribed members' devices).
 type Notifier interface {
 	NotifyNewArticle(ctx context.Context, notification ArticleNotification) error
@@ -80,6 +90,7 @@ type Notifier interface {
 	NotifyEventGoing(ctx context.Context, notification EventNotification) error
 	NotifyEventInterested(ctx context.Context, notification EventNotification) error
 	NotifyPing(ctx context.Context, notification PingNotification) error
+	NotifyBirthdayWish(ctx context.Context, notification BirthdayWishNotification) error
 }
 
 // Webhooker posts announcements to external chat systems (Discord).
