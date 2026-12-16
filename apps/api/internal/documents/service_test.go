@@ -167,7 +167,7 @@ func TestListMeetingsGroupsFilesByTheSidecar(t *testing.T) {
 	store.put("documents", "public/2026/HTM2/Kallelse.pdf", "")
 	store.put("documents", "public/2026/HTM2/"+groupsFile,
 		sidecarJSON(map[string]string{"Zeta.pdf": "Zeta", "Alpha.pdf": "Alpha"}))
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	meetings, err := s.ListMeetings(asAdmin(), TypeGuildMeeting, 2026)
 	if err != nil {
@@ -196,7 +196,7 @@ func TestListMeetingsKeysNestedFilesByTheirPathInTheMeeting(t *testing.T) {
 		"Folder A/Motion.pdf": "Group A",
 		"Folder B/Motion.pdf": "Group B",
 	}))
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	meetings, err := s.ListMeetings(asAdmin(), TypeGuildMeeting, 2026)
 	if err != nil {
@@ -227,7 +227,7 @@ func TestListMeetingsSRDMergesBothBucketsAndKeepsOldFiles(t *testing.T) {
 	// From before the meeting folders: meetings named after the file.
 	store.put("files", "public/srd/2026/Möte 2.pdf", "")
 	store.put("files", "public/srd/2026/Random/Motion.pdf", "")
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	meetings, err := s.ListMeetings(asAdmin(), TypeSRDMeeting, 2026)
 	if err != nil {
@@ -252,7 +252,7 @@ func TestListMeetingsFiltersByType(t *testing.T) {
 		store.put("documents", "public/2026/"+f+"/fil.pdf", "")
 	}
 	store.put("documents", "public/2026/fil.pdf", "") // not in a meeting
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	cases := map[string][]string{
 		TypeBoardMeeting: {"S01"},
@@ -276,7 +276,7 @@ func TestListMeetingsPicksNoticeAgendaAndMinutes(t *testing.T) {
 	store.put("files", "public/srd/2026/SRD19/1_Fredragningslista_VTM.pdf", "")
 	store.put("files", "public/srd/2026/SRD19/2026-10-07-srd19-protocol.pdf", "")
 	store.put("files", "public/srd/2026/SRD19/Kallelse_new.pdf", "") // newer notice
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	meetings, err := s.ListMeetings(asAdmin(), TypeSRDMeeting, 2026)
 	if err != nil {
@@ -298,7 +298,7 @@ func TestListMeetingsIgnoresAnUnreadableSidecar(t *testing.T) {
 	store := newMemStore()
 	store.put("documents", "public/2026/HTM1/Motion.pdf", "")
 	store.put("documents", "public/2026/HTM1/"+groupsFile, "not json")
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	meetings, err := s.ListMeetings(asAdmin(), TypeGuildMeeting, 2026)
 	if err != nil {
@@ -313,7 +313,7 @@ func TestListMeetingsPermissionsPerFile(t *testing.T) {
 	store := newMemStore()
 	store.put("documents", "public/2026/Möte 1/A.pdf", "")
 	store.put("files", "public/srd/2026/SRD1/B.pdf", "")
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	ctx := with(apinames.FileDocumentsRead, apinames.FileFilesRead, apinames.FileFilesDelete)
 	meetings, err := s.ListMeetings(ctx, TypeSRDMeeting, 2026)
@@ -331,7 +331,7 @@ func TestUpdateMovesTheSidecarEntryWithARenamedNestedFile(t *testing.T) {
 	store.put("documents", "public/2026/HTM1/Folder/Motion.pdf", "x")
 	store.put("documents", "public/2026/HTM1/"+groupsFile,
 		sidecarJSON(map[string]string{"Folder/Motion.pdf": "Old"}))
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	doc, err := s.Update(asAdmin(), TypeGuildMeeting, "public/2026/HTM1/Folder/Motion.pdf",
 		MeetingDocumentInput{Name: " Motion2.pdf ", Group: " New "})
@@ -362,7 +362,7 @@ func TestUpdateClearsAGroup(t *testing.T) {
 		"public/2026/HTM1/"+groupsFile,
 		sidecarJSON(map[string]string{"Motion.pdf": "Old"}),
 	)
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	if _, err := s.Update(asAdmin(), TypeGuildMeeting, "public/2026/HTM1/Motion.pdf",
 		MeetingDocumentInput{Name: "Motion.pdf"}); err != nil {
@@ -376,7 +376,7 @@ func TestUpdateClearsAGroup(t *testing.T) {
 func TestUpdateWritesNoSidecarForAnUngroupedRename(t *testing.T) {
 	store := newMemStore()
 	store.put("documents", "public/2026/HTM1/Motion.pdf", "x")
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	if _, err := s.Update(asAdmin(), TypeGuildMeeting, "public/2026/HTM1/Motion.pdf",
 		MeetingDocumentInput{Name: "Motion$&.pdf"}); err != nil {
@@ -393,7 +393,7 @@ func TestUpdateWritesNoSidecarForAnUngroupedRename(t *testing.T) {
 func TestUpdateOldSRDFiles(t *testing.T) {
 	store := newMemStore()
 	store.put("files", "public/srd/2026/Möte 1.pdf", "x")
-	s := NewService(store, "documents", "files")
+	s := newTestService(store)
 
 	_, err := s.Update(asAdmin(), TypeSRDMeeting, "public/srd/2026/Möte 1.pdf",
 		MeetingDocumentInput{Name: "Möte 1.pdf", Group: "Fika"})
@@ -416,7 +416,7 @@ func TestUpdateRejects(t *testing.T) {
 	store := newMemStore()
 	store.put("documents", "public/2026/HTM1/Motion.pdf", "x")
 	store.put("documents", "public/2026/HTM1/Taken.pdf", "x")
-	service := NewService(store, "documents", "files")
+	service := newTestService(store)
 	key := "public/2026/HTM1/Motion.pdf"
 
 	for _, input := range []MeetingDocumentInput{
@@ -471,7 +471,7 @@ func TestDeleteRemovesTheSidecarEntry(t *testing.T) {
 	store.put("files", "public/srd/2026/SRD1/Motion.pdf", "x")
 	store.put("files", "public/srd/2026/SRD1/"+groupsFile,
 		sidecarJSON(map[string]string{"Motion.pdf": "Motion", "Other.pdf": "Other"}))
-	service := NewService(store, "documents", "files")
+	service := newTestService(store)
 
 	if err := service.Delete(with(apinames.FileDocumentsDelete), TypeSRDMeeting,
 		"public/srd/2026/SRD1/Motion.pdf"); !errors.Is(err, auth.ErrForbidden) {
@@ -506,7 +506,7 @@ func TestDeleteRemovesTheSidecarEntry(t *testing.T) {
 
 func TestUploadWritesTheGroup(t *testing.T) {
 	store := newMemStore()
-	service := NewService(store, "documents", "files")
+	service := newTestService(store)
 	file := func() UploadFile { return UploadFile{Filename: "Motion.pdf", Data: bytes.NewReader([]byte("x"))} }
 
 	stored, err := service.Upload(
@@ -576,7 +576,7 @@ func TestUploadWritesTheGroup(t *testing.T) {
 }
 
 func TestMeetingFolder(t *testing.T) {
-	service := NewService(nil, "documents", "files")
+	service := newTestService(nil)
 	cases := []struct {
 		bucket, key, folder string
 		ok                  bool
@@ -596,7 +596,7 @@ func TestMeetingFolder(t *testing.T) {
 }
 
 func TestBucketOf(t *testing.T) {
-	service := NewService(nil, "documents", "files")
+	service := newTestService(nil)
 	cases := []struct{ docType, key, bucket string }{
 		{TypeGuildMeeting, "public/2026/HTM1/protokoll.pdf", "documents"},
 		{TypeBoardMeeting, "public/2026/S01/protokoll.pdf", "documents"},

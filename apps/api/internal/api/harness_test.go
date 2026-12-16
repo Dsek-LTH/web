@@ -211,7 +211,7 @@ func newEnvironment(ctx context.Context, pool *pgxpool.Pool) (*environment, erro
 		GoverningDocs:   governingdocs.NewService(pool),
 		Medals:          medals.NewService(pool),
 		Gallery:         gallery.NewService(pool, store, nollningSvc, "albums"),
-		Documents:       documents.NewService(store, "documents", "files"),
+		Documents:       documents.NewService(pool, store, "documents", "files"),
 		Doors:           doors.NewService(pool),
 		Booking:         booking.NewService(pool, notifier),
 		Elections:       elections.NewService(pool),

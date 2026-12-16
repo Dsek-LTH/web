@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -39,18 +38,19 @@ type Config struct {
 }
 
 type Service struct {
+	pool           *pgxpool.Pool
 	queries        *db.Queries
 	meili          *meiliClient
 	poppler        *popplerClient
 	store          storage.Backend
 	documentBucket string
-	syncMu         sync.Mutex
 }
 
 // NewService returns a Service; with no MeiliHost, every call returns
 // ErrUnavailable instead of the server failing at startup.
 func NewService(pool *pgxpool.Pool, store storage.Backend, config Config) *Service {
 	service := &Service{
+		pool:           pool,
 		queries:        db.New(pool),
 		store:          store,
 		documentBucket: config.DocumentBucket,
