@@ -22,6 +22,7 @@ type LockClass int32
 const (
 	LockSearchSync     LockClass = 1
 	LockDocumentFolder LockClass = 2
+	LockSessionRefresh LockClass = 3
 )
 
 // beginner is a pool, or a transaction to nest a savepoint in.

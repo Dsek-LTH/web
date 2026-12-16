@@ -20,11 +20,12 @@ import (
 )
 
 // rotatingTokenServer is a token endpoint that, like Authentik, rotates the
-// refresh token on every use and rejects a spent one.
-func rotatingTokenServer(t *testing.T) (*httptest.Server, *int) {
+// refresh token on every use and rejects a spent one. firstToken is the one
+// valid refresh token to begin with.
+func rotatingTokenServer(t *testing.T, firstToken string) (*httptest.Server, *int) {
 	t.Helper()
 	var mu sync.Mutex
-	valid := map[string]bool{"rt-1": true}
+	valid := map[string]bool{firstToken: true}
 	exchanges := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -52,7 +53,7 @@ func rotatingTokenServer(t *testing.T) (*httptest.Server, *int) {
 }
 
 func TestRefreshReplayOfRotatedTokenGetsSameSession(t *testing.T) {
-	srv, exchanges := rotatingTokenServer(t)
+	srv, exchanges := rotatingTokenServer(t, "rt-1")
 	client := &OIDCClient{oauth2Config: oauth2.Config{
 		ClientID: "client",
 		Endpoint: oauth2.Endpoint{TokenURL: srv.URL, AuthStyle: oauth2.AuthStyleInParams},
