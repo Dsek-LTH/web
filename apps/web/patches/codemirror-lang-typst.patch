@@ -1,0 +1,33 @@
+diff --git a/dist/lezer.d.ts b/dist/lezer.d.ts
+index 6d7b4ea28550eb4078ae23c452fd238333e0abda..750e2ec422fa733caff2196f0f15bd833ca41f57 100644
+--- a/dist/lezer.d.ts
++++ b/dist/lezer.d.ts
+@@ -47,6 +47,7 @@ declare const typstTags: {
+     mathDelimiter: Tag;
+     listMarker: Tag;
+     interpolated: Tag;
++    parameterName: Tag;
+ };
+ declare const typstHighlightTag: {
+     [name: string]: Tag;
+diff --git a/dist/lezer.js b/dist/lezer.js
+index 658d1327ef2e213e5e5f6ce8d80f14354b083cd3..685ed14d430b2132623d9a88985647a256debe2c 100644
+--- a/dist/lezer.js
++++ b/dist/lezer.js
+@@ -12,6 +12,7 @@ const typstTags = {
+     mathDelimiter: /*@__PURE__*/Tag.define(),
+     listMarker: /*@__PURE__*/Tag.define(),
+     interpolated: /*@__PURE__*/Tag.define(),
++    parameterName: /*@__PURE__*/Tag.define(),
+ };
+ // Maps the CSS classes produced by typst-syntax's `Tag::css_class` to Lezer
+ // highlight tags, matching the official Typst web app's mapping.
+@@ -4609,6 +4610,8 @@ const typstLezerHighlighting = /*@__PURE__*/styleTags({
+     "Int Float Numeric": tags.number,
+     Str: tags.string,
+     "FuncCall/Ident MathCall/MathIdent SetRule/Ident ShowRule/Ident": /*@__PURE__*/tags.function(tags.variableName),
++    "Named/Ident": typstTags.parameterName,
++    "Ident": tags.variableName,
+     "FieldAccess/Ident": tags.propertyName,
+     Hash: typstTags.interpolated,
+     "LeftBrace RightBrace LeftBracket RightBracket LeftParen RightParen Comma Semicolon Colon Dot": tags.punctuation,

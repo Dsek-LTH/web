@@ -12,7 +12,6 @@
   import {
     FileCode,
     FileDiff,
-    Eye,
     Minus,
     Plus,
     RotateCcw,
@@ -177,13 +176,11 @@
               : m.actic_diff_autodiff_disabled()}
             disabled={!session!.canAutodiff}
             pressed={session!.autodiff}
+            active={session!.autodiff}
+            underline
             onclick={() => (session!.autodiff = !session!.autodiff)}
           >
-            {#if session!.autodiff}
-              <FileDiff class="size-4" />
-            {:else}
-              <Eye class="size-4" />
-            {/if}
+            <FileDiff class="size-4" />
           </ToolbarButton>
         {/snippet}
       </PreviewPanel>

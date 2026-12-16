@@ -1,6 +1,9 @@
 engineStrict: true
 resolutionMode: highest
 
+patchedDependencies:
+  codemirror-lang-typst: patches/codemirror-lang-typst.patch
+
 # Dependency install scripts are denied by default. The Docker build already
 # runs with --ignore-scripts.
 allowBuilds:
