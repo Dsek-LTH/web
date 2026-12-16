@@ -105,8 +105,6 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
-    -- Written before the mandate started: the byline says "electus".
-    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,
@@ -238,8 +236,6 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
-    -- Written before the mandate started: the byline says "electus".
-    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,
@@ -295,8 +291,6 @@ SELECT
     c.name_sv AS committee_name_sv, c.name_en AS committee_name_en,
     c.short_name AS committee_short_name, c.symbol_url AS committee_symbol_url,
     au.type AS author_type, au.mandate_id AS author_mandate_id,
-    -- Written before the mandate started: the byline says "electus".
-    COALESCE(mn.start_date > a.created_datetime, false)::bool AS author_electus,
     m.id AS member_id, m.student_id AS member_student_id,
     m.first_name AS member_first_name, m.last_name AS member_last_name,
     m.nickname AS member_nickname, m.picture_path AS member_picture_path,

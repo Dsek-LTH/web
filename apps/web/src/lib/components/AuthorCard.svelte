@@ -6,7 +6,6 @@
   import { getPositionLink } from "$lib/utils/positions";
   import { twMerge } from "tailwind-merge";
   import type { components } from "$lib/api/schema";
-  import * as m from "$paraglide/messages";
 
   type Author = components["schemas"]["ArticleAuthor"];
 
@@ -27,7 +26,6 @@
         NonNullable<Author["customAuthor"]>,
         "name" | "imageUrl"
       >;
-      electus?: boolean;
     };
     links?: boolean;
     lazy?: boolean;
@@ -85,7 +83,7 @@
           ? ''
           : 'pointer-events-none'}"
       >
-        {author.position.name}{author.electus ? ` ${m.electus()}` : ""}
+        {author.position.name}
       </a>
     {/if}
   </div>
