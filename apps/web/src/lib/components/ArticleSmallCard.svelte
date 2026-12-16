@@ -96,8 +96,10 @@
     >
       {article.header}
     </h2>
-    <span class="text-right font-light">
-      {dayjs(article.publishedAt).format("YYYY-MM-DD")}
-    </span>
+    {#if article.publishedAt}
+      <span class="text-right font-light">
+        {dayjs(article.publishedAt).format("YYYY-MM-DD")}
+      </span>
+    {/if}
   </div>
 </svelte:element>
