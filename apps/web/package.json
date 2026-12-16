@@ -69,7 +69,7 @@
     "vite-node": "^6.0.0",
     "vite-plugin-wasm": "^3.6.0",
     "vitest": "^5.1.2",
-    "vitest-mock-extended": "^5.1.1",
+    "vitest-mock-extended": "^6.0.1",
     "zod": "^4.6.7"
   },
   "type": "module",
