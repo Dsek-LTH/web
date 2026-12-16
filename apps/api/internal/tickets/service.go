@@ -504,6 +504,84 @@ func (s *Service) Cancel(ctx context.Context, releaseID, memberID string) error 
 	)
 }
 
+// CheckIn marks a member's accepted ticket as used, recording the acting
+// member as who did it. Needs webshop:manage. Idempotent: checking in
+// someone who is already checked in succeeds without changing anything,
+// so two staff members admitting the same person at once see no error.
+func (s *Service) CheckIn(ctx context.Context, releaseID, memberID string) error {
+	if err := auth.Require(ctx, apinames.WebshopManage); err != nil {
+		return err
+	}
+	checkedInBy, err := actingStudentID(ctx)
+	if err != nil {
+		return err
+	}
+	return s.withReleaseLock(
+		ctx,
+		releaseID,
+		func(ctx context.Context, q *db.Queries, release db.TicketRelease) error {
+			entry, err := q.GetQueueEntry(
+				ctx,
+				db.GetQueueEntryParams{ReleaseID: release.ID, MemberID: memberID},
+			)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrEntryNotFound
+				}
+				return fmt.Errorf("tickets: check in %s: %w", memberID, err)
+			}
+			if entry.Status != EntryStatusAccepted {
+				return ErrNotAccepted
+			}
+			if entry.CheckedInAt.Valid {
+				return nil
+			}
+			_, err = q.CheckInEntry(ctx, db.CheckInEntryParams{
+				ReleaseID:   release.ID,
+				MemberID:    memberID,
+				CheckedInBy: pgtype.Text{String: checkedInBy, Valid: true},
+			})
+			if err != nil {
+				return fmt.Errorf("tickets: check in %s: %w", memberID, err)
+			}
+			return nil
+		},
+	)
+}
+
+// UndoCheckIn reverts a check-in, e.g. after a mis-tap. Needs
+// webshop:manage. Idempotent: undoing someone who isn't checked in
+// succeeds without changing anything.
+func (s *Service) UndoCheckIn(ctx context.Context, releaseID, memberID string) error {
+	if err := auth.Require(ctx, apinames.WebshopManage); err != nil {
+		return err
+	}
+	return s.withReleaseLock(
+		ctx,
+		releaseID,
+		func(ctx context.Context, q *db.Queries, release db.TicketRelease) error {
+			_, err := q.GetQueueEntry(
+				ctx,
+				db.GetQueueEntryParams{ReleaseID: release.ID, MemberID: memberID},
+			)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrEntryNotFound
+				}
+				return fmt.Errorf("tickets: undo check-in %s: %w", memberID, err)
+			}
+			_, err = q.UndoCheckInEntry(
+				ctx,
+				db.UndoCheckInEntryParams{ReleaseID: release.ID, MemberID: memberID},
+			)
+			if err != nil {
+				return fmt.Errorf("tickets: undo check-in %s: %w", memberID, err)
+			}
+			return nil
+		},
+	)
+}
+
 // RunLottery performs the grace-window lottery for a release: pending
 // entries are shuffled, the first `quantity` are granted a ticket, the rest
 // become an ordered waitlist. Safe to call more than once - a no-op once the
@@ -739,6 +817,8 @@ func toQueueEntry(entry db.TicketQueueEntry) QueueEntry {
 		t := entry.OfferExpiresAt.Time
 		out.OfferExpiresAt = &t
 	}
+	out.CheckedInAt = dbutil.TimePtr(entry.CheckedInAt)
+	out.CheckedInBy = dbutil.TextPtr(entry.CheckedInBy)
 	return out
 }
 
@@ -768,6 +848,7 @@ type RosterEntry struct {
 	FoodPreference *string
 	RequestedAt    time.Time
 	UpdatedAt      time.Time
+	CheckedInAt    *time.Time
 	IsMember       bool
 }
 
@@ -793,17 +874,18 @@ func (s *Service) ListRoster(ctx context.Context, releaseID string) ([]RosterEnt
 		return nil, err
 	}
 	out := make([]RosterEntry, len(rows))
-	for i, r := range rows {
+	for i, row := range rows {
 		out[i] = RosterEntry{
-			StudentID:      r.MemberID,
-			FirstName:      dbutil.TextPtr(r.FirstName),
-			LastName:       dbutil.TextPtr(r.LastName),
-			Nickname:       dbutil.TextPtr(r.Nickname),
-			PicturePath:    dbutil.TextPtr(r.PicturePath),
-			FoodPreference: dbutil.TextPtr(r.FoodPreference),
-			RequestedAt:    r.RequestedAt.Time,
-			UpdatedAt:      r.UpdatedAt.Time,
-			IsMember:       r.IsMember,
+			StudentID:      row.MemberID,
+			FirstName:      dbutil.TextPtr(row.FirstName),
+			LastName:       dbutil.TextPtr(row.LastName),
+			Nickname:       dbutil.TextPtr(row.Nickname),
+			PicturePath:    dbutil.TextPtr(row.PicturePath),
+			FoodPreference: dbutil.TextPtr(row.FoodPreference),
+			RequestedAt:    row.RequestedAt.Time,
+			UpdatedAt:      row.UpdatedAt.Time,
+			CheckedInAt:    dbutil.TimePtr(row.CheckedInAt),
+			IsMember:       row.IsMember,
 		}
 	}
 	return out, nil

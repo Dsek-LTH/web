@@ -32,6 +32,7 @@ type Querier interface {
 	// Removed and cancelled events don't set off the alarm.
 	AnyAlarmActiveEventNow(ctx context.Context) (bool, error)
 	CancelEntry(ctx context.Context, arg CancelEntryParams) (int64, error)
+	CheckInEntry(ctx context.Context, arg CheckInEntryParams) (int64, error)
 	// Claims an article's one go-live announcement: affects the row only if
 	// it hasn't been announced (or deliberately skipped) yet.
 	ClaimArticleAnnouncement(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -628,6 +629,7 @@ type Querier interface {
 	SongExists(ctx context.Context, id pgtype.UUID) (bool, error)
 	// Whether song_id already has an entry other than the one being edited.
 	SongInSongBook(ctx context.Context, arg SongInSongBookParams) (bool, error)
+	UndoCheckInEntry(ctx context.Context, arg UndoCheckInEntryParams) (int64, error)
 	UpdateAlbum(ctx context.Context, arg UpdateAlbumParams) (int64, error)
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) (UpdateArticleRow, error)
 	UpdateBookable(ctx context.Context, arg UpdateBookableParams) (UpdateBookableRow, error)

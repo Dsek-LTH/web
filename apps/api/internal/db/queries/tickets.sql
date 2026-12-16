@@ -79,10 +79,10 @@ ON CONFLICT (release_id, member_id) DO UPDATE SET
     offer_expires_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN NULL ELSE ticket_queue_entry.offer_expires_at END,
     requested_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.requested_at END,
     updated_at = CASE WHEN ticket_queue_entry.status IN ('cancelled', 'expired') THEN now() ELSE ticket_queue_entry.updated_at END
-RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at;
+RETURNING id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by;
 
 -- name: GetQueueEntry :one
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND member_id = $2;
 
@@ -102,7 +102,7 @@ ORDER BY e.requested_at DESC;
 -- confirmed ticket (pending/waitlisted/granted/expired/cancelled are noise
 -- for "who has a ticket" purposes, and their status would always read the
 -- same anyway).
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'accepted'
 ORDER BY requested_at ASC;
@@ -122,7 +122,7 @@ SELECT count(*) FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'waitlisted';
 
 -- name: ListPendingForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'pending'
 FOR UPDATE;
@@ -147,8 +147,22 @@ UPDATE ticket_queue_entry
 SET status = 'cancelled', queue_position = NULL, updated_at = now()
 WHERE release_id = $1 AND member_id = $2 AND status IN ('pending', 'granted', 'waitlisted');
 
+-- name: CheckInEntry :execrows
+-- Does not touch updated_at: that is when the ticket was confirmed, which
+-- the roster and its CSV show.
+UPDATE ticket_queue_entry
+SET checked_in_at = now(), checked_in_by = sqlc.arg('checked_in_by')
+WHERE release_id = sqlc.arg('release_id') AND member_id = sqlc.arg('member_id')
+  AND status = 'accepted' AND checked_in_at IS NULL;
+
+-- name: UndoCheckInEntry :execrows
+UPDATE ticket_queue_entry
+SET checked_in_at = NULL, checked_in_by = NULL
+WHERE release_id = sqlc.arg('release_id') AND member_id = sqlc.arg('member_id')
+  AND checked_in_at IS NOT NULL;
+
 -- name: ListExpiredGrantedForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'granted' AND offer_expires_at <= now()
 FOR UPDATE;
@@ -157,7 +171,7 @@ FOR UPDATE;
 UPDATE ticket_queue_entry SET status = 'expired', updated_at = now() WHERE id = $1;
 
 -- name: ListWaitlistFrontForUpdate :many
-SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at
+SELECT id, release_id, member_id, status, queue_position, offer_expires_at, requested_at, updated_at, checked_in_at, checked_in_by
 FROM ticket_queue_entry
 WHERE release_id = $1 AND status = 'waitlisted'
 ORDER BY queue_position ASC
@@ -195,7 +209,7 @@ WHERE q.status = 'granted';
 -- Everyone with a confirmed ticket for one release, in the order they
 -- asked for it, with the member behind each (member_id holds a student
 -- id).
-SELECT e.member_id, e.requested_at, e.updated_at, e.status,
+SELECT e.member_id, e.requested_at, e.updated_at, e.status, e.checked_in_at,
        m.first_name, m.last_name, m.nickname, m.picture_path, m.food_preference,
        (m.id IS NOT NULL)::bool AS is_member
 FROM ticket_queue_entry e

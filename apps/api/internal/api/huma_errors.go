@@ -109,6 +109,7 @@ var conflict = []error{
 	tickets.ErrNotOpenYet,
 	tickets.ErrOfferNotActive,
 	tickets.ErrClosed,
+	tickets.ErrNotAccepted,
 	search.ErrSyncRunning,
 	documents.ErrFileExists,
 	nollning.ErrYearTaken,

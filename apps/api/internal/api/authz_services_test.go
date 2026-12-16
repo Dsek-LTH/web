@@ -751,6 +751,11 @@ func TestTicketAccess(t *testing.T) {
 		"closesAt": opens.Add(time.Hour),
 	}, ok, apinames.WebshopManage))
 	env.check(t, env.gate(http.MethodGet, path+"/roster", nil, ok, apinames.WebshopManage))
+	// Nobody has requested a ticket, so a check-in that passes the
+	// authorization check is refused with a 404 instead.
+	checkIn := path + "/roster/" + env.members[2].StudentID + "/check-in"
+	env.check(t, env.gate(http.MethodPost, checkIn, nil, allowed, apinames.WebshopManage))
+	env.check(t, env.gate(http.MethodDelete, checkIn, nil, allowed, apinames.WebshopManage))
 	env.check(t, env.gate(http.MethodGet, "/ticket-releases?includeExpired=true", nil, ok,
 		apinames.WebshopCreate))
 

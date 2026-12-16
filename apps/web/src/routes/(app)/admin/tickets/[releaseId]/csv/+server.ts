@@ -16,7 +16,7 @@ const contentDisposition = (filename: string) => {
 export const GET = async (event) => {
   const { release, roster } = await loadRoster(event, event.params.releaseId);
 
-  let csv = "Namn,StilID,Matpreferens,Bekräftad\r\n";
+  let csv = "Namn,StilID,Matpreferens,Bekräftad,Insläppt\r\n";
   for (const entry of roster) {
     const name = entry.member
       ? getFullName(entry.member, { hideNickname: true })
@@ -28,6 +28,13 @@ export const GET = async (event) => {
       csvField(foodPreference),
       csvField(
         dayjs(entry.updatedAt).tz(APP_TIMEZONE).format("YYYY-MM-DD HH:mm:ss"),
+      ),
+      csvField(
+        entry.checkedInAt
+          ? dayjs(entry.checkedInAt)
+              .tz(APP_TIMEZONE)
+              .format("YYYY-MM-DD HH:mm:ss")
+          : "",
       ),
     ].join(",");
     csv += "\r\n";
