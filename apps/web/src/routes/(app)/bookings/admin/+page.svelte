@@ -17,9 +17,11 @@
     ArrowLeftIcon,
     ClipboardCheckIcon,
     ListChecksIcon,
+    ArchiveIcon,
   } from "@lucide/svelte";
   import type { PageData } from "./$types";
   import SetPageTitle from "$lib/components/nav/SetPageTitle.svelte";
+  import apiNames from "$lib/utils/apiNames";
 
   let { data }: { data: PageData } = $props();
 
@@ -34,6 +36,12 @@
     PENDING: m.booking_pending(),
     DENIED: m.booking_denied(),
   } as const;
+
+  const canManageBookables = $derived(
+    [apiNames.BOOKABLES.CREATE, apiNames.BOOKABLES.UPDATE].some((policy) =>
+      data.user?.policies.includes(policy),
+    ),
+  );
 
   const pendingCount = $derived(
     data.bookingRequests.filter(
@@ -100,6 +108,12 @@
         <ArrowLeftIcon class="size-4" />
         {m.booking_goBack()}
       </Button>
+      {#if canManageBookables}
+        <Button variant="outline" href="/bookings/admin/bookables">
+          <ArchiveIcon class="size-4" />
+          {m.booking_manageBookables()}
+        </Button>
+      {/if}
       {#if pendingCount > 0}
         <Button href="/bookings/admin/review">
           <ListChecksIcon class="size-4" />
