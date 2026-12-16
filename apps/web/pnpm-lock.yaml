@@ -245,8 +245,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(@schedule-x/calendar@3.7.3(@preact/signals@2.11.4(preact@10.29.6))(preact@10.29.6)(temporal-polyfill@0.3.0))(@schedule-x/shared@3.7.3(@preact/signals@2.11.4(preact@10.29.6)))(svelte@5.60.0(@typescript-eslint/types@8.74.0))
       '@schedule-x/theme-default':
-        specifier: ^3.0.0
-        version: 3.7.3
+        specifier: ^4.9.2
+        version: 4.9.2
       '@typstyle/typstyle-wasm-bundler':
         specifier: ^0.15.1
         version: 0.15.3
@@ -2223,8 +2223,8 @@ packages:
       '@schedule-x/shared': ^3.0.0
       svelte: ^4 || ^5
 
-  '@schedule-x/theme-default@3.7.3':
-    resolution: {integrity: sha512-suJs+AyQT6OhTq7e752Psg5IwaGE4EzPOSBhp7L8e9FgmluxOvnzlfbWod2i9mfYAsdkzX+WMIlCfBFkRu1o1A==}
+  '@schedule-x/theme-default@4.9.2':
+    resolution: {integrity: sha512-upBgC+46I+kYoCgvENMfS7nV7XXdMpd7h5BuJ3l8jc3ycNQnCZBOlCUEAZEw6csQaxOUDSl2FmT9B2DeiIQk2A==}
 
   '@sideway/address@4.1.5':
     resolution: {integrity: sha512-IqO/DUQHUkPeixNQ8n0JA6102hT9CmaljNTPmQ1u8MEhBo/R4Q8eKLN/vGZxuebwOroDB4cbpjheD4+/sKFK4Q==}
@@ -6332,7 +6332,7 @@ snapshots:
       '@schedule-x/shared': 3.7.3(@preact/signals@2.11.4(preact@10.29.6))
       svelte: 5.60.0(@typescript-eslint/types@8.74.0)
 
-  '@schedule-x/theme-default@3.7.3': {}
+  '@schedule-x/theme-default@4.9.2': {}
 
   '@sideway/address@4.1.5':
     dependencies:
