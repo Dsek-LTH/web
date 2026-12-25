@@ -14,6 +14,7 @@
       endDate: Date;
       title: string;
       slug?: string;
+      isCancelled: boolean | null;
     }>;
   } = $props();
 
@@ -69,7 +70,10 @@
     class={`hover:bg-secondary-hover rounded-md border-2 p-3 ${event.startsBeforeWeek ? "rounded-l-none" : ""} ${event.endsAfterWeek ? "rounded-r-none" : ""} ${dayjs().isAfter(event.start) && dayjs().isBefore(event.end) ? "bg-rosa-50 dark:bg-rosa-950 border-rosa-500" : ""}`}
     style="grid-column-start: {event.startDateNumber}; grid-column-end: {event.endDateNumber};"
   >
-    <div class="line-clamp-1 font-sans text-sm font-medium">
+    <div
+      class="line-clamp-1 font-sans text-sm font-medium"
+      class:line-through={event.isCancelled}
+    >
       {event.title}
     </div>
     <div class="text-muted-foreground">

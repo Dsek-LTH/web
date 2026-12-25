@@ -90,6 +90,7 @@
       endDate: new Date(event.endAt),
       slug: event.slug ?? "",
       title: event.title,
+      isCancelled: event.isCancelled,
     }))}
   />
 {:else if display === "month"}
