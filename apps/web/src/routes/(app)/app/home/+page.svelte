@@ -137,6 +137,7 @@
           endDate: e.endDatetime,
           slug: e.slug,
           title: e.title,
+          isCancelled: e.isCancelled,
         }))}
       />
     </div>
