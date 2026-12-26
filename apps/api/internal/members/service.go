@@ -274,6 +274,7 @@ func (s *Service) Profile(ctx context.Context, studentID string) (*MemberProfile
 
 // UpdateProfile replaces the profile fields (not the food preference,
 // email or phadder group - see UpdateFoodPreference and internal/nollning).
+// The names are saved with extra white space removed, see sanitize.Name.
 // Self or MemberUpdate.
 func (s *Service) UpdateProfile(
 	ctx context.Context,
@@ -295,11 +296,12 @@ func (s *Service) UpdateProfile(
 		birthDate = d
 	}
 
+	firstName, lastName := sanitize.Name(input.FirstName), sanitize.Name(input.LastName)
 	row, err := s.queries.UpdateMemberProfile(ctx, db.UpdateMemberProfileParams{
 		StudentID:      dbutil.ToText(&studentID),
-		FirstName:      dbutil.ToText(&input.FirstName),
-		LastName:       dbutil.ToText(&input.LastName),
-		Nickname:       dbutil.ToText(input.Nickname),
+		FirstName:      dbutil.ToText(&firstName),
+		LastName:       dbutil.ToText(&lastName),
+		Nickname:       dbutil.ToText(sanitize.NamePtr(input.Nickname)),
 		ClassProgramme: dbutil.ToText(input.ClassProgramme),
 		ClassYear:      dbutil.ToInt4(input.ClassYear),
 		GraduationYear: dbutil.ToInt4(input.GraduationYear),

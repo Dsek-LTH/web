@@ -103,6 +103,28 @@ func TestMemberAccess(t *testing.T) {
 	env.check(t, env.gate(http.MethodPost, path+"/ping", nil, ok, apinames.MemberPing))
 }
 
+func TestMemberNamesAreNormalized(t *testing.T) {
+	env := requireDB(t)
+	path := "/members/" + env.members[3].StudentID
+	body := profileBody()
+	body["firstName"] = " Anna  Maria "
+	body["lastName"] = "Berg Ek\t"
+	body["nickname"] = "Annis "
+
+	var saved, read map[string]any
+	env.mustCall(t, env.as(3), http.MethodPut, path, body).decode(t, &saved)
+	env.mustCall(t, env.as(3), http.MethodGet, path, nil).decode(t, &read)
+	for _, profile := range []map[string]any{saved, read} {
+		for field, want := range map[string]string{
+			"firstName": "Anna Maria", "lastName": "Berg Ek", "nickname": "Annis",
+		} {
+			if profile[field] != want {
+				t.Errorf("%s: got %q, want %q", field, profile[field], want)
+			}
+		}
+	}
+}
+
 func TestBirthdayWishAccess(t *testing.T) {
 	env := requireDB(t)
 	receiver := env.members[2]

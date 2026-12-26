@@ -21,6 +21,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/dsek-lth/web/apps/api/internal/db"
+	"github.com/dsek-lth/web/apps/api/internal/sanitize"
 )
 
 // AuthentikProfile is the part of Authentik's ID token claims this API
@@ -400,10 +401,11 @@ func resolveOrCreateMember(
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
+	firstName, lastName := sanitize.Name(profile.GivenName), sanitize.Name(profile.FamilyName)
 	created, err := queries.CreateMember(ctx, db.CreateMemberParams{
 		StudentID: pgtype.Text{String: profile.PreferredUsername, Valid: true},
-		FirstName: pgtype.Text{String: profile.GivenName, Valid: profile.GivenName != ""},
-		LastName:  pgtype.Text{String: profile.FamilyName, Valid: profile.FamilyName != ""},
+		FirstName: pgtype.Text{String: firstName, Valid: firstName != ""},
+		LastName:  pgtype.Text{String: lastName, Valid: lastName != ""},
 		Email:     pgtype.Text{String: profile.Email, Valid: profile.Email != ""},
 		ClassYear: pgtype.Int4{Int32: int32(time.Now().Year()), Valid: true},
 	})
