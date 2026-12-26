@@ -35,6 +35,21 @@ func (p *Policy) SanitizePtr(s *string) *string {
 	return &clean
 }
 
+// Name trims s and turns each run of white space inside it into one space, so
+// "  Anna  Maria " is stored as "Anna Maria".
+func Name(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// NamePtr is Name for an optional value, keeping nil as nil.
+func NamePtr(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	name := Name(*s)
+	return &name
+}
+
 // unescapeQuotesInText turns &#39; and &#34; back into quotes outside tags.
 // In bluemonday's output every raw < starts a tag and every raw > ends one
 // (text and attribute values have them escaped), so this is a plain scan.

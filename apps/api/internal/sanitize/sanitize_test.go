@@ -27,3 +27,24 @@ func TestSanitizePtr(t *testing.T) {
 		t.Error("nil should stay nil")
 	}
 }
+
+func TestName(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"Anna", "Anna"},
+		{"Anna ", "Anna"},
+		{"\t Anna  Maria\u00a0", "Anna Maria"},
+		{"von  der Leyen", "von der Leyen"},
+		{"  ", ""},
+	}
+	for _, c := range cases {
+		if got := Name(c.in); got != c.want {
+			t.Errorf("Name(%q) = %q, want %q", c.in, got, c.want)
+		}
+		if got := NamePtr(&c.in); got == nil || *got != c.want {
+			t.Errorf("NamePtr(%q) = %v, want %q", c.in, got, c.want)
+		}
+	}
+	if NamePtr(nil) != nil {
+		t.Error("nil should stay nil")
+	}
+}
