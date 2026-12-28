@@ -90,20 +90,18 @@ func OpenAPI() *huma.OpenAPI {
 // NewRouter registers every endpoint. authenticator resolves every
 // request's identity before its handler runs; handlers and services read
 // the acting member from the context (see internal/auth), never from the
-// request body. oidcClient is nil with AUTH_MOCK, and then /auth/* isn't
-// registered.
+// request body. authRoutes are the authenticator's /auth/* handlers by route
+// pattern.
 func NewRouter(
 	services Services,
 	authenticator auth.Authenticator,
-	oidcClient *auth.OIDCClient,
+	authRoutes map[string]http.HandlerFunc,
 	frontendOrigin string,
 ) http.Handler {
 	mux := http.NewServeMux()
 	registerRoutes(mux, services)
-	if oidcClient != nil {
-		handlePlain(mux, "GET /auth/login", oidcClient.LoginHandler)
-		handlePlain(mux, "GET /auth/callback", oidcClient.CallbackHandler)
-		handlePlain(mux, "POST /auth/logout", oidcClient.LogoutHandler)
+	for pattern, handler := range authRoutes {
+		handlePlain(mux, pattern, handler)
 	}
 
 	api := tracing.Handler(withLogging(

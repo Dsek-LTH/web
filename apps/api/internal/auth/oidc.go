@@ -147,6 +147,15 @@ func NewOIDCClient(
 	}, nil
 }
 
+// Routes are the /auth/* handlers.
+func (c *OIDCClient) Routes() map[string]http.HandlerFunc {
+	return map[string]http.HandlerFunc{
+		"GET /auth/login":    c.LoginHandler,
+		"GET /auth/callback": c.CallbackHandler,
+		"POST /auth/logout":  c.LogoutHandler,
+	}
+}
+
 // LoginHandler redirects to Authentik's authorize endpoint, stashing PKCE
 // state in a short-lived cookie (10 minutes - plenty for a login redirect
 // round trip) scoped to this API's own origin only.

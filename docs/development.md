@@ -47,8 +47,9 @@ both.
 Mocks, each opt-in, logged loudly, and never on in a deployment:
 
 - `AUTH_MOCK=true` (on by default) - every request is a fixed real member
-  (`AUTH_MOCK_STUDENT_ID`, or any member) holding every policy. Unset it to
-  log in through Authentik's dev client. With `AUTH_MOCK_REQUIRE_COOKIE=true`
+  (`AUTH_MOCK_STUDENT_ID`, or any member) holding every policy. Logging out
+  makes the browser anonymous until you log in again. Unset it to log in
+  through Authentik's dev client. With `AUTH_MOCK_REQUIRE_COOKIE=true`
   too (the e2e tests), only requests carrying a `dsek_session` cookie are
   that member; the rest are anonymous.
 - `STORAGE_MOCK=true` - no MinIO: uploads are dropped, listings are empty.
