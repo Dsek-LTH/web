@@ -63,7 +63,7 @@ func NewRealAuthenticator(
 
 // NewAnonymousAuthenticator resolves every request as anonymous, with the
 // policies real auth gives a caller without a session. It is
-// NewCookieGatedMockAuthenticator's fallback.
+// MockAuthenticator's fallback.
 func NewAnonymousAuthenticator(queries *db.Queries, nollning StabenInjector) Authenticator {
 	return anonymousAuthenticator{&RealAuthenticator{queries: queries, nollning: nollning}}
 }

@@ -108,7 +108,7 @@ func main() {
 		frontendURL.Hostname() == "127.0.0.1"
 
 	var authenticator auth.Authenticator
-	var oidcClient *auth.OIDCClient
+	var authRoutes map[string]http.HandlerFunc
 	if os.Getenv("AUTH_MOCK") == "true" {
 		if !looksLikeLocalDev {
 			logging.Fatal(
@@ -121,19 +121,27 @@ func main() {
 		if err != nil {
 			logging.Fatal("resolve mock auth identity", "err", err)
 		}
+		newMock := auth.NewMockAuthenticator
 		if os.Getenv("AUTH_MOCK_REQUIRE_COOKIE") == "true" {
-			authenticator = auth.NewCookieGatedMockAuthenticator(
-				identity,
-				auth.NewAnonymousAuthenticator(queries, nollningSvc),
-			)
-		} else {
-			authenticator = auth.NewMockAuthenticator(identity)
+			newMock = auth.NewCookieGatedMockAuthenticator
 		}
+		mock := newMock(
+			identity,
+			auth.NewAnonymousAuthenticator(queries, nollningSvc),
+			frontendOrigin,
+		)
+		authenticator, authRoutes = mock, mock.Routes()
 	} else {
-		oidcClient, authenticator, err = newRealAuth(ctx, queries, nollningSvc, notificationSvc)
+		oidcClient, realAuthenticator, err := newRealAuth(
+			ctx,
+			queries,
+			nollningSvc,
+			notificationSvc,
+		)
 		if err != nil {
 			logging.Fatal("set up real auth", "err", err)
 		}
+		authenticator, authRoutes = realAuthenticator, oidcClient.Routes()
 	}
 
 	var store storage.Backend
@@ -242,7 +250,7 @@ func main() {
 			MetricsToken:    os.Getenv("METRICS_TOKEN"),
 		},
 		authenticator,
-		oidcClient,
+		authRoutes,
 		frontendOrigin,
 	)
 
