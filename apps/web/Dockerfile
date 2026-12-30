@@ -10,6 +10,9 @@ ENV PATH="${PNPM_HOME}:${PATH}"
 RUN npm install --global pnpm@12.16.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm applies these during install (patchedDependencies), so the patch
+# files must be present before the frozen-lockfile installs below.
+COPY patches/ ./patches/
 
 FROM pnpm AS dependencies
 
